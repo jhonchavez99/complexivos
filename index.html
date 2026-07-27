@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Exámenes complexivos 2026</title>
+
+  <!-- Google Fonts: Instrument Serif & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 & ReactDOM 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              orange: '#FF5722',
+              orangeHover: '#E64A19',
+              dark: '#09090B',
+              grayDark: '#18181B',
+              grayMuted: '#71717A',
+              borderLight: '#ECECEC',
+              bgLight: '#FAFAFA'
+            }
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #FAFAFA;
+      color: #09090B;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    .font-serif-title {
+      font-family: 'Instrument Serif', serif;
+    }
+
+    /* SAAS EDITORIAL CARD & BORDERS MOBILE OPTIMIZED */
+    .saas-card {
+      background-color: #FFFFFF;
+      border: 1px solid #ECECEC;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    }
+    @media (min-width: 640px) {
+      .saas-card {
+        border-radius: 24px;
+      }
+    }
+
+    .saas-input {
+      border: 1px solid #ECECEC;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .saas-input:focus {
+      border-color: #FF5722;
+      box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.12);
+      outline: none;
+    }
+
+    .btn-action {
+      border: 1px solid #ECECEC;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      color: #09090B;
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 0.75rem 1.25rem;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 48px;
+    }
+
+    .btn-action:active {
+      transform: scale(0.98);
+      background-color: #F4F4F5;
+    }
+
+    @media (min-width: 640px) {
+      .btn-action:hover {
+        border-color: #09090B;
+        background-color: #09090B;
+        color: #FFFFFF;
+        transform: translateY(-1px);
+      }
+    }
+
+    .btn-orange-primary {
+      background-color: #FF5722;
+      color: #FFFFFF;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 0.875rem 1.5rem;
+      transition: all 0.2s ease;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-orange-primary:active {
+      transform: scale(0.98);
+      background-color: #E64A19;
+    }
+
+    @media (min-width: 640px) {
+      .btn-orange-primary:hover {
+        background-color: #E64A19;
+        box-shadow: 0 6px 16px rgba(255, 87, 34, 0.25);
+        transform: translateY(-1px);
+      }
+    }
+
+    /* CUSTOM REPRODUCTOR DE AUDIO STYLING */
+    .audio-player-pill {
+      background-color: #FFFFFF;
+      border: 1px solid #ECECEC;
+      border-radius: 20px;
+      padding: 0.75rem 1.25rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 640px) {
+      .audio-player-pill {
+        border-radius: 24px;
+        padding: 0.75rem 1.5rem;
+        width: auto;
+      }
+    }
+
+    .audio-player-pill:hover {
+      border-color: #FDBA74;
+      box-shadow: 0 8px 24px rgba(255, 87, 34, 0.12);
+    }
+
+    /* HIGHLIGHTED STUDENT PILL */
+    .pill-highlighted {
+      background-color: #FF5722 !important;
+      color: #FFFFFF !important;
+      border-color: #FF5722 !important;
+      box-shadow: 0 6px 20px rgba(255, 87, 34, 0.35) !important;
+    }
+
+    /* Animation fade in */
+    .fade-in {
+      animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- REACT ROOT ELEMENT -->
+  <div id="root"></div>
+
+  <!-- APLICACIÓN REACT COMPLETA -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // URL DE LA CANCIÓN MP3 OFICIAL SUMINISTRADA
+    const AUDIO_MP3_URL = "https://cf-media.sndcdn.com/vpqx5CgawzRg.128.mp3?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLW1lZGlhLnNuZGNkbi5jb20vdnBxeDVDZ2F3elJnLjEyOC5tcDMqIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJBV1M6RXBvY2hUaW1lIjoxNzg1MTk2MTI2fX19XX0_&Signature=KI5vNRhSe0Z5EUeVpsnmLMGe4UM69sc6cfA~1rbDU7aCcHBoIwPcuM92uIoy47apNpRLp8SAeqcfLmJs3O3VWJ2p7rXK35StZn54sOa2N~e3DUWXy-Z4uabYf7MbM8f4ctOGOelgLQ18GsrobDnNZGExNHNPFD8-vUuqtM1HFxciICegL828TTvrDkUVKjdsoSdRPe7mwsFLYe0Cpr3um~G4q5FCI5QWWoK7FYxDb~96pqNcVUjuLx0mbCIkYbsV2jwOAih7kEEI-MOnbQr2zF6-Of1jn~7I7AI~2b4-cZahjCFj1Zu3GAtOg~M81MibCi91rzfsZOLjPUf6LOhuiQ__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ";
+
+    // --- BASE DE DATOS DE ESTUDIANTES (96 REGISTROS EXACTOS EN MAYÚSCULAS) ---
+    const estudiantes = [
+      { pos: 1, nombre: "FERNANDEZ GALLARDO ANDREA NICOLE", cedula: "1721134003" },
+      { pos: 2, nombre: "RUIZ MALDONADO ESTEFANY LISBETH", cedula: "1755677547" },
+      { pos: 3, nombre: "TAGUA HIDALGO JOEL ISSAC", cedula: "1756266340" },
+      { pos: 4, nombre: "BARAJA CHUQUIMARCA DANIELA ALEJANDRA", cedula: "1724970650" },
+      { pos: 5, nombre: "SANCHEZ NOLE ALANIS PAOLA", cedula: "1726175241" },
+      { pos: 6, nombre: "CHAVEZ PARRA JHON JAIRON", cedula: "1718525437" },
+      { pos: 7, nombre: "AMBI PALACIOS RUTH ALEXANDRA", cedula: "0603576018" },
+      { pos: 8, nombre: "MURILLO ZAPATA ALIM BETSABETH", cedula: "1752533818" },
+      { pos: 9, nombre: "VALDEZ VICUÑA OMAR ALEJANDRO", cedula: "1754856043" },
+      { pos: 10, nombre: "CAÑAR CHISAGUANO MISHELL KAROLINA", cedula: "1725385411" },
+      { pos: 11, nombre: "GONZALEZ SANCHEZ ROSA TAMARA", cedula: "0929387207" },
+      { pos: 12, nombre: "ALVAREZ MALDONADO KATHERINE VIVIANA", cedula: "1727374678" },
+      { pos: 13, nombre: "GARZON GAONA ROBINSON JOSUE", cedula: "1753402856" },
+      { pos: 14, nombre: "GUANO CALALA SONIA GUADALUPE", cedula: "0503791998" },
+      { pos: 15, nombre: "TOASA ANALUISA JOSÉ LUIS", cedula: "1721702171" },
+      { pos: 16, nombre: "JIMENEZ SANGUCHO JOSETH ELIZABETH", cedula: "1753097813" },
+      { pos: 17, nombre: "MORTENSEN ROSERO CHRISTIAN BENAJMIN", cedula: "2300383565" },
+      { pos: 18, nombre: "MOREIRA ALVARADO JORDY FABRICIO", cedula: "1316705597" },
+      { pos: 19, nombre: "CANDO VINUEZA KEVIN WLADIMIR", cedula: "1755360516" },
+      { pos: 20, nombre: "CORDERO MUÑOZ DAVIANA DOMENICA", cedula: "1753417474" },
+      { pos: 21, nombre: "PINEIDA AYALA ADRIANA MELISSA", cedula: "1754494498" },
+      { pos: 22, nombre: "AGUIRRE COELLO PRISCILA ABIGAIL", cedula: "2300048366" },
+      { pos: 23, nombre: "VILLARES MURILLO MARIA ISABEL", cedula: "1715580252" },
+      { pos: 24, nombre: "YAULEMA REYES ELSA ALEXANDRA", cedula: "0917269045" },
+      { pos: 25, nombre: "PALLO CHILUISA ADRIAN SANTIAGO", cedula: "1754436689" },
+      { pos: 26, nombre: "JUMBO PORRAS JOSHELYN LIZETH", cedula: "1751318930" },
+      { pos: 27, nombre: "CALAPUCHA ANDY MAYRA IMELDA", cedula: "2100585526" },
+      { pos: 28, nombre: "JIMENEZ RAMÍREZ ALEX JOSSUA", cedula: "1752570521" },
+      { pos: 29, nombre: "MERO CEVALLOS MARIA BELEN", cedula: "1310844749" },
+      { pos: 30, nombre: "TOPON VERDUGA ERIKA", cedula: "1729385540" },
+      { pos: 31, nombre: "VITERI MORAN FERNANDA MACARENA", cedula: "1752246239" },
+      { pos: 32, nombre: "ZAMBRANO ENCALADA JENIFFER LIZBETH", cedula: "1752898849" },
+      { pos: 33, nombre: "ZAMBRANO GARCIA DIANA PAOLA", cedula: "1314869031" },
+      { pos: 34, nombre: "BACILIO QUÑONEZ NAYDELIN JARITSA", cedula: "1804857991" },
+      { pos: 35, nombre: "CARREÑO CHILA GLORIA STEFANY", cedula: "1726829540" },
+      { pos: 36, nombre: "CASTILLO RUIZ MARIO FROILAN", cedula: "1714676416" },
+      { pos: 37, nombre: "CORDERO JIMENEZ MARJORY GABRIELA", cedula: "1150640330" },
+      { pos: 38, nombre: "CUEVA TAPIA ANTONELLA CIDRIT", cedula: "1721668695" },
+      { pos: 39, nombre: "PACAS VIZCAINO MARTINA ABIGAIL", cedula: "1725483539" },
+      { pos: 40, nombre: "BRAVO ALVAREZ KEVIN DANIEL", cedula: "1752911113" },
+      { pos: 41, nombre: "CARRILLO ALBUJA KIMBERLY ARLEN", cedula: "1753218841" },
+      { pos: 42, nombre: "ROJAS TORRES TOÑO FRANCISCO", cedula: "1105386203" },
+      { pos: 43, nombre: "CACERES PIÑALOZA KATHERINE FERNANDA", cedula: "1725995797" },
+      { pos: 44, nombre: "SOSAPANTA RIOS JOSEFINA ELIZABETH", cedula: "1720783693" },
+      { pos: 45, nombre: "VARGAS ALBUJA ERIKA DANIELA", cedula: "0550635569" },
+      { pos: 46, nombre: "CISNEROS RIVADENEIRA IVETTE ANTONELLA", cedula: "1400672851" },
+      { pos: 47, nombre: "SARANGO QUINGATUÑA CYNTHIA LIZBETH", cedula: "1726625534" },
+      { pos: 48, nombre: "SALBATIERRA PILAMUNGA MICHAEL ALEXIS", cedula: "0804023505" },
+      { pos: 49, nombre: "PINCHAO RUMIGUANO KEVIN ANDRES", cedula: "1726593765" },
+      { pos: 50, nombre: "CARRION ROJAS IVANA JERAI", cedula: "1725690869" },
+      { pos: 51, nombre: "ROSERO MORALES JAIRO ENRIQUE", cedula: "1750843375" },
+      { pos: 52, nombre: "RACINES RODRÍGUEZ DHARMA ABIGAIL", cedula: "1725708513" },
+      { pos: 53, nombre: "RONDON RAMON JHOSELYN ANDREY", cedula: "1759927104" },
+      { pos: 54, nombre: "MACHADO MENDEZ PIERRE SANTIAGO", cedula: "1727706739" },
+      { pos: 55, nombre: "IBARRA TORRES NERLY VIVIANA", cedula: "1751599620" },
+      { pos: 56, nombre: "IZA FLORES KAREN LISETH", cedula: "1726538208" },
+      { pos: 57, nombre: "CRIOLLO SUAREZ YOSELYN VANESSA", cedula: "1727429191" },
+      { pos: 58, nombre: "FLORES CUMBICUS BYRON GONZALO", cedula: "2100886239" },
+      { pos: 59, nombre: "ESPINOZA CARLIER LIDA LORENA", cedula: "1718870726" },
+      { pos: 60, nombre: "JOSSE CORDOVA ANA MARIA", cedula: "0914150768" },
+      { pos: 61, nombre: "PACHACAMA REINOSO IVONNE ELIZABETH", cedula: "1725294837" },
+      { pos: 62, nombre: "CASTRO DELGADO MARIA BELEN", cedula: "0850117847" },
+      { pos: 63, nombre: "DUEÑAS DELGADO MELANY JOHANNA", cedula: "1316730751" },
+      { pos: 64, nombre: "ÁLVAREZ MINCHALA DOMENICA FERNANDA", cedula: "1727157842" },
+      { pos: 65, nombre: "CAISALITIN AYNUCA JOSELYN NIKOL", cedula: "0704414168" },
+      { pos: 66, nombre: "INAPANTA RUANO ELIANA", cedula: "1753698479" },
+      { pos: 67, nombre: "SANTANDER CASTRO EMILY NICOLE", cedula: "1729148757" },
+      { pos: 68, nombre: "SOLANO GONZALEZ SELENA JAZMIN", cedula: "0705634210" },
+      { pos: 69, nombre: "ZAMBRANO SANCHEZ SHERLYN ANAHI", cedula: "2300421233" },
+      { pos: 70, nombre: "LOOR LOOR MELANIE JAZMIN", cedula: "0803648963" },
+      { pos: 71, nombre: "LOZADA ROBLERO BRANDON STHEEVEN", cedula: "1754097028" },
+      { pos: 72, nombre: "MOSQUERA NETO DIANA CAROLINA", cedula: "1726892233" },
+      { pos: 73, nombre: "SALAZAR TRAVEZ ALEXANDRA NATALY", cedula: "0503805335" },
+      { pos: 74, nombre: "ALAVA HERNANDEZ AARON RODOLFO", cedula: "1312827643" },
+      { pos: 75, nombre: "ESTACIO RUIZ ANA KAROL", cedula: "2350162679" },
+      { pos: 76, nombre: "MURGUEITIO VERA KARINA NICOLE", cedula: "2350114753" },
+      { pos: 77, nombre: "SALINAS MONCAYO VICTORIA DANIELA", cedula: "1750369645" },
+      { pos: 78, nombre: "TIRIRA MEJIA CINTHIA LISSETH", cedula: "2350837627" },
+      { pos: 79, nombre: "ALVAREZ SANTOS ERIKA BEATRIZ", cedula: "1724493422" },
+      { pos: 80, nombre: "ANELOA MUQUINCHO DIANA LIZETH", cedula: "1722240080" },
+      { pos: 81, nombre: "MOROCHO MOROCHO DIANA INES", cedula: "0706493756" },
+      { pos: 82, nombre: "TENORIO VILLAMAR HERNAN ANDRES", cedula: "0503577421" },
+      { pos: 83, nombre: "OVIEDO ARROYO ANDREA LIZETH", cedula: "1727401729" },
+      { pos: 84, nombre: "CUMBILLO ROMERO BYRON DANIEL", cedula: "2300106842" },
+      { pos: 85, nombre: "ESPINOZA LUJAN JONATHAN JOSUE", cedula: "1724837685" },
+      { pos: 86, nombre: "CONSTANTE CRUZ TANIA ALEXANDRA", cedula: "1721436929" },
+      { pos: 87, nombre: "BARRIGAS AREVALO VERÓNICA GISELLA", cedula: "1723512800" },
+      { pos: 88, nombre: "FARFÁN EGAS ELSA BEATRIZ", cedula: "1750620633" },
+      { pos: 89, nombre: "PACHAY POVEDA DAMARIS SCARLET", cedula: "1724546369" },
+      { pos: 90, nombre: "PANAMA PISES KAMILA ELIZABETH", cedula: "1003722475" },
+      { pos: 91, nombre: "PIEDRA VITERI GABRIELA PAMELA", cedula: "1805199815" },
+      { pos: 92, nombre: "QUISHPE IMBAQUINGO HEYDI LISETH", cedula: "1754386249" },
+      { pos: 93, nombre: "SARANGO SILVA LIZARDO ALFREDO", cedula: "2350704157" },
+      { pos: 94, nombre: "JAMA CORNEJO FIAMMA VALENTINA", cedula: "1314646843" },
+      { pos: 95, nombre: "ORTEGA TOBAR PRISCILA ABIGAIL", cedula: "1725983231" },
+      { pos: 96, nombre: "PALACIOS ARAUZ REICHEL ALEJANDRA", cedula: "1722818562" }
+    ];
+
+    const aulasMap = {
+      "Verónica Vallejos": "Aula B210",
+      "Sandra Cabezas": "Aula B211",
+      "Katiuska Arguello": "Aula B212",
+      "Leticia Manangón": "Aula B213",
+      "Lorena del Salto": "Aula B214",
+      "Valentina Chulde": "Aula B215",
+      "Santiago Yánez": "Aula B216",
+      "Marcelo Jeovanny Moreno Guananga": "Aula B217",
+      "César Narváez": "Aula B218",
+      "Fanny Albán": "Aula por confirmar"
+    };
+
+    function getDocenteSpeakingWriting(pos) {
+      if (pos >= 1 && pos <= 10) return "Verónica Vallejos";
+      if (pos >= 11 && pos <= 20) return "Sandra Cabezas";
+      if (pos >= 21 && pos <= 30) return "Katiuska Arguello";
+      if (pos >= 31 && pos <= 40) return "Leticia Manangón";
+      if (pos >= 41 && pos <= 50) return "Lorena del Salto";
+      if (pos >= 51 && pos <= 60) return "Valentina Chulde";
+      if (pos >= 61 && pos <= 70) return "Santiago Yánez";
+      if (pos >= 71 && pos <= 80) return "Marcelo Jeovanny Moreno Guananga";
+      if (pos >= 81 && pos <= 90) return "César Narváez";
+      if (pos >= 91 && pos <= 96) return "Fanny Albán";
+      return "No asignado";
+    }
+
+    function getDocenteTeorico(pos) {
+      if (pos >= 1 && pos <= 16) return "Verónica Vallejos";
+      if (pos >= 17 && pos <= 32) return "Leticia Manangón";
+      if (pos >= 33 && pos <= 48) return "Sandra Cabezas";
+      if (pos >= 49 && pos <= 64) return "Katiuska Arguello";
+      if (pos >= 65 && pos <= 80) return "Lorena del Salto";
+      if (pos >= 81 && pos <= 96) return "Marcelo Jeovanny Moreno Guananga";
+      return "No asignado";
+    }
+
+    // --- COMPONENTE 1: CONTADOR REGRESIVO REACTIVO ---
+    function CountdownTimer() {
+      const [tiempoRestante, setTiempoRestante] = useState({ dias: 0, horas: 0, minutos: 0, segundos: 0 });
+
+      const calcularTiempoRestante = () => {
+        const targetDate = new Date("2026-08-04T08:00:00").getTime();
+        const now = new Date().getTime();
+        const difference = targetDate - now;
+
+        if (difference <= 0) {
+          return { dias: 0, horas: 0, minutos: 0, segundos: 0 };
+        }
+
+        const dias = Math.floor(difference / (1000 * 60 * 60 * 24));
+        const horas = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutos = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+        const segundos = Math.floor((difference % (1000 * 60)) / 1000);
+
+        return { dias, horas, minutos, segundos };
+      };
+
+      useEffect(() => {
+        setTiempoRestante(calcularTiempoRestante());
+        const interval = setInterval(() => {
+          setTiempoRestante(calcularTiempoRestante());
+        }, 1000);
+
+        return () => clearInterval(interval);
+      }, []);
+
+      const formatNumber = (num) => String(num).padStart(2, '0');
+
+      return (
+        <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md sm:max-w-xl mx-auto mb-8 sm:mb-12 px-1">
+          <div className="saas-card px-2 sm:px-6 py-3 sm:py-4 text-center">
+            <span className="font-sans font-extrabold text-2xl sm:text-5xl text-brand-dark block tracking-tight">
+              {formatNumber(tiempoRestante.dias)}
+            </span>
+            <span className="text-[9px] sm:text-xs font-semibold uppercase text-brand-grayMuted tracking-wider mt-0.5 block">Días</span>
+          </div>
+          <div className="saas-card px-2 sm:px-6 py-3 sm:py-4 text-center">
+            <span className="font-sans font-extrabold text-2xl sm:text-5xl text-brand-dark block tracking-tight">
+              {formatNumber(tiempoRestante.horas)}
+            </span>
+            <span className="text-[9px] sm:text-xs font-semibold uppercase text-brand-grayMuted tracking-wider mt-0.5 block">Horas</span>
+          </div>
+          <div className="saas-card px-2 sm:px-6 py-3 sm:py-4 text-center">
+            <span className="font-sans font-extrabold text-2xl sm:text-5xl text-brand-dark block tracking-tight">
+              {formatNumber(tiempoRestante.minutos)}
+            </span>
+            <span className="text-[9px] sm:text-xs font-semibold uppercase text-brand-grayMuted tracking-wider mt-0.5 block">Mins</span>
+          </div>
+          <div className="saas-card px-2 sm:px-6 py-3 sm:py-4 text-center">
+            <span className="font-sans font-extrabold text-2xl sm:text-5xl text-brand-dark block tracking-tight">
+              {formatNumber(tiempoRestante.segundos)}
+            </span>
+            <span className="text-[9px] sm:text-xs font-semibold uppercase text-brand-grayMuted tracking-wider mt-0.5 block">Segs</span>
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENTE 2: REPRODUCTOR DE AUDIO CON URL REAL Y useRef ---
+    function CustomAudioPlayer() {
+      const audioRef = useRef(null);
+      const [isPlaying, setIsPlaying] = useState(false);
+
+      const toggleAudio = () => {
+        if (audioRef.current) {
+          if (isPlaying) {
+            audioRef.current.pause();
+            setIsPlaying(false);
+          } else {
+            audioRef.current.play().then(() => {
+              setIsPlaying(true);
+            }).catch(error => {
+              console.error("Error reproduciendo audio:", error);
+              setIsPlaying(true);
+            });
+          }
+        }
+      };
+
+      return (
+        <div className="px-2 w-full">
+          <audio 
+            ref={audioRef} 
+            src={AUDIO_MP3_URL} 
+            preload="auto" 
+            onEnded={() => setIsPlaying(false)}
+          />
+
+          <button 
+            onClick={toggleAudio}
+            className="audio-player-pill group"
+            title="Haz clic para reproducir/pausar audio"
+          >
+            <div className="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 text-brand-orange flex-shrink-0 flex items-center justify-center text-xs transition-transform duration-200 group-hover:scale-110">
+              <i className={`fas ${isPlaying ? 'fa-pause' : 'fa-play ml-0.5'}`}></i>
+            </div>
+            <div className="text-left min-w-0 flex-1">
+              <span className="text-xs font-semibold text-brand-dark block tracking-tight truncate leading-tight mb-0.5">
+                Canciones para tomar si no paso el complexivo
+              </span>
+              <span className="text-[10px] font-medium text-brand-grayMuted block truncate">
+                {isPlaying ? 'Reproduciendo música...' : 'Haz clic para escuchar'}
+              </span>
+            </div>
+          </button>
+        </div>
+      );
+    }
+
+    // --- COMPONENTE PRINCIPAL APP EN REACT ---
+    function App() {
+      const [cedulaInput, setCedulaInput] = useState('');
+      const [cedulaBuscada, setCedulaBuscada] = useState(null);
+      const [searchResult, setSearchResult] = useState(null);
+      const [hasSearched, setHasSearched] = useState(false);
+      const [showToast, setShowToast] = useState(false);
+
+      const triggerToast = () => {
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 3000);
+      };
+
+      const handleSearch = (e) => {
+        e.preventDefault();
+        const cleanVal = cedulaInput.trim();
+        if (!cleanVal) return;
+
+        const found = estudiantes.find(est => est.cedula === cleanVal);
+        setHasSearched(true);
+
+        if (found) {
+          setCedulaBuscada(found.cedula);
+          setSearchResult({
+            found: true,
+            estudiante: found,
+            profTeorico: getDocenteTeorico(found.pos),
+            aulaTeorico: aulasMap[getDocenteTeorico(found.pos)] || "Aula B210",
+            profSW: getDocenteSpeakingWriting(found.pos),
+            aulaSW: aulasMap[getDocenteSpeakingWriting(found.pos)] || "Aula B210"
+          });
+        } else {
+          setCedulaBuscada(null);
+          setSearchResult({ found: false });
+        }
+      };
+
+      // Checklist State
+      const initialChecklist = [
+        { id: 1, text: "Copia legible de la cédula de ciudadanía/identidad o pasaporte.", reqStudent: true, disabled: false },
+        { id: 2, text: "Constancia del registro de información en el sistema de seguimiento a graduados (Alumni).", reqStudent: false, disabled: false },
+        { id: 3, text: "Acta Consolidada de Finalización de Estudios.", reqStudent: false, disabled: false },
+        { id: 4, text: "Record Académico debidamente legalizado de la carrera.", reqStudent: false, disabled: false },
+        { id: 5, text: "Informe de cumplimiento de currícula académica (Director de Carrera).", reqStudent: false, disabled: false },
+        { id: 6, text: "Malla curricular (Firma electrónica del Director de Carrera).", reqStudent: false, disabled: false },
+        { id: 7, text: "Certificado que acredite el aprendizaje de la segunda lengua.", reqStudent: false, disabled: true, noApplies: true },
+        { id: 8, text: "Documento de constancia de entrega del trabajo de integración a biblioteca.", reqStudent: false, disabled: false },
+        { id: 9, text: "Certificado de no adeudar (Unidad Financiera).", reqStudent: false, disabled: false },
+        { id: 10, text: "Certificado de Registro del Título de Bachiller o copia notariada Acta de Grado.", reqStudent: true, disabled: false },
+        { id: 11, text: "ANEXOS: Historial Académico legalizado.", reqStudent: true, disabled: false },
+        { id: 12, text: "ANEXOS: Documentación y/o matrices de homologación/validación.", reqStudent: true, disabled: false },
+        { id: 13, text: "ANEXOS: Certificado de cumplimiento de prácticas profesionales.", reqStudent: true, disabled: false },
+        { id: 14, text: "ANEXOS: Certificado de vinculación con la sociedad (ESPEMático).", reqStudent: true, disabled: false },
+        { id: 15, text: "ANEXOS: Rúbricas de calificaciones de la Unidad de Integración.", reqStudent: false, disabled: false },
+        { id: 16, text: "ANEXOS: Fotografía actualizada del estudiante (Traje formal, fondo blanco, medio cuerpo).", reqStudent: true, disabled: false, photoAlert: true }
+      ];
+
+      const [checklistState, setChecklistState] = useState({});
+
+      const toggleCheckitem = (id) => {
+        setChecklistState(prev => ({ ...prev, [id]: !prev[id] }));
+      };
+
+      const validItems = initialChecklist.filter(item => !item.noApplies);
+      const checkedValidCount = validItems.filter(item => checklistState[item.id]).length;
+      const progressPercentage = Math.round((checkedValidCount / validItems.length) * 100);
+
+      return (
+        <div className="min-h-screen flex flex-col justify-between">
+          
+          {/* TOAST ALERTA */}
+          <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] w-[90%] max-w-[360px] bg-brand-dark text-white px-5 py-3.5 rounded-full shadow-2xl flex items-center justify-center gap-3 border border-white/10 text-xs sm:text-sm font-medium transition-all duration-300 ${showToast ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20 pointer-events-none'}`}>
+            <i className="fas fa-hammer text-brand-orange"></i>
+            <span>Herramienta en construcción...</span>
+          </div>
+
+          {/* NAVBAR */}
+          <header className="py-4 sm:py-6 px-4 sm:px-12 border-b border-brand-borderLight bg-white/90 backdrop-blur-md sticky top-0 z-40">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-sans font-extrabold text-lg sm:text-xl text-brand-dark tracking-tight">Complexivos</span>
+                <span className="font-serif-title text-brand-orange text-xl sm:text-2xl leading-none">2026</span>
+              </div>
+
+              <div className="hidden md:flex items-center space-x-8 text-sm font-medium text-brand-grayMuted">
+                <a href="#consulta" className="hover:text-brand-dark transition-colors">Consulta Cédula</a>
+                <a href="#tribunales" className="hover:text-brand-dark transition-colors">Tribunales</a>
+                <a href="#checklist-graduacion" className="hover:text-brand-dark transition-colors">Checklist Expediente</a>
+              </div>
+
+              <button 
+                onClick={triggerToast}
+                className="text-xs font-semibold px-3 py-1.5 sm:px-4 sm:py-2 border border-brand-borderLight rounded-full hover:border-brand-dark transition-all text-brand-dark flex items-center gap-1 cursor-pointer"
+              >
+                <i className="fas fa-laptop-code text-brand-orange"></i>
+                <span>Simulador</span>
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN CONTENT */}
+          <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-12 py-10 sm:py-24 space-y-16 sm:space-y-24 w-full">
+
+            {/* HERO SECTION */}
+            <section className="text-center max-w-5xl mx-auto pt-2 sm:pt-10">
+              <h1 className="font-serif-title text-4xl xs:text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-normal text-brand-dark tracking-tight leading-[1.05] mb-8 break-words px-2">
+                Exámenes complexivos 2026
+              </h1>
+
+              {/* CONTADOR REGRESIVO REACTIVO */}
+              <CountdownTimer />
+
+              {/* ACTION CTAS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center justify-center gap-2.5 sm:gap-4 max-w-3xl mx-auto mb-8 sm:mb-10 w-full px-2">
+                <button onClick={triggerToast} className="btn-action w-full sm:w-auto cursor-pointer">
+                  <i className="fas fa-play text-xs text-brand-orange"></i>
+                  <span>Simulador</span>
+                </button>
+
+                <a 
+                  href="https://drive.google.com/drive/folders/1SpaDjIdyHA70w5ccWc7wWvc4KR1mwOvD" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="btn-action w-full sm:w-auto"
+                >
+                  <i className="fab fa-google-drive text-xs text-brand-orange"></i>
+                  <span>Doc. Tribunales</span>
+                  <i className="fas fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
+                </a>
+
+                <a 
+                  href="https://drive.google.com/file/d/1qltgEAFVOeP10B9C4X4D86EadjOCm_uF/view" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="btn-action w-full sm:w-auto"
+                >
+                  <i className="fas fa-video text-xs text-brand-orange"></i>
+                  <span>Reunión Grabada</span>
+                  <i className="fas fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
+                </a>
+
+                <a 
+                  href="https://drive.google.com/drive/folders/1pX0UWnYeIKaKYxntQaSAJquRbkCshvu4?usp=sharing" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="btn-orange-primary w-full sm:w-auto flex items-center gap-2"
+                >
+                  <i className="fab fa-google-drive text-sm"></i>
+                  <span>Material de Estudio</span>
+                  <i className="fas fa-arrow-up-right-from-square text-xs opacity-80"></i>
+                </a>
+              </div>
+
+              {/* REPRODUCTOR DE AUDIO INTEGRADO */}
+              <CustomAudioPlayer />
+            </section>
+
+            {/* SECCIÓN BUSCADOR */}
+            <section id="consulta" className="max-w-2xl mx-auto scroll-mt-24 w-full">
+              <div className="saas-card p-5 sm:p-12">
+                <div className="text-center mb-6 sm:mb-8">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-brand-dark tracking-tight mb-1.5">Consulta de Asignación Personal</h2>
+                  <p className="text-xs sm:text-sm text-brand-grayMuted">Ingresa tu número de cédula para consultar tus docentes, aula y resaltarte en la lista de tribunales.</p>
+                </div>
+
+                <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+                  <input 
+                    type="text" 
+                    value={cedulaInput}
+                    onChange={(e) => setCedulaInput(e.target.value)}
+                    placeholder="Ingrese Cédula (Ej: 1721134003)" 
+                    required
+                    className="saas-input flex-1 px-5 py-3.5 sm:px-6 sm:py-4 text-sm sm:text-base font-medium text-brand-dark placeholder:text-brand-grayMuted/60 w-full"
+                  />
+                  <button type="submit" className="btn-orange-primary py-3.5 px-6 sm:py-4 sm:px-8 flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto">
+                    <span>Consultar</span>
+                    <i className="fas fa-search text-xs"></i>
+                  </button>
+                </form>
+
+                {/* RESULTADO DE BÚSQUEDA */}
+                {hasSearched && (
+                  <div className="mt-6 sm:mt-8">
+                    {searchResult && searchResult.found ? (
+                      <div className="fade-in space-y-4 sm:space-y-6">
+                        <div className="border-b border-brand-borderLight pb-3 sm:pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-brand-orange">Estudiante Registrado</span>
+                            <h3 className="text-lg sm:text-2xl font-extrabold text-brand-dark leading-tight mt-0.5">
+                              ¡Hola, {searchResult.estudiante.nombre}!
+                            </h3>
+                          </div>
+                          <span className="text-xs font-bold px-3 py-1 bg-brand-bgLight border border-brand-borderLight rounded-full text-brand-grayMuted">
+                            N° {searchResult.estudiante.pos} / 96
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                          <div className="p-4 sm:p-6 rounded-[16px] sm:rounded-[20px] bg-brand-bgLight border border-brand-borderLight space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold uppercase tracking-wider text-brand-dark">Speaking & Writing</span>
+                              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white border border-brand-borderLight rounded-full text-brand-grayMuted">
+                                10:00 - 12:00
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] sm:text-xs text-brand-grayMuted block mb-0.5">Docente Evaluador:</span>
+                              <p className="font-bold text-brand-dark text-sm sm:text-base">{searchResult.profSW}</p>
+                            </div>
+                            <div className="pt-2 border-t border-brand-borderLight/60 flex items-center justify-between text-xs">
+                              <span className="text-brand-grayMuted">Ubicación:</span>
+                              <span className="font-bold text-brand-orange">{searchResult.aulaSW}</span>
+                            </div>
+                          </div>
+
+                          <div className="p-4 sm:p-6 rounded-[16px] sm:rounded-[20px] bg-brand-bgLight border border-brand-borderLight space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold uppercase tracking-wider text-brand-dark">Examen Teórico</span>
+                              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white border border-brand-borderLight rounded-full text-brand-grayMuted">
+                                13:00 - 17:00
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[11px] sm:text-xs text-brand-grayMuted block mb-0.5">Docente Asignado:</span>
+                              <p className="font-bold text-brand-dark text-sm sm:text-base">{searchResult.profTeorico}</p>
+                            </div>
+                            <div className="pt-2 border-t border-brand-borderLight/60 flex items-center justify-between text-xs">
+                              <span className="text-brand-grayMuted">Ubicación:</span>
+                              <span className="font-bold text-brand-orange">{searchResult.aulaTeorico}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 sm:p-4 rounded-xl bg-orange-50/60 border border-orange-200/60 text-xs text-brand-dark space-y-1">
+                          <span className="font-bold text-brand-orange block">
+                            <i className="fas fa-info-circle mr-1"></i> Información General del Examen:
+                          </span>
+                          <p className="text-brand-dark/80 font-medium leading-relaxed">
+                            El examen consta de 60 preguntas de opción múltiple (2 horas), un Writing de 160-180 palabras y Speaking eligiendo 1 de 5 situaciones.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="fade-in p-4 sm:p-5 rounded-2xl bg-orange-50 border border-brand-orange/30 text-center">
+                        <i className="fas fa-exclamation-circle text-brand-orange text-lg sm:text-xl mb-1.5"></i>
+                        <h4 className="font-bold text-brand-dark text-xs sm:text-sm">Cédula no encontrada</h4>
+                        <p className="text-[11px] sm:text-xs text-brand-grayMuted mt-0.5">Por favor verifica el número e intenta nuevamente.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* SECCIÓN TRIBUNALES CON RESALTADO DINÁMICO */}
+            <section id="tribunales" className="scroll-mt-24 w-full">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 sm:mb-8 gap-3">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight mb-1">Tribunales (5 de Agosto)</h2>
+                  <p className="text-xs sm:text-sm text-brand-grayMuted">32 Tribunales agrupados de 3 en 3. Al consultar tu cédula, tu nombre se resaltará dinámicamente.</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-borderLight bg-white text-[11px] font-semibold text-brand-grayMuted self-start sm:self-auto">
+                  <i className="fas fa-users text-brand-orange"></i> 32 Tribunales Registrados
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {Array.from({ length: 32 }).map((_, i) => {
+                  const numTribunal = i + 1;
+                  const indexInicio = i * 3;
+                  const integrantes = estudiantes.slice(indexInicio, indexInicio + 3);
+                  const contieneBuscado = integrantes.some(e => e.cedula === cedulaBuscada);
+                  const cardBorderClass = contieneBuscado ? 'border-2 border-brand-orange bg-orange-50/30' : 'border border-brand-borderLight bg-white';
+
+                  return (
+                    <div key={i} className={`saas-card p-4 sm:p-6 ${cardBorderClass} transition-all duration-300`}>
+                      <div className="flex items-center justify-between border-b border-brand-borderLight pb-3 mb-3 sm:mb-4">
+                        <h3 className="font-extrabold text-sm sm:text-base text-brand-dark">Tribunal {numTribunal}</h3>
+                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 sm:px-2.5 sm:py-1 bg-brand-bgLight border border-brand-borderLight rounded-full text-brand-grayMuted">
+                          5 de Agosto
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        {integrantes.map(e => {
+                          const isSelected = e.cedula === cedulaBuscada;
+                          const pillClass = isSelected 
+                            ? 'pill-highlighted font-bold text-xs p-2.5 sm:p-3 rounded-xl flex items-center justify-between'
+                            : 'bg-brand-bgLight text-brand-grayDark font-medium text-[11px] sm:text-xs p-2 sm:p-2.5 rounded-xl border border-brand-borderLight/80';
+
+                          return (
+                            <div key={e.cedula} className={pillClass}>
+                              <span className="break-words font-semibold">{e.nombre}</span>
+                              {isSelected && <i className="fas fa-star text-white text-xs ml-1"></i>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* CHECKLIST INTERACTIVO DE GRADUACIÓN */}
+            <section id="checklist-graduacion" className="scroll-mt-24 w-full">
+              <div className="saas-card p-5 sm:p-12 space-y-6 sm:space-y-8">
+                
+                <div>
+                  <div className="flex flex-row items-center justify-between mb-3 gap-2">
+                    <div>
+                      <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-brand-orange block">Checklist Oficial</span>
+                      <h2 className="text-xl sm:text-3xl font-extrabold text-brand-dark tracking-tight">Expediente de Graduación</h2>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <span className="text-xl sm:text-2xl font-black text-brand-orange tracking-tight">{progressPercentage}%</span>
+                      <span className="text-[10px] sm:text-xs font-semibold text-brand-grayMuted block">Completado</span>
+                    </div>
+                  </div>
+
+                  <div className="w-full bg-brand-bgLight border border-brand-borderLight h-2.5 sm:h-3 rounded-full overflow-hidden">
+                    <div className="bg-brand-orange h-full transition-all duration-500 ease-out" style={{ width: `${progressPercentage}%` }}></div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 sm:space-y-3">
+                  {initialChecklist.map(item => {
+                    if (item.noApplies) {
+                      return (
+                        <div key={item.id} className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-brand-bgLight border border-brand-borderLight opacity-60 flex items-start gap-2.5 sm:gap-3">
+                          <input type="checkbox" disabled className="mt-0.5 w-4 h-4 rounded text-brand-orange border-brand-borderLight cursor-not-allowed flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <span className="line-through text-xs sm:text-sm font-medium text-brand-grayMuted">{item.id}. {item.text}</span>
+                            <span className="mt-1 sm:mt-0 sm:ml-2 inline-block px-2 py-0.5 text-[9px] sm:text-[10px] font-bold bg-red-100 text-red-600 rounded-full">
+                              NO APLICA PARA NUESTRA CARRERA
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const isChecked = checklistState[item.id] || false;
+
+                    return (
+                      <label key={item.id} className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-brand-borderLight hover:border-brand-dark/20 transition-all flex items-start gap-2.5 sm:gap-3 cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          checked={isChecked}
+                          onChange={() => toggleCheckitem(item.id)}
+                          className="mt-0.5 w-4 h-4 rounded text-brand-orange focus:ring-brand-orange border-brand-borderLight cursor-pointer flex-shrink-0" 
+                        />
+                        <div className="flex-1 space-y-1 min-w-0">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+                            <span className={`text-xs sm:text-sm font-medium text-brand-dark ${isChecked ? 'line-through text-brand-grayMuted' : ''}`}>
+                              {item.id}. {item.text}
+                            </span>
+                            <div className="flex flex-wrap gap-1 mt-0.5 sm:mt-0">
+                              {item.reqStudent && (
+                                <span className="px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-brand-orange/10 text-brand-orange rounded-full">
+                                  RESPONSABILIDAD DEL ESTUDIANTE
+                                </span>
+                              )}
+                              {item.photoAlert && (
+                                <span className="px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-red-500 text-white rounded-full">
+                                  LA FOTO DEBE TENER EXACTO EL TAMAÑO INDICADO 10x15cm
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div className="p-4 sm:p-6 rounded-[16px] sm:rounded-[20px] bg-brand-bgLight border border-brand-borderLight space-y-3 mt-6">
+                  <h4 className="font-extrabold text-xs sm:text-base text-brand-dark flex items-center gap-2">
+                    <i className="fas fa-clipboard-check text-brand-orange"></i>
+                    Requisitos Institucionales de Presentación del Expediente:
+                  </h4>
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-brand-grayMuted font-medium">
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Elaborar un expediente por cada graduado en una carpeta.</span></li>
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Documentos colocados en el orden establecido en el índice.</span></li>
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Cada hoja dentro de un sobre plástico transparente.</span></li>
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Respetar los formatos institucionales (forma y contenido).</span></li>
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Firmas originales en esferográfico de tinta azul.</span></li>
+                    <li className="flex items-start gap-2"><i className="fas fa-check text-brand-orange text-[10px] mt-1"></i> <span>Ningún documento puede presentar tachones o borrones.</span></li>
+                  </ul>
+                </div>
+
+              </div>
+            </section>
+
+          </main>
+
+          {/* FOOTER CON CRÉDITOS EN LETRAS PEQUEÑAS (papichon99) */}
+          <footer className="py-8 sm:py-12 px-4 sm:px-6 border-t border-brand-borderLight bg-white mt-12 text-center text-xs text-brand-grayMuted w-full">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-brand-dark">Complexivos</span>
+                <span className="font-serif-title text-brand-orange text-sm">2026</span>
+                <span>— Coordinación Académica</span>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center gap-2 text-right">
+                <p>© Todos los derechos reservados.</p>
+                <span className="hidden sm:inline text-brand-borderLight">|</span>
+                <p className="text-[11px] font-semibold text-brand-grayMuted/80 tracking-wide">
+                  Desarrollado por <span className="text-brand-orange font-bold">papichon99</span>
+                </p>
+              </div>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // RENDER REACT APP
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>
