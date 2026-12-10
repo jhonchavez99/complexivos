@@ -4,9 +4,9 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
   meta: {
     siteTitle: 'Portal Académico',
     siteAccent: 'EGB',
-    subtitle: '5to a 7mo EGB · Portal para Padres',
+    subtitle: '5to a 7mo EGB · Portal para Padres y Estudiantes',
     spellingBeeUrl: 'https://jhonchavez99.github.io/',
-    lastSyncedAt: '2026-12-09T22:10:00-05:00',
+    lastSyncedAt: '2026-12-09T22:20:00-05:00',
     source: 'snapshot',
   },
   avisos: [
@@ -17,19 +17,19 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
       categoria: 'General',
       fecha: '2026-12-09',
       resumen:
-        'Aquí encontrará comunicados importantes, el avance de contenidos de cada curso, recursos imprimibles y acceso directo a la plataforma de práctica de Spelling Bee.',
+        'Aquí encontrará comunicados importantes, los temas de clase por curso, la canción y trabalenguas interactivos del mes, materiales de Flyers A1, Science y Social Studies, y práctica de Spelling Bee.',
       enlace: null,
       fijado: true,
     },
     {
       id: '432b8d3c-21c4-812b-a3fb-c19702a58dd8',
-      titulo: 'Práctica de Spelling Bee disponible en línea',
-      cursos: ['7mo A', '7mo B', '6to B'],
+      titulo: 'Canción interactiva del mes disponible: Snowman (Sia)',
+      cursos: ['Todos'],
       categoria: 'Tarea / Recordatorio',
       fecha: '2026-12-09',
       resumen:
-        'Los estudiantes pueden repasar pronunciación y deletreo desde casa usando la plataforma oficial de práctica de Spelling Bee.',
-      enlace: 'https://jhonchavez99.github.io/',
+        'Los estudiantes pueden escuchar la canción del mes y hacer clic en cada palabra de la letra para aprender su significado, pronunciación y ejemplo de uso.',
+      enlace: 'https://www.youtube.com/watch?v=gset79KMmt0',
       fijado: false,
     },
   ],
@@ -87,7 +87,7 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
   contacto: [
     {
       id: '432b8d3c-21c4-813c-9664-ff84b2b461b0',
-      elemento: 'Plataforma de Práctica — Spelling Bee',
+      elemento: 'Plataforma de Práctica — Spelling Bee (7mo)',
       tipo: 'Enlace Útil',
       detalle:
         'Práctica interactiva de deletreo y pronunciación en inglés desde cualquier dispositivo.',
@@ -108,10 +108,20 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
       elemento: 'Materiales y Tareas en Casa',
       tipo: 'Regla de Clase',
       detalle:
-        'Revisar semanalmente la pestaña de Recursos para imprimir las hojas de trabajo asignadas a su curso.',
+        'Revisar semanalmente la pestaña de Recursos y Science & Social para descargar o imprimir las actividades.',
       enlace: null,
       orden: 3,
     },
   ],
-  rutinaMensual: null,
+  rutinaMensual: {
+    mes: 'Diciembre 2026',
+    cancion: 'Snowman',
+    artista: 'Sia',
+    youtubeUrl: 'https://www.youtube.com/watch?v=gset79KMmt0',
+    tongueTwister:
+      'She sells seashells by the seashore. The shells she sells are surely seashells.',
+    letra:
+      "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun",
+  },
+  spellingBeeMaslow: [],
 };

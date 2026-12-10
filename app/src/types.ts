@@ -6,12 +6,13 @@ export const SUBJECTS = [
   'English',
   'Science',
   'Social Studies',
+  'Flyers A1',
   'Exam Prep',
   'Spelling Bee',
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type TabId = 'inicio' | 'recursos' | 'spelling-bee' | 'contacto';
+export type TabId = 'inicio' | 'spelling-bee' | 'flyers' | 'science-social' | 'recursos';
 
 export type NoticeCategory =
   | 'Importante'
@@ -36,6 +37,7 @@ export interface ResourceItem {
   titulo: string;
   cursos: CourseFilter[];
   materia: SubjectName | string;
+  tipo: 'Imprimible' | 'Material Didactico' | 'Simulacro' | 'Video' | string;
   archivoUrl: string | null;
   archivoNombre: string | null;
   enlaceExterno: string | null;
@@ -64,9 +66,20 @@ export interface ContactItem {
 
 export interface MonthlyRoutine {
   mes: string;
+  cancion: string;
+  artista: string;
   tongueTwister: string;
   youtubeUrl: string | null;
   letra: string;
+}
+
+export interface SpellingBeeWord {
+  id: string;
+  palabra: string;
+  cursos: CourseFilter[];
+  nivel: 'Basico' | 'Intermedio' | 'Avanzado' | string;
+  significado: string;
+  ejemplo: string;
 }
 
 export interface PortalMeta {
@@ -85,4 +98,5 @@ export interface PortalData {
   planificacion: ClassPlanItem[];
   contacto: ContactItem[];
   rutinaMensual: MonthlyRoutine | null;
+  spellingBeeMaslow: SpellingBeeWord[];
 }

@@ -2,8 +2,9 @@
  * Sincronización segura Notion -> JSON estático + caché local de archivos imprimibles.
  *
  * PRIVACIDAD: Este script consulta ÚNICAMENTE las bases públicas definidas aquí
- * (Avisos para Padres, Recursos Imprimibles, Información y Contacto, Planificación
- * general y Rutina Mensual). Nunca accede a bases privadas de estudiantes ni notas.
+ * (Avisos para Padres, Recursos y Material Didáctico, Spelling Bee — Maslow,
+ * Rutina del Mes, Información y Contacto, y Planificación general).
+ * Nunca accede a bases privadas de estudiantes ni calificaciones.
  */
 
 import fs from 'node:fs/promises';
@@ -12,19 +13,19 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
-const OUTPUT_JSON = path.join(ROOT_DIR, 'public', 'data', 'portal-data.json');
-const DOWNLOADS_DIR = path.join(ROOT_DIR, 'public', 'recursos');
+const OUTPUT_JSON = path.join(ROOT_DIR, 'app', 'public', 'data', 'portal-data.json');
+const DOWNLOADS_DIR = path.join(ROOT_DIR, 'app', 'public', 'recursos');
 
 const NOTION_TOKEN = process.env.NOTION_TOKEN?.trim();
 const NOTION_VERSION = '2022-06-28';
 
-// IDs oficiales de las bases públicas creadas en tu Notion (sobreescribibles por env/secrets)
 const CONFIG = {
   avisosDbId: process.env.NOTION_AVISOS_DB_ID || '432b8d3c-21c4-8136-a2c7-cd1577a93b8b',
   recursosDbId: process.env.NOTION_RECURSOS_DB_ID || '432b8d3c-21c4-81a4-86ff-f98d47b86ee8',
   contactoDbId: process.env.NOTION_CONTACTO_DB_ID || '432b8d3c-21c4-8102-b2fc-c9570269a2be',
+  maslowBeeDbId: process.env.NOTION_MASLOW_BEE_DB_ID || '432b8d3c-21c4-8134-b50c-f99f9af7150c',
+  rutinaDbId: process.env.NOTION_RUTINA_DB_ID || '432b8d3c-21c4-81a5-9b64-c05e15d95d49',
   planificacionDbId: process.env.NOTION_PLANIFICACION_DB_ID || '42bb8d3c-21c4-8066-9a51-c46074dbe16b',
-  rutinaPageId: process.env.NOTION_RUTINA_PAGE_ID || '42bb8d3c-21c4-816b-898b-dd2ecc844cd8',
   spellingBeeUrl: process.env.SPELLING_BEE_URL || 'https://jhonchavez99.github.io/',
 };
 
@@ -147,111 +148,6 @@ async function queryDatabaseAll(databaseId, label) {
   }
 }
 
-async function readBlockChildrenRecursive(blockId, depth = 0) {
-  if (depth > 2) return [];
-  try {
-    const data = await notionFetch(`/blocks/${blockId}/children?page_size=100`);
-    const lines = [];
-    for (const block of data.results || []) {
-      const type = block.type;
-      const value = block[type];
-      if (value?.rich_text) {
-        const text = value.rich_text.map((t) => t.plain_text || '').join('').trim();
-        if (text) lines.push(text);
-        for (const t of value.rich_text) {
-          if (t.href) lines.push(`URL:${t.href}`);
-        }
-      }
-      if (type === 'bookmark' && value?.url) lines.push(`URL:${value.url}`);
-      if (type === 'video' && value?.external?.url) lines.push(`URL:${value.external.url}`);
-      if (type === 'embed' && value?.url) lines.push(`URL:${value.url}`);
-
-      if (type === 'synced_block' && value?.synced_from?.block_id) {
-        const nested = await readBlockChildrenRecursive(value.synced_from.block_id, depth + 1);
-        lines.push(...nested);
-      } else if (block.has_children) {
-        const nested = await readBlockChildrenRecursive(block.id, depth + 1);
-        lines.push(...nested);
-      }
-    }
-    return lines;
-  } catch (err) {
-    console.warn(`[sync-notion] No se pudo leer Rutina Mensual (${blockId}): ${err.message}`);
-    return null;
-  }
-}
-
-function isPlaceholder(text) {
-  if (!text) return true;
-  const trimmed = text.trim();
-  return /^\[.*\]$/.test(trimmed) || trimmed.includes('[Indicar') || trimmed.includes('[Escribir') || trimmed.includes('[Pegar');
-}
-
-function parseMonthlyRoutine(lines) {
-  if (!lines || lines.length === 0) return null;
-
-  let mes = '';
-  let tongueTwister = '';
-  let youtubeUrl = null;
-  const lyricsParts = [];
-  let inLyrics = false;
-
-  for (const line of lines) {
-    if (line.startsWith('URL:')) {
-      const candidate = line.slice(4).trim();
-      if (/youtu\.?be/i.test(candidate)) youtubeUrl = candidate;
-      continue;
-    }
-
-    const mesMatch = line.match(/Mes\s+Actual\s*:\s*(.+)/i);
-    if (mesMatch && !isPlaceholder(mesMatch[1])) {
-      mes = mesMatch[1].trim();
-      inLyrics = false;
-      continue;
-    }
-
-    const ttMatch = line.match(/Tongue\s+Twister[^:]*:\s*(.+)/i);
-    if (ttMatch && !isPlaceholder(ttMatch[1])) {
-      tongueTwister = ttMatch[1].trim();
-      inLyrics = false;
-      continue;
-    }
-
-    const songMatch = line.match(/Canci[oó]n\s+del\s+mes[^:]*:\s*(.+)/i);
-    if (songMatch) {
-      const urlMatch = songMatch[1].match(/https?:\/\/\S+/);
-      if (urlMatch) youtubeUrl = urlMatch[0];
-      inLyrics = false;
-      continue;
-    }
-
-    if (/Letra\s+de\s+la\s+canci[oó]n/i.test(line)) {
-      inLyrics = true;
-      continue;
-    }
-
-    if (/Archivo\s+de\s+Meses\s+Anteriores/i.test(line)) {
-      inLyrics = false;
-      break;
-    }
-
-    if (inLyrics && !isPlaceholder(line)) {
-      lyricsParts.push(line);
-    }
-  }
-
-  if (!tongueTwister && !youtubeUrl && lyricsParts.length === 0) {
-    return null;
-  }
-
-  return {
-    mes: mes || 'Mes actual',
-    tongueTwister,
-    youtubeUrl,
-    letra: lyricsParts.join('\n').trim(),
-  };
-}
-
 async function cacheNotionFile(pageId, fileObj, keptFiles) {
   const shortId = pageId.replace(/-/g, '').slice(0, 10);
 
@@ -275,7 +171,7 @@ async function cacheNotionFile(pageId, fileObj, keptFiles) {
       await fs.mkdir(DOWNLOADS_DIR, { recursive: true });
       await fs.writeFile(destPath, Buffer.from(arrayBuffer));
       keptFiles.add(filename);
-      console.log(`[sync-notion] Archivo cacheado: public/recursos/${filename}`);
+      console.log(`[sync-notion] Archivo cacheado: app/public/recursos/${filename}`);
       return {
         url: `./recursos/${filename}`,
         name: fileObj.name || safeName,
@@ -297,7 +193,7 @@ async function cleanupUnusedCachedFiles(keptFiles) {
       if (file === '.gitkeep') continue;
       if (!keptFiles.has(file)) {
         await fs.unlink(path.join(DOWNLOADS_DIR, file));
-        console.log(`[sync-notion] Archivo obsoleto eliminado: public/recursos/${file}`);
+        console.log(`[sync-notion] Archivo obsoleto eliminado: app/public/recursos/${file}`);
       }
     }
   } catch {
@@ -317,22 +213,22 @@ async function loadExistingSnapshot() {
 async function main() {
   if (!NOTION_TOKEN) {
     console.log(
-      '[sync-notion] NOTION_TOKEN no está definido. Se conserva public/data/portal-data.json actual sin cambios.'
+      '[sync-notion] NOTION_TOKEN no está definido. Se conserva app/public/data/portal-data.json actual sin cambios.'
     );
     return;
   }
 
   const existing = await loadExistingSnapshot();
 
-  const [avisosRaw, recursosRaw, contactoRaw, planRaw, rutinaLines] = await Promise.all([
+  const [avisosRaw, recursosRaw, contactoRaw, maslowRaw, rutinaRaw, planRaw] = await Promise.all([
     queryDatabaseAll(CONFIG.avisosDbId, 'Avisos para Padres'),
-    queryDatabaseAll(CONFIG.recursosDbId, 'Recursos Imprimibles'),
+    queryDatabaseAll(CONFIG.recursosDbId, 'Recursos y Material Didáctico'),
     queryDatabaseAll(CONFIG.contactoDbId, 'Información y Contacto'),
+    queryDatabaseAll(CONFIG.maslowBeeDbId, 'Spelling Bee — Maslow'),
+    queryDatabaseAll(CONFIG.rutinaDbId, 'Rutina del Mes'),
     queryDatabaseAll(CONFIG.planificacionDbId, 'Planificación y Progreso de Clases'),
-    readBlockChildrenRecursive(CONFIG.rutinaPageId),
   ]);
 
-  // Avisos publicados
   const avisos =
     avisosRaw === null
       ? existing?.avisos || []
@@ -344,16 +240,17 @@ async function main() {
               id: page.id,
               titulo: readTitle(findProp(page.properties, 'Titulo', 'Title', 'Nombre')) || 'Aviso',
               cursos: cursos.length ? cursos : ['Todos'],
-              categoria:
-                readSelect(findProp(page.properties, 'Categoria', 'Tipo')) || 'General',
-              fecha: readDate(findProp(page.properties, 'Fecha')) || page.created_time?.slice(0, 10) || null,
+              categoria: readSelect(findProp(page.properties, 'Categoria', 'Tipo')) || 'General',
+              fecha:
+                readDate(findProp(page.properties, 'Fecha')) ||
+                page.created_time?.slice(0, 10) ||
+                null,
               resumen: readRichText(findProp(page.properties, 'Resumen', 'Descripcion', 'Detalle')),
               enlace: readUrl(findProp(page.properties, 'Enlace', 'URL', 'Link')),
               fijado: readCheckbox(findProp(page.properties, 'Fijado', 'Destacado')),
             };
           });
 
-  // Recursos imprimibles publicados (con descarga local de adjuntos para evitar expiración)
   const keptFiles = new Set();
   let recursos = existing?.recursos || [];
   if (recursosRaw !== null) {
@@ -373,21 +270,23 @@ async function main() {
       const cursos = readMultiSelect(findProp(page.properties, 'Curso', 'Cursos'));
       recursos.push({
         id: page.id,
-        titulo: readTitle(findProp(page.properties, 'Titulo', 'Title', 'Nombre')) || 'Material imprimible',
+        titulo:
+          readTitle(findProp(page.properties, 'Titulo', 'Title', 'Nombre')) || 'Material',
         cursos: cursos.length ? cursos : ['Todos'],
         materia: readSelect(findProp(page.properties, 'Materia', 'Area')) || 'English',
+        tipo: readSelect(findProp(page.properties, 'Tipo')) || 'Material Didactico',
         archivoUrl: cachedFile?.url || null,
         archivoNombre: cachedFile?.name || null,
         enlaceExterno,
         descripcion: readRichText(findProp(page.properties, 'Descripcion', 'Resumen', 'Notas')),
-        fecha: readDate(findProp(page.properties, 'Fecha')) || page.created_time?.slice(0, 10) || null,
+        fecha:
+          readDate(findProp(page.properties, 'Fecha')) || page.created_time?.slice(0, 10) || null,
         esLocal: Boolean(cachedFile?.esLocal),
       });
     }
     await cleanupUnusedCachedFiles(keptFiles);
   }
 
-  // Información y Contacto publicados
   const contacto =
     contactoRaw === null
       ? existing?.contacto || []
@@ -395,7 +294,8 @@ async function main() {
           .filter((page) => readCheckbox(findProp(page.properties, 'Publicado')))
           .map((page) => ({
             id: page.id,
-            elemento: readTitle(findProp(page.properties, 'Elemento', 'Titulo', 'Nombre')) || 'Información',
+            elemento:
+              readTitle(findProp(page.properties, 'Elemento', 'Titulo', 'Nombre')) || 'Información',
             tipo: readSelect(findProp(page.properties, 'Tipo', 'Categoria')) || 'Contacto',
             detalle: readRichText(findProp(page.properties, 'Detalle', 'Descripcion', 'Resumen')),
             enlace: readUrl(findProp(page.properties, 'Enlace', 'URL', 'Link')),
@@ -403,7 +303,39 @@ async function main() {
           }))
           .sort((a, b) => a.orden - b.orden);
 
-  // Planificación pública por curso
+  const spellingBeeMaslow =
+    maslowRaw === null
+      ? existing?.spellingBeeMaslow || []
+      : maslowRaw
+          .filter((page) => readCheckbox(findProp(page.properties, 'Publicado')))
+          .map((page) => {
+            const cursos = readMultiSelect(findProp(page.properties, 'Curso', 'Cursos'));
+            return {
+              id: page.id,
+              palabra: readTitle(findProp(page.properties, 'Palabra', 'Word', 'Titulo')),
+              cursos: cursos.length ? cursos : ['Todos'],
+              nivel: readSelect(findProp(page.properties, 'Nivel')) || 'Basico',
+              significado: readRichText(findProp(page.properties, 'Significado', 'Meaning')),
+              ejemplo: readRichText(findProp(page.properties, 'Ejemplo', 'Example')),
+            };
+          })
+          .filter((item) => item.palabra.length > 0);
+
+  let rutinaMensual = existing?.rutinaMensual || null;
+  if (rutinaRaw !== null) {
+    const activeRow = rutinaRaw.find((page) => readCheckbox(findProp(page.properties, 'Publicado')));
+    if (activeRow) {
+      rutinaMensual = {
+        mes: readTitle(findProp(activeRow.properties, 'Mes', 'Titulo')) || 'Mes actual',
+        cancion: readRichText(findProp(activeRow.properties, 'Cancion', 'Song')),
+        artista: readRichText(findProp(activeRow.properties, 'Artista', 'Artist')),
+        youtubeUrl: readUrl(findProp(activeRow.properties, 'EnlaceYouTube', 'YouTube', 'Enlace')),
+        letra: readRichText(findProp(activeRow.properties, 'Letra', 'Lyrics')),
+        tongueTwister: readRichText(findProp(activeRow.properties, 'TongueTwister', 'Trabalenguas')),
+      };
+    }
+  }
+
   const planificacion =
     planRaw === null
       ? existing?.planificacion || []
@@ -418,14 +350,11 @@ async function main() {
           }))
           .filter((item) => item.curso && item.tema);
 
-  const rutinaMensual =
-    rutinaLines === null ? existing?.rutinaMensual || null : parseMonthlyRoutine(rutinaLines);
-
   const output = {
     meta: {
       siteTitle: existing?.meta?.siteTitle || 'Portal Académico',
       siteAccent: existing?.meta?.siteAccent || 'EGB',
-      subtitle: existing?.meta?.subtitle || '5to a 7mo EGB · Portal para Padres',
+      subtitle: existing?.meta?.subtitle || '5to a 7mo EGB · Portal para Padres y Estudiantes',
       spellingBeeUrl: CONFIG.spellingBeeUrl,
       lastSyncedAt: new Date().toISOString(),
       source: 'notion',
@@ -435,6 +364,7 @@ async function main() {
     planificacion,
     contacto,
     rutinaMensual,
+    spellingBeeMaslow,
   };
 
   await fs.mkdir(path.dirname(OUTPUT_JSON), { recursive: true });

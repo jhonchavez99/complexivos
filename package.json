@@ -1,13 +1,13 @@
 {
   "name": "portal-academico-padres",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "sync": "node scripts/sync-notion.mjs",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "tsc --noEmit && node scripts/clean-build.mjs && vite build",
+    "preview": "vite preview --outDir ."
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

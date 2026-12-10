@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ContactTab } from './components/ContactTab';
 import { CourseSelector } from './components/CourseSelector';
+import { FlyersTab } from './components/FlyersTab';
 import { Header } from './components/Header';
 import { HomeTab } from './components/HomeTab';
 import { ResourcesTab } from './components/ResourcesTab';
+import { ScienceSocialTab } from './components/ScienceSocialTab';
 import { SpellingBeeTab } from './components/SpellingBeeTab';
 import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
 import { COURSES, type CourseId, type PortalData, type TabId } from './types';
@@ -29,7 +30,12 @@ function readInitialCourse(): CourseId {
 
 function readTabFromHash(): TabId {
   const hash = window.location.hash.replace('#', '').trim().toLowerCase();
-  if (hash === 'recursos' || hash === 'spelling-bee' || hash === 'contacto') {
+  if (
+    hash === 'spelling-bee' ||
+    hash === 'flyers' ||
+    hash === 'science-social' ||
+    hash === 'recursos'
+  ) {
     return hash;
   }
   return 'inicio';
@@ -40,25 +46,29 @@ export function App() {
   const [selectedCourse, setSelectedCourse] = useState<CourseId>(readInitialCourse);
   const [activeTab, setActiveTab] = useState<TabId>(readTabFromHash);
 
-  // Load latest Notion-synced static JSON (falls back gracefully to bundled snapshot)
   useEffect(() => {
     let active = true;
     fetch('./data/portal-data.json', { cache: 'no-cache' })
       .then((res) => (res.ok ? res.json() : null))
       .then((json: PortalData | null) => {
         if (active && json && json.meta) {
-          setData(json);
+          setData({
+            ...FALLBACK_PORTAL_DATA,
+            ...json,
+            spellingBeeMaslow: Array.isArray(json.spellingBeeMaslow)
+              ? json.spellingBeeMaslow
+              : [],
+          });
         }
       })
       .catch(() => {
-        // Keep fallback snapshot silently
+        // Keep bundled fallback snapshot silently
       });
     return () => {
       active = false;
     };
   }, []);
 
-  // Sync browser hash changes (back/forward navigation)
   useEffect(() => {
     const onHashChange = () => setActiveTab(readTabFromHash());
     window.addEventListener('hashchange', onHashChange);
@@ -110,22 +120,21 @@ export function App() {
       />
 
       <main className="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-20 space-y-10 sm:space-y-12">
-        {/* Editorial Minimalist Hero + Always-Clear Course Selector on Inicio */}
         {activeTab === 'inicio' && (
           <section className="space-y-8">
             <div className="space-y-4 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-brand-borderLight text-[11px] font-semibold tracking-[0.1em] uppercase text-brand-grayMuted">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>{data.meta.subtitle}</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-brand-borderLight text-[11px] font-semibold tracking-[0.08em] uppercase text-brand-grayMuted">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>5to a 7mo EGB · Portal Interactivo</span>
               </div>
 
               <h1 className="font-serif-title text-4xl sm:text-6xl md:text-[64px] font-normal tracking-tight leading-[1.05] text-brand-dark">
-                Información clara para acompañar cada clase.
+                Aprender en casa, claro y didáctico.
               </h1>
 
-              <p className="text-sm sm:text-base text-brand-grayMuted max-w-xl leading-relaxed">
-                Encuentra en segundos comunicados, temas actuales, material imprimible y acceso
-                directo a Spelling Bee según el curso de tu hijo/a.
+              <p className="text-sm sm:text-base text-brand-grayMuted max-w-2xl leading-relaxed">
+                Temas de clase, canción interactiva del mes, Tongue Twister, preparación Flyers A1,
+                material didáctico de Science &amp; Social y práctica de Spelling Bee.
               </p>
             </div>
 
@@ -138,16 +147,35 @@ export function App() {
           </section>
         )}
 
-        {/* Active Tab View */}
         {activeTab === 'inicio' && (
           <HomeTab
             selectedCourse={selectedCourse}
             notices={courseNotices}
             classPlans={coursePlans}
             routine={data.rutinaMensual}
+            contacts={data.contacto}
             resourceCount={resourceCountForCourse}
-            spellingBeeUrl={data.meta.spellingBeeUrl}
             onNavigateTab={handleSelectTab}
+          />
+        )}
+
+        {activeTab === 'spelling-bee' && (
+          <SpellingBeeTab
+            selectedCourse={selectedCourse}
+            maslowWords={data.spellingBeeMaslow}
+            externalPlatformUrl={data.meta.spellingBeeUrl}
+          />
+        )}
+
+        {activeTab === 'flyers' && (
+          <FlyersTab selectedCourse={selectedCourse} resources={data.recursos} />
+        )}
+
+        {activeTab === 'science-social' && (
+          <ScienceSocialTab
+            selectedCourse={selectedCourse}
+            classPlans={data.planificacion}
+            resources={data.recursos}
           />
         )}
 
@@ -158,18 +186,8 @@ export function App() {
             spellingBeeUrl={data.meta.spellingBeeUrl}
           />
         )}
-
-        {activeTab === 'spelling-bee' && (
-          <SpellingBeeTab
-            selectedCourse={selectedCourse}
-            spellingBeeUrl={data.meta.spellingBeeUrl}
-          />
-        )}
-
-        {activeTab === 'contacto' && <ContactTab items={data.contacto} />}
       </main>
 
-      {/* Minimalist Editorial Footer (mirrors complexivos) */}
       <footer className="border-t border-brand-borderLight bg-white py-8 px-4 sm:px-8 text-xs text-brand-grayMuted">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
