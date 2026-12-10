@@ -1,0 +1,199 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ContactTab } from './components/ContactTab';
+import { CourseSelector } from './components/CourseSelector';
+import { Header } from './components/Header';
+import { HomeTab } from './components/HomeTab';
+import { ResourcesTab } from './components/ResourcesTab';
+import { SpellingBeeTab } from './components/SpellingBeeTab';
+import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
+import { COURSES, type CourseId, type PortalData, type TabId } from './types';
+import {
+  filterNoticesForCourse,
+  formatSyncDate,
+  matchesCourse,
+} from './utils/format';
+
+const COURSE_STORAGE_KEY = 'portal_padres_selected_course';
+
+function readInitialCourse(): CourseId {
+  try {
+    const saved = window.localStorage.getItem(COURSE_STORAGE_KEY);
+    if (saved && (COURSES as readonly string[]).includes(saved)) {
+      return saved as CourseId;
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+  return '7mo A';
+}
+
+function readTabFromHash(): TabId {
+  const hash = window.location.hash.replace('#', '').trim().toLowerCase();
+  if (hash === 'recursos' || hash === 'spelling-bee' || hash === 'contacto') {
+    return hash;
+  }
+  return 'inicio';
+}
+
+export function App() {
+  const [data, setData] = useState<PortalData>(FALLBACK_PORTAL_DATA);
+  const [selectedCourse, setSelectedCourse] = useState<CourseId>(readInitialCourse);
+  const [activeTab, setActiveTab] = useState<TabId>(readTabFromHash);
+
+  // Load latest Notion-synced static JSON (falls back gracefully to bundled snapshot)
+  useEffect(() => {
+    let active = true;
+    fetch('./data/portal-data.json', { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: PortalData | null) => {
+        if (active && json && json.meta) {
+          setData(json);
+        }
+      })
+      .catch(() => {
+        // Keep fallback snapshot silently
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync browser hash changes (back/forward navigation)
+  useEffect(() => {
+    const onHashChange = () => setActiveTab(readTabFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleSelectCourse = (course: CourseId) => {
+    setSelectedCourse(course);
+    try {
+      window.localStorage.setItem(COURSE_STORAGE_KEY, course);
+    } catch {
+      // Ignore storage unavailability
+    }
+  };
+
+  const handleSelectTab = (tab: TabId) => {
+    setActiveTab(tab);
+    const nextHash = tab === 'inicio' ? '#inicio' : `#${tab}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const courseNotices = useMemo(
+    () => filterNoticesForCourse(data.avisos, selectedCourse),
+    [data.avisos, selectedCourse]
+  );
+
+  const coursePlans = useMemo(
+    () => data.planificacion.filter((p) => p.curso === selectedCourse),
+    [data.planificacion, selectedCourse]
+  );
+
+  const resourceCountForCourse = useMemo(
+    () => data.recursos.filter((r) => matchesCourse(r.cursos, selectedCourse)).length,
+    [data.recursos, selectedCourse]
+  );
+
+  const syncedLabel = formatSyncDate(data.meta.lastSyncedAt);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-brand-bgLight text-brand-dark">
+      <Header
+        meta={data.meta}
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        resourceCountForCourse={resourceCountForCourse}
+      />
+
+      <main className="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-20 space-y-10 sm:space-y-12">
+        {/* Editorial Minimalist Hero + Always-Clear Course Selector on Inicio */}
+        {activeTab === 'inicio' && (
+          <section className="space-y-8">
+            <div className="space-y-4 max-w-3xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-brand-borderLight text-[11px] font-semibold tracking-[0.1em] uppercase text-brand-grayMuted">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>{data.meta.subtitle}</span>
+              </div>
+
+              <h1 className="font-serif-title text-4xl sm:text-6xl md:text-[64px] font-normal tracking-tight leading-[1.05] text-brand-dark">
+                Información clara para acompañar cada clase.
+              </h1>
+
+              <p className="text-sm sm:text-base text-brand-grayMuted max-w-xl leading-relaxed">
+                Encuentra en segundos comunicados, temas actuales, material imprimible y acceso
+                directo a Spelling Bee según el curso de tu hijo/a.
+              </p>
+            </div>
+
+            <div className="saas-card p-4 sm:p-6">
+              <CourseSelector
+                selectedCourse={selectedCourse}
+                onSelectCourse={handleSelectCourse}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Active Tab View */}
+        {activeTab === 'inicio' && (
+          <HomeTab
+            selectedCourse={selectedCourse}
+            notices={courseNotices}
+            classPlans={coursePlans}
+            routine={data.rutinaMensual}
+            resourceCount={resourceCountForCourse}
+            spellingBeeUrl={data.meta.spellingBeeUrl}
+            onNavigateTab={handleSelectTab}
+          />
+        )}
+
+        {activeTab === 'recursos' && (
+          <ResourcesTab
+            selectedCourse={selectedCourse}
+            resources={data.recursos}
+            spellingBeeUrl={data.meta.spellingBeeUrl}
+          />
+        )}
+
+        {activeTab === 'spelling-bee' && (
+          <SpellingBeeTab
+            selectedCourse={selectedCourse}
+            spellingBeeUrl={data.meta.spellingBeeUrl}
+          />
+        )}
+
+        {activeTab === 'contacto' && <ContactTab items={data.contacto} />}
+      </main>
+
+      {/* Minimalist Editorial Footer (mirrors complexivos) */}
+      <footer className="border-t border-brand-borderLight bg-white py-8 px-4 sm:px-8 text-xs text-brand-grayMuted">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-brand-dark">{data.meta.siteTitle}</span>
+            <span className="font-serif-title italic text-brand-orange text-sm">
+              {data.meta.siteAccent}
+            </span>
+            <span className="opacity-40 mx-1">·</span>
+            <span>5to A a 7mo B</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+            <span>Conectado a Notion</span>
+            {syncedLabel && (
+              <>
+                <span className="opacity-40">|</span>
+                <span>Actualizado: {syncedLabel}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;

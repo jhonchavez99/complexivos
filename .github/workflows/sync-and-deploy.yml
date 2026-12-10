@@ -1,0 +1,64 @@
+name: Sincronizar Notion y Publicar en GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Sincronización automática cada 6 horas
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar bases públicas de Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_AVISOS_DB_ID: ${{ secrets.NOTION_AVISOS_DB_ID }}
+          NOTION_RECURSOS_DB_ID: ${{ secrets.NOTION_RECURSOS_DB_ID }}
+          NOTION_CONTACTO_DB_ID: ${{ secrets.NOTION_CONTACTO_DB_ID }}
+          NOTION_PLANIFICACION_DB_ID: ${{ secrets.NOTION_PLANIFICACION_DB_ID }}
+          NOTION_RUTINA_PAGE_ID: ${{ secrets.NOTION_RUTINA_PAGE_ID }}
+        run: npm run sync
+
+      - name: Compilar sitio web (Vite)
+        run: npm run build
+
+      - name: Preparar artefacto para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

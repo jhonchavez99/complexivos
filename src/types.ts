@@ -1,0 +1,88 @@
+export const COURSES = ['5to A', '5to B', '6to A', '6to B', '7mo A', '7mo B'] as const;
+export type CourseId = (typeof COURSES)[number];
+export type CourseFilter = CourseId | 'Todos';
+
+export const SUBJECTS = [
+  'English',
+  'Science',
+  'Social Studies',
+  'Exam Prep',
+  'Spelling Bee',
+] as const;
+export type SubjectName = (typeof SUBJECTS)[number];
+
+export type TabId = 'inicio' | 'recursos' | 'spelling-bee' | 'contacto';
+
+export type NoticeCategory =
+  | 'Importante'
+  | 'Tarea / Recordatorio'
+  | 'Examen'
+  | 'Evento'
+  | 'General';
+
+export interface NoticeItem {
+  id: string;
+  titulo: string;
+  cursos: CourseFilter[];
+  categoria: NoticeCategory;
+  fecha: string | null;
+  resumen: string;
+  enlace: string | null;
+  fijado: boolean;
+}
+
+export interface ResourceItem {
+  id: string;
+  titulo: string;
+  cursos: CourseFilter[];
+  materia: SubjectName | string;
+  archivoUrl: string | null;
+  archivoNombre: string | null;
+  enlaceExterno: string | null;
+  descripcion: string;
+  fecha: string | null;
+  esLocal: boolean;
+}
+
+export interface ClassPlanItem {
+  id: string;
+  curso: CourseId | string;
+  materia: SubjectName | string;
+  tema: string;
+  estado: 'Completado' | 'En progreso' | 'Sin empezar' | string;
+  libro: string;
+}
+
+export interface ContactItem {
+  id: string;
+  elemento: string;
+  tipo: 'Contacto' | 'Horario' | 'Regla de Clase' | 'Enlace Útil' | string;
+  detalle: string;
+  enlace: string | null;
+  orden: number;
+}
+
+export interface MonthlyRoutine {
+  mes: string;
+  tongueTwister: string;
+  youtubeUrl: string | null;
+  letra: string;
+}
+
+export interface PortalMeta {
+  siteTitle: string;
+  siteAccent: string;
+  subtitle: string;
+  spellingBeeUrl: string;
+  lastSyncedAt: string;
+  source: 'notion' | 'snapshot';
+}
+
+export interface PortalData {
+  meta: PortalMeta;
+  avisos: NoticeItem[];
+  recursos: ResourceItem[];
+  planificacion: ClassPlanItem[];
+  contacto: ContactItem[];
+  rutinaMensual: MonthlyRoutine | null;
+}

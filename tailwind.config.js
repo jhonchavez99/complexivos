@@ -2,25 +2,26 @@
 export default {
   content: [
     "./index.html",
-    "./main.js",
+    "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
       colors: {
-        primary: '#1A237E',
-        secondary: '#FFC107',
-        background: '#F5F6FA',
-        surface: '#FFFFFF',
+        brand: {
+          orange: '#FF5722',
+          orangeHover: '#E64A19',
+          dark: '#09090B',
+          grayDark: '#18181B',
+          grayMuted: '#71717A',
+          borderLight: '#ECECEC',
+          bgLight: '#FAFAFA',
+        },
       },
       fontFamily: {
-        sans: ['Roboto', 'sans-serif'],
-        display: ['Montserrat', 'sans-serif'],
-      },
-      boxShadow: {
-        'elevation-1': '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24)',
-        'elevation-3': '0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23)',
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
     },
   },
   plugins: [],
-}
+};
