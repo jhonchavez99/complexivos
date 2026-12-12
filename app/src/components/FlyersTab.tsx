@@ -14,18 +14,18 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import type { CourseId, ResourceItem } from '../types';
+import { GRADE_LABELS, type GradeId, type ResourceItem } from '../types';
 import {
   formatShortDate,
   getResourceFileBadge,
   getResourcePrimaryUrl,
-  matchesCourse,
+  matchesGrade,
   printResource,
 } from '../utils/format';
 import { speakEnglish } from '../data/wordDictionary';
 
 interface FlyersTabProps {
-  selectedCourse: CourseId;
+  selectedGrade: GradeId;
   resources: ResourceItem[];
 }
 
@@ -145,7 +145,7 @@ const FLYERS_MINI_QUIZ: MiniQuestion[] = [
   },
 ];
 
-export function FlyersTab({ selectedCourse, resources }: FlyersTabProps) {
+export function FlyersTab({ selectedGrade, resources }: FlyersTabProps) {
   const [selectedVocab, setSelectedVocab] = useState<FlyersVocabCard>(FLYERS_VOCAB[0]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
 
@@ -156,9 +156,9 @@ export function FlyersTab({ selectedCourse, resources }: FlyersTabProps) {
           r.materia === 'Flyers A1' ||
           r.materia === 'Exam Prep' ||
           r.tipo === 'Simulacro';
-        return isFlyers && matchesCourse(r.cursos, selectedCourse);
+        return isFlyers && matchesGrade(r.cursos, selectedGrade);
       }),
-    [resources, selectedCourse]
+    [resources, selectedGrade]
   );
 
   const answeredCount = Object.keys(answers).length;
@@ -390,7 +390,7 @@ export function FlyersTab({ selectedCourse, resources }: FlyersTabProps) {
         <div className="flex items-end justify-between gap-3 border-b border-brand-borderLight pb-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-grayMuted">
-              Materiales desde Notion · {selectedCourse}
+              Materiales desde Notion · {GRADE_LABELS[selectedGrade]}
             </p>
             <h3 id="flyers-materials-heading" className="font-serif-title text-3xl text-brand-dark mt-0.5">
               Simulacros y guías Flyers A1
@@ -403,7 +403,7 @@ export function FlyersTab({ selectedCourse, resources }: FlyersTabProps) {
           <div className="saas-card p-8 text-center space-y-2">
             <FileText className="w-5 h-5 text-brand-grayMuted mx-auto" />
             <p className="text-sm font-semibold text-brand-dark">
-              Aún no hay simulacros ni guías Flyers A1 cargadas para {selectedCourse}.
+              Aún no hay simulacros ni guías Flyers A1 cargadas para {GRADE_LABELS[selectedGrade]}.
             </p>
             <p className="text-xs text-brand-grayMuted max-w-md mx-auto">
               Cuando el docente agregue enlaces o PDFs con la materia <strong>Flyers A1</strong> o{' '}

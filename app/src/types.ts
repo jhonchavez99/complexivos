@@ -1,6 +1,15 @@
+export const GRADES = ['5th', '6th', '7th'] as const;
+export type GradeId = (typeof GRADES)[number];
+
+export const GRADE_LABELS: Record<GradeId, string> = {
+  '5th': '5th Grade',
+  '6th': '6th Grade',
+  '7th': '7th Grade',
+};
+
 export const COURSES = ['5to A', '5to B', '6to A', '6to B', '7mo A', '7mo B'] as const;
 export type CourseId = (typeof COURSES)[number];
-export type CourseFilter = CourseId | 'Todos';
+export type CourseFilter = CourseId | 'Todos' | string;
 
 export const SUBJECTS = [
   'English',
@@ -12,13 +21,15 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type TabId =
-  | 'inicio'
+export type MainNavId = GradeId | 'coordinator';
+
+export type DetailViewId =
+  | 'overview'
+  | 'lyrics'
   | 'spelling-bee'
   | 'flyers'
   | 'science-social'
-  | 'recursos'
-  | 'coordinator';
+  | 'recursos';
 
 export type NoticeCategory =
   | 'Importante'

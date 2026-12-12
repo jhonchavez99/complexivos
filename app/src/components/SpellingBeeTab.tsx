@@ -12,12 +12,12 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import type { CourseId, SpellingBeeWord } from '../types';
-import { matchesCourse } from '../utils/format';
+import { GRADE_LABELS, type GradeId, type SpellingBeeWord } from '../types';
+import { matchesGrade } from '../utils/format';
 import { speakEnglish } from '../data/wordDictionary';
 
 interface SpellingBeeTabProps {
-  selectedCourse: CourseId;
+  selectedGrade: GradeId;
   maslowWords: SpellingBeeWord[];
   externalPlatformUrl: string;
 }
@@ -39,16 +39,16 @@ const FEATURES = [
     icon: Trophy,
     title: '3. Pistas y progreso',
     description:
-      'Incluye significado en español, oración de ejemplo y contador de racha para motivar en casa.',
+      'Incluye significado en español, oración de ejemplo y contador de racha para practicar en casa.',
   },
 ];
 
 export function SpellingBeeTab({
-  selectedCourse,
+  selectedGrade,
   maslowWords,
   externalPlatformUrl,
 }: SpellingBeeTabProps) {
-  const [filterByCourse, setFilterByCourse] = useState(false);
+  const [filterByGrade, setFilterByGrade] = useState(false);
   const [levelFilter, setLevelFilter] = useState<string>('Todos');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inputValue, setInputValue] = useState('');
@@ -60,11 +60,11 @@ export function SpellingBeeTab({
 
   const activeWords = useMemo(() => {
     return maslowWords.filter((w) => {
-      if (filterByCourse && !matchesCourse(w.cursos, selectedCourse)) return false;
+      if (filterByGrade && !matchesGrade(w.cursos, selectedGrade)) return false;
       if (levelFilter !== 'Todos' && w.nivel !== levelFilter) return false;
       return true;
     });
-  }, [maslowWords, filterByCourse, selectedCourse, levelFilter]);
+  }, [maslowWords, filterByGrade, selectedGrade, levelFilter]);
 
   const currentWord = activeWords[currentIndex % Math.max(activeWords.length, 1)] || null;
 
@@ -103,69 +103,67 @@ export function SpellingBeeTab({
     setStreak(0);
   };
 
-  // EMPTY STATE FOR MASLOW (Default until words are added in Notion)
   if (maslowWords.length === 0) {
     return (
-      <div className="space-y-8 sm:space-y-10 fade-in">
-        <div className="space-y-2 border-b border-brand-borderLight pb-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
+      <div className="space-y-8 fade-in">
+        <div className="space-y-1 border-b border-light-outline-variant pb-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-light-primary">
             Práctica Interactiva · Maslow
           </p>
-          <h2 className="font-serif-title text-4xl sm:text-5xl text-brand-dark leading-tight">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
             Spelling Bee — Maslow
           </h2>
-          <p className="text-sm sm:text-base text-brand-grayMuted max-w-2xl leading-relaxed">
-            Entrenador oficial de deletreo y pronunciación en inglés diseñado para practicar desde
-            casa de forma didáctica.
+          <p className="text-sm sm:text-base text-light-on-surface-variant">
+            Entrenador oficial de deletreo y pronunciación en inglés para {GRADE_LABELS[selectedGrade]}.
           </p>
         </div>
 
-        <section className="saas-card p-8 sm:p-12 text-center space-y-6">
-          <div className="w-14 h-14 rounded-full bg-brand-orange/10 text-brand-orange flex items-center justify-center mx-auto">
+        <section className="saas-card p-8 sm:p-10 text-center space-y-5">
+          <div className="w-14 h-14 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6" />
           </div>
 
-          <div className="space-y-2.5 max-w-xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-bgLight border border-brand-borderLight text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-grayMuted">
+          <div className="space-y-2 max-w-xl mx-auto">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-light-background border border-light-outline-variant text-xs font-bold text-light-on-surface-variant">
               Lista de palabras vacía · Próximamente
             </span>
-            <h3 className="font-serif-title text-3xl sm:text-4xl text-brand-dark leading-tight">
+            <h3 className="font-display text-2xl sm:text-3xl font-bold text-light-on-surface">
               Lista de Spelling Bee Maslow en preparación
             </h3>
-            <p className="text-sm sm:text-base text-brand-grayMuted leading-relaxed">
-              Esta sección ya está lista para recibir las palabras oficiales de Maslow. En cuanto
-              el docente agregue las palabras en Notion, aquí mismo aparecerá el entrenador
-              interactivo con audio, pistas y práctica letra por letra.
+            <p className="text-sm sm:text-base text-light-on-surface-variant leading-relaxed">
+              Esta sección está lista para recibir las palabras de Maslow. En cuanto el docente las
+              agregue en Notion, aquí mismo se activará el entrenador con audio, pistas y práctica
+              letra por letra.
             </p>
           </div>
 
           {externalPlatformUrl && (
-            <div className="pt-2 flex flex-col items-center gap-2">
+            <div className="pt-2">
               <a
                 href={externalPlatformUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-action text-xs sm:text-sm"
               >
-                <span>¿Buscas la práctica general de 7mo EGB? Abrir plataforma externa</span>
-                <ArrowUpRight className="w-4 h-4 text-brand-orange" />
+                <span>Abrir plataforma externa de práctica</span>
+                <ArrowUpRight className="w-4 h-4 text-light-primary" />
               </a>
             </div>
           )}
         </section>
 
-        <section aria-label="Cómo funcionará la práctica" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {FEATURES.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="saas-card p-6 space-y-3">
-                <div className="w-9 h-9 rounded-full bg-brand-bgLight border border-brand-borderLight flex items-center justify-center text-brand-orange">
+              <div key={item.title} className="saas-card p-6 space-y-2.5">
+                <div className="w-9 h-9 rounded-md bg-light-secondary-container text-light-secondary flex items-center justify-center">
                   <Icon className="w-4 h-4" />
                 </div>
-                <h4 className="text-base font-semibold text-brand-dark tracking-tight">
-                  {item.title}
-                </h4>
-                <p className="text-sm text-brand-grayMuted leading-relaxed">{item.description}</p>
+                <h4 className="text-base font-bold text-light-on-surface">{item.title}</h4>
+                <p className="text-sm text-light-on-surface-variant leading-relaxed">
+                  {item.description}
+                </p>
               </div>
             );
           })}
@@ -174,38 +172,36 @@ export function SpellingBeeTab({
     );
   }
 
-  // ACTIVE INTERACTIVE TRAINER (Activates automatically once words exist in Notion)
   return (
     <div className="space-y-8 fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-brand-borderLight pb-6">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-light-outline-variant pb-5">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-light-primary">
             Práctica Interactiva · Maslow
           </p>
-          <h2 className="font-serif-title text-4xl sm:text-5xl text-brand-dark leading-tight">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
             Spelling Bee — Maslow
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className="px-3 py-1.5 rounded-full bg-white border border-brand-borderLight text-brand-dark">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="px-3 py-1.5 rounded-full bg-white border border-light-outline-variant text-light-on-surface">
             Aciertos: {correctCount}/{attemptsCount}
           </span>
-          <span className="px-3 py-1.5 rounded-full bg-brand-orange/10 text-brand-orange">
+          <span className="px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
             Racha: {streak}
           </span>
           <button
             type="button"
             onClick={handleReset}
             title="Reiniciar práctica"
-            className="p-2 rounded-full bg-white border border-brand-borderLight text-brand-grayMuted hover:text-brand-dark"
+            className="p-2 rounded-full bg-white border border-light-outline-variant text-light-on-surface-variant hover:text-light-primary"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {(['Todos', 'Basico', 'Intermedio', 'Avanzado'] as const).map((lvl) => (
@@ -219,10 +215,10 @@ export function SpellingBeeTab({
                 setInputValue('');
                 setShowHint(false);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
                 levelFilter === lvl
-                  ? 'bg-brand-dark text-white border-brand-dark'
-                  : 'bg-white text-brand-grayDark border-brand-borderLight hover:border-brand-dark/40'
+                  ? 'bg-light-primary text-light-on-primary border-light-primary'
+                  : 'bg-white text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface'
               }`}
             >
               {lvl}
@@ -230,43 +226,43 @@ export function SpellingBeeTab({
           ))}
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-brand-grayMuted cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-light-on-surface-variant cursor-pointer">
           <input
             type="checkbox"
-            checked={filterByCourse}
+            checked={filterByGrade}
             onChange={(e) => {
-              setFilterByCourse(e.target.checked);
+              setFilterByGrade(e.target.checked);
               setCurrentIndex(0);
             }}
-            className="rounded accent-brand-orange"
+            className="rounded accent-light-primary"
           />
-          <span>Solo palabras de {selectedCourse}</span>
+          <span>Solo palabras de {GRADE_LABELS[selectedGrade]}</span>
         </label>
       </div>
 
       {!currentWord ? (
         <div className="saas-card p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-brand-dark">
+          <p className="text-sm font-bold text-light-on-surface">
             No hay palabras para este filtro.
           </p>
           <button
             type="button"
             onClick={() => {
               setLevelFilter('Todos');
-              setFilterByCourse(false);
+              setFilterByGrade(false);
             }}
-            className="text-xs font-semibold text-brand-orange"
+            className="text-xs font-bold text-light-primary hover:underline"
           >
             Mostrar toda la lista de Maslow
           </button>
         </div>
       ) : (
         <section className="saas-card p-6 sm:p-10 max-w-2xl mx-auto space-y-6 text-center">
-          <div className="flex items-center justify-between text-xs text-brand-grayMuted">
+          <div className="flex items-center justify-between text-xs text-light-on-surface-variant">
             <span>
               Palabra {(currentIndex % activeWords.length) + 1} de {activeWords.length}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-brand-bgLight border border-brand-borderLight font-semibold text-brand-grayDark">
+            <span className="px-2.5 py-0.5 rounded-full bg-light-background border border-light-outline-variant font-bold">
               {currentWord.nivel}
             </span>
           </div>
@@ -292,25 +288,25 @@ export function SpellingBeeTab({
               onClick={() => setShowHint((h) => !h)}
               className="btn-action"
             >
-              <Eye className="w-4 h-4 text-brand-orange" />
+              <Eye className="w-4 h-4 text-light-primary" />
               <span>{showHint ? 'Ocultar pista' : 'Ver pista'}</span>
             </button>
           </div>
 
           {showHint && (
-            <div className="p-4 rounded-2xl bg-brand-bgLight border border-brand-borderLight text-left space-y-1.5 fade-in">
-              <p className="text-xs font-semibold text-brand-dark">
+            <div className="p-4 rounded-md bg-light-background border border-light-outline-variant text-left space-y-1.5 fade-in">
+              <p className="text-xs font-bold text-light-on-surface">
                 Empieza con:{' '}
-                <span className="text-brand-orange uppercase">{currentWord.palabra[0]}</span> ·{' '}
+                <span className="text-light-primary uppercase">{currentWord.palabra[0]}</span> ·{' '}
                 {currentWord.palabra.length} letras
               </p>
               {currentWord.significado && (
-                <p className="text-xs text-brand-grayMuted">
+                <p className="text-xs text-light-on-surface-variant">
                   <strong>Significado:</strong> {currentWord.significado}
                 </p>
               )}
               {currentWord.ejemplo && (
-                <p className="text-xs text-brand-grayMuted">
+                <p className="text-xs text-light-on-surface-variant">
                   <strong>Ejemplo:</strong> “{currentWord.ejemplo}”
                 </p>
               )}
@@ -329,7 +325,7 @@ export function SpellingBeeTab({
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              className="saas-input w-full px-6 py-3.5 text-center text-lg font-semibold tracking-wider text-brand-dark"
+              className="saas-input w-full px-6 py-3.5 text-center text-lg font-bold tracking-wider text-light-on-surface"
             />
 
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -344,17 +340,17 @@ export function SpellingBeeTab({
           </form>
 
           {feedback === 'correct' && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-center gap-2 text-sm font-semibold fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="p-4 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center gap-2 text-sm font-bold fade-in">
+              <CheckCircle2 className="w-4 h-4 text-light-secondary" />
               <span>¡Excelente! Deletreaste correctamente “{currentWord.palabra}”.</span>
             </div>
           )}
 
           {feedback === 'wrong' && (
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex flex-col items-center gap-1 text-sm fade-in">
-              <div className="inline-flex items-center gap-2 font-semibold">
-                <XCircle className="w-4 h-4 text-red-600" />
-                <span>Inténtalo una vez más o revisa la escritura:</span>
+            <div className="p-4 rounded-md bg-light-primary-container text-light-on-primary-container flex flex-col items-center gap-1 text-sm fade-in">
+              <div className="inline-flex items-center gap-2 font-bold">
+                <XCircle className="w-4 h-4 text-light-primary" />
+                <span>Revisa la escritura e inténtalo de nuevo:</span>
               </div>
               <span className="font-mono tracking-widest text-base font-bold">
                 {currentWord.palabra}

@@ -1,53 +1,58 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CoordinatorTab } from './components/CoordinatorTab';
-import { CourseSelector } from './components/CourseSelector';
 import { FestiveDoodles, SnowLayer } from './components/FestiveChrome';
 import { FlyersTab } from './components/FlyersTab';
+import { GradeOverview } from './components/GradeOverview';
 import { Header } from './components/Header';
-import { HomeTab } from './components/HomeTab';
+import { InteractiveLyricsCard } from './components/InteractiveLyricsCard';
 import { ResourcesTab } from './components/ResourcesTab';
 import { ScienceSocialTab } from './components/ScienceSocialTab';
 import { SpellingBeeTab } from './components/SpellingBeeTab';
 import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
-import { COURSES, type CourseId, type PortalData, type TabId } from './types';
 import {
-  filterNoticesForCourse,
-  formatSyncDate,
-  matchesCourse,
+  GRADES,
+  type DetailViewId,
+  type GradeId,
+  type MainNavId,
+  type PortalData,
+} from './types';
+import {
+  courseBelongsToGrade,
+  filterNoticesForGrade,
+  matchesGrade,
 } from './utils/format';
 
-const COURSE_STORAGE_KEY = 'portal_padres_selected_course';
+const GRADE_STORAGE_KEY = 'portal_padres_selected_grade';
 
-function readInitialCourse(): CourseId {
+function readInitialGrade(): GradeId {
   try {
-    const saved = window.localStorage.getItem(COURSE_STORAGE_KEY);
-    if (saved && (COURSES as readonly string[]).includes(saved)) {
-      return saved as CourseId;
+    const saved = window.localStorage.getItem(GRADE_STORAGE_KEY);
+    if (saved && (GRADES as readonly string[]).includes(saved)) {
+      return saved as GradeId;
     }
   } catch {
     // Ignore storage unavailability
   }
-  return '7mo A';
+  return '7th';
 }
 
-function readTabFromHash(): TabId {
+function parseHash(): { nav: MainNavId; detail: DetailViewId } {
   const hash = window.location.hash.replace('#', '').trim().toLowerCase();
-  if (
-    hash === 'spelling-bee' ||
-    hash === 'flyers' ||
-    hash === 'science-social' ||
-    hash === 'recursos' ||
-    hash === 'coordinator'
-  ) {
-    return hash;
+  if (hash === 'coordinator') return { nav: 'coordinator', detail: 'overview' };
+  if (hash === '5th' || hash === '6th' || hash === '7th') {
+    return { nav: hash, detail: 'overview' };
   }
-  return 'inicio';
+  return { nav: readInitialGrade(), detail: 'overview' };
 }
 
 export function App() {
+  const initial = parseHash();
   const [data, setData] = useState<PortalData>(FALLBACK_PORTAL_DATA);
-  const [selectedCourse, setSelectedCourse] = useState<CourseId>(readInitialCourse);
-  const [activeTab, setActiveTab] = useState<TabId>(readTabFromHash);
+  const [activeNav, setActiveNav] = useState<MainNavId>(initial.nav);
+  const [activeGrade, setActiveGrade] = useState<GradeId>(
+    initial.nav === 'coordinator' ? readInitialGrade() : initial.nav
+  );
+  const [detailView, setDetailView] = useState<DetailViewId>(initial.detail);
 
   useEffect(() => {
     let active = true;
@@ -65,53 +70,50 @@ export function App() {
         }
       })
       .catch(() => {
-        // Keep bundled fallback snapshot silently
+        // Keep bundled snapshot silently
       });
     return () => {
       active = false;
     };
   }, []);
 
-  useEffect(() => {
-    const onHashChange = () => setActiveTab(readTabFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const handleSelectCourse = (course: CourseId) => {
-    setSelectedCourse(course);
-    try {
-      window.localStorage.setItem(COURSE_STORAGE_KEY, course);
-    } catch {
-      // Ignore storage unavailability
+  const handleSelectNav = (nav: MainNavId) => {
+    setActiveNav(nav);
+    setDetailView('overview');
+    if (nav !== 'coordinator') {
+      setActiveGrade(nav);
+      try {
+        window.localStorage.setItem(GRADE_STORAGE_KEY, nav);
+      } catch {
+        // Ignore storage unavailability
+      }
     }
-  };
-
-  const handleSelectTab = (tab: TabId) => {
-    setActiveTab(tab);
-    const nextHash = tab === 'inicio' ? '#inicio' : `#${tab}`;
+    const nextHash = `#${nav}`;
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const courseNotices = useMemo(
-    () => filterNoticesForCourse(data.avisos, selectedCourse),
-    [data.avisos, selectedCourse]
+  const handleOpenDetail = (view: DetailViewId) => {
+    setDetailView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const gradePlans = useMemo(
+    () => data.planificacion.filter((p) => courseBelongsToGrade(p.curso, activeGrade)),
+    [data.planificacion, activeGrade]
   );
 
-  const coursePlans = useMemo(
-    () => data.planificacion.filter((p) => p.curso === selectedCourse),
-    [data.planificacion, selectedCourse]
+  const gradeNotices = useMemo(
+    () => filterNoticesForGrade(data.avisos, activeGrade),
+    [data.avisos, activeGrade]
   );
 
-  const resourceCountForCourse = useMemo(
-    () => data.recursos.filter((r) => matchesCourse(r.cursos, selectedCourse)).length,
-    [data.recursos, selectedCourse]
+  const gradeResourceCount = useMemo(
+    () => data.recursos.filter((r) => matchesGrade(r.cursos, activeGrade)).length,
+    [data.recursos, activeGrade]
   );
-
-  const syncedLabel = formatSyncDate(data.meta.lastSyncedAt);
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-clip text-light-on-background">
@@ -119,114 +121,57 @@ export function App() {
       <SnowLayer />
       <FestiveDoodles />
 
+      {/* Exact Stitch Single-Row Top Header: 5th Grade | 6th Grade | 7th Grade | Coordinator */}
       <Header
-        meta={data.meta}
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        resourceCountForCourse={resourceCountForCourse}
+        activeNav={activeNav}
+        activeGrade={activeGrade}
+        detailView={detailView}
+        onSelectNav={handleSelectNav}
+        onBackToOverview={() => handleOpenDetail('overview')}
       />
 
-      <main className="relative z-10 flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16 space-y-10">
-        {activeTab === 'inicio' && (
-          <section className="space-y-6">
-            <div className="space-y-3 text-center sm:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold tracking-wide">
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  park
-                </span>
-                <span>5to a 7mo EGB · Portal Didáctico para Padres y Estudiantes</span>
-              </div>
-
-              <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-light-on-surface">
-                Aprender en casa, claro y divertido.
-              </h1>
-
-              <p className="text-base text-light-on-surface-variant max-w-2xl leading-relaxed">
-                Temas de clase, canción interactiva del mes (<em>Snowman</em> de Sia), Tongue
-                Twister, preparación Flyers A1, material de Science &amp; Social y práctica de
-                Spelling Bee.
-              </p>
-            </div>
-
-            <div className="saas-card p-5 sm:p-6">
-              <CourseSelector
-                selectedCourse={selectedCourse}
-                onSelectCourse={handleSelectCourse}
-              />
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'inicio' && (
-          <HomeTab
-            selectedCourse={selectedCourse}
-            notices={courseNotices}
-            classPlans={coursePlans}
-            routine={data.rutinaMensual}
-            contacts={data.contacto}
-            resourceCount={resourceCountForCourse}
-            onNavigateTab={handleSelectTab}
-          />
-        )}
-
-        {activeTab === 'spelling-bee' && (
-          <SpellingBeeTab
-            selectedCourse={selectedCourse}
-            maslowWords={data.spellingBeeMaslow}
-            externalPlatformUrl={data.meta.spellingBeeUrl}
-          />
-        )}
-
-        {activeTab === 'flyers' && (
-          <FlyersTab selectedCourse={selectedCourse} resources={data.recursos} />
-        )}
-
-        {activeTab === 'science-social' && (
-          <ScienceSocialTab
-            selectedCourse={selectedCourse}
-            classPlans={data.planificacion}
-            resources={data.recursos}
-          />
-        )}
-
-        {activeTab === 'recursos' && (
-          <ResourcesTab
-            selectedCourse={selectedCourse}
-            resources={data.recursos}
-            spellingBeeUrl={data.meta.spellingBeeUrl}
-          />
-        )}
-
-        {activeTab === 'coordinator' && (
+      <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        {activeNav === 'coordinator' ? (
           <CoordinatorTab
             classPlans={data.planificacion}
             routine={data.rutinaMensual}
             maslowWords={data.spellingBeeMaslow}
-            onNavigateTab={handleSelectTab}
+            onOpenSpellingTrainer={() => {
+              setActiveNav(activeGrade);
+              setDetailView('spelling-bee');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
+        ) : detailView === 'overview' ? (
+          <GradeOverview
+            grade={activeGrade}
+            routine={data.rutinaMensual}
+            classPlans={gradePlans}
+            notices={gradeNotices}
+            maslowWords={data.spellingBeeMaslow}
+            resourceCount={gradeResourceCount}
+            onOpenDetail={handleOpenDetail}
+          />
+        ) : detailView === 'lyrics' && data.rutinaMensual ? (
+          <InteractiveLyricsCard routine={data.rutinaMensual} />
+        ) : detailView === 'spelling-bee' ? (
+          <SpellingBeeTab
+            selectedGrade={activeGrade}
+            maslowWords={data.spellingBeeMaslow}
+            externalPlatformUrl={data.meta.spellingBeeUrl}
+          />
+        ) : detailView === 'flyers' ? (
+          <FlyersTab selectedGrade={activeGrade} resources={data.recursos} />
+        ) : detailView === 'science-social' ? (
+          <ScienceSocialTab
+            selectedGrade={activeGrade}
+            classPlans={data.planificacion}
+            resources={data.recursos}
+          />
+        ) : (
+          <ResourcesTab selectedGrade={activeGrade} resources={data.recursos} />
         )}
       </main>
-
-      <footer className="relative z-10 border-t border-light-outline-variant bg-light-surface-container-lowest py-6 px-4 sm:px-6 text-sm text-light-on-surface-variant">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold text-light-on-surface">{data.meta.siteTitle}</span>
-            <span className="font-bold text-light-primary">{data.meta.siteAccent}</span>
-            <span className="opacity-40 mx-1">·</span>
-            <span>5to A a 7mo B</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span>Conectado a Notion</span>
-            {syncedLabel && (
-              <>
-                <span className="opacity-40">|</span>
-                <span>Actualizado: {syncedLabel}</span>
-              </>
-            )}
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

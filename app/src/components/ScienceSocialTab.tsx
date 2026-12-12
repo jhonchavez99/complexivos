@@ -9,40 +9,43 @@ import {
   Printer,
 } from 'lucide-react';
 import {
-  COURSES,
+  GRADE_LABELS,
+  GRADES,
   type ClassPlanItem,
-  type CourseFilter,
-  type CourseId,
+  type GradeId,
   type ResourceItem,
 } from '../types';
 import {
+  courseBelongsToGrade,
   formatShortDate,
   getResourceFileBadge,
   getResourcePrimaryUrl,
+  matchesGrade,
   printResource,
 } from '../utils/format';
 
 interface ScienceSocialTabProps {
-  selectedCourse: CourseId;
+  selectedGrade: GradeId;
   classPlans: ClassPlanItem[];
   resources: ResourceItem[];
 }
 
 type AreaFilter = 'Todas' | 'Science' | 'Social Studies';
+type GradeFilter = 'all' | GradeId;
 
 export function ScienceSocialTab({
-  selectedCourse,
+  selectedGrade,
   classPlans,
   resources,
 }: ScienceSocialTabProps) {
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('Todas');
-  const [courseFilter, setCourseFilter] = useState<CourseFilter>(selectedCourse);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>(selectedGrade);
 
-  const [lastSyncedCourse, setLastSyncedCourse] = useState<CourseId>(selectedCourse);
-  if (lastSyncedCourse !== selectedCourse) {
-    setLastSyncedCourse(selectedCourse);
-    if (courseFilter !== 'Todos') {
-      setCourseFilter(selectedCourse);
+  const [lastSyncedGrade, setLastSyncedGrade] = useState<GradeId>(selectedGrade);
+  if (lastSyncedGrade !== selectedGrade) {
+    setLastSyncedGrade(selectedGrade);
+    if (gradeFilter !== 'all') {
+      setGradeFilter(selectedGrade);
     }
   }
 
@@ -51,47 +54,39 @@ export function ScienceSocialTab({
       const isTargetArea = plan.materia === 'Science' || plan.materia === 'Social Studies';
       if (!isTargetArea) return false;
       if (areaFilter !== 'Todas' && plan.materia !== areaFilter) return false;
-      if (courseFilter !== 'Todos' && plan.curso !== courseFilter) return false;
+      if (gradeFilter !== 'all' && !courseBelongsToGrade(plan.curso, gradeFilter)) return false;
       return true;
     });
-  }, [classPlans, areaFilter, courseFilter]);
+  }, [classPlans, areaFilter, gradeFilter]);
 
   const filteredLinks = useMemo(() => {
     return resources.filter((item) => {
       const isTargetArea = item.materia === 'Science' || item.materia === 'Social Studies';
       if (!isTargetArea) return false;
       if (areaFilter !== 'Todas' && item.materia !== areaFilter) return false;
-      if (courseFilter !== 'Todos') {
-        const matches =
-          item.cursos.length === 0 ||
-          item.cursos.includes('Todos') ||
-          item.cursos.includes(courseFilter);
-        if (!matches) return false;
-      }
+      if (gradeFilter !== 'all' && !matchesGrade(item.cursos, gradeFilter)) return false;
       return true;
     });
-  }, [resources, areaFilter, courseFilter]);
+  }, [resources, areaFilter, gradeFilter]);
 
   return (
-    <div className="space-y-8 sm:space-y-10 fade-in">
-      {/* Header */}
-      <div className="space-y-2 border-b border-brand-borderLight pb-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
-          Material Didáctico Interactivo · 5to a 7mo EGB
+    <div className="space-y-8 fade-in">
+      <div className="space-y-1 border-b border-light-outline-variant pb-5">
+        <p className="text-xs font-bold uppercase tracking-wider text-light-primary">
+          Material Didáctico Interactivo
         </p>
-        <h2 className="font-serif-title text-4xl sm:text-5xl text-brand-dark leading-tight">
-          Science & Social Studies
+        <h2 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
+          Science &amp; Social Studies
         </h2>
-        <p className="text-sm sm:text-base text-brand-grayMuted max-w-2xl leading-relaxed">
-          Consulta las unidades en curso y accede directamente a los enlaces de material didáctico,
-          videos, juegos interactivos y guías de estudio publicadas desde Notion.
+        <p className="text-sm sm:text-base text-light-on-surface-variant">
+          Unidades en curso y enlaces de material didáctico, videos y actividades desde Notion.
         </p>
       </div>
 
       {/* Filters */}
-      <div className="saas-card p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="saas-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-grayMuted block">
+          <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant block">
             Área
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -100,10 +95,10 @@ export function ScienceSocialTab({
                 key={area}
                 type="button"
                 onClick={() => setAreaFilter(area)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 ${
+                className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-colors inline-flex items-center gap-1.5 ${
                   areaFilter === area
-                    ? 'bg-brand-orange text-white border-brand-orange'
-                    : 'bg-brand-bgLight text-brand-grayDark border-brand-borderLight hover:border-brand-orange/50'
+                    ? 'bg-light-primary text-light-on-primary border-light-primary'
+                    : 'bg-light-background text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface'
                 }`}
               >
                 {area === 'Science' && <FlaskConical className="w-3.5 h-3.5" />}
@@ -115,77 +110,69 @@ export function ScienceSocialTab({
         </div>
 
         <div className="space-y-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-grayMuted block">
-            Curso
+          <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant block">
+            Grado
           </span>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              onClick={() => setCourseFilter('Todos')}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                courseFilter === 'Todos'
-                  ? 'bg-brand-dark text-white border-brand-dark'
-                  : 'bg-brand-bgLight text-brand-grayDark border-brand-borderLight hover:border-brand-dark/40'
+              onClick={() => setGradeFilter('all')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                gradeFilter === 'all'
+                  ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
+                  : 'bg-light-background text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface'
               }`}
             >
-              Todos
+              All Grades
             </button>
-            {COURSES.map((c) => (
+            {GRADES.map((g) => (
               <button
-                key={c}
+                key={g}
                 type="button"
-                onClick={() => setCourseFilter(c)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                  courseFilter === c
-                    ? 'bg-brand-dark text-white border-brand-dark'
-                    : 'bg-brand-bgLight text-brand-grayDark border-brand-borderLight hover:border-brand-dark/40'
+                onClick={() => setGradeFilter(g)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                  gradeFilter === g
+                    ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
+                    : 'bg-light-background text-light-on-surface-variant border-light-outline-variant hover:text-light-on-surface'
                 }`}
               >
-                {c}
+                {GRADE_LABELS[g]}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Block 1: Enlaces de Material Didáctico (from Notion) */}
-      <section aria-labelledby="scisoc-links-heading" className="space-y-4">
-        <div className="flex items-end justify-between gap-3 border-b border-brand-borderLight pb-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-grayMuted">
-              Enlaces y Actividades
-            </p>
-            <h3 id="scisoc-links-heading" className="font-serif-title text-3xl text-brand-dark mt-0.5">
-              Material didáctico
-            </h3>
-          </div>
-          <span className="text-xs text-brand-grayMuted">
+      {/* Material Didáctico */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3 border-b border-light-outline-variant pb-3">
+          <h3 className="font-display text-2xl font-bold text-light-on-surface">
+            Material didáctico y enlaces
+          </h3>
+          <span className="text-xs font-bold text-light-on-surface-variant">
             {filteredLinks.length} {filteredLinks.length === 1 ? 'enlace' : 'enlaces'}
           </span>
         </div>
 
         {filteredLinks.length === 0 ? (
-          <div className="saas-card p-8 sm:p-10 text-center space-y-3">
-            <div className="w-11 h-11 rounded-full bg-brand-bgLight border border-brand-borderLight flex items-center justify-center mx-auto">
-              <Compass className="w-5 h-5 text-brand-orange" />
+          <div className="saas-card p-8 text-center space-y-3">
+            <div className="w-11 h-11 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center mx-auto">
+              <Compass className="w-5 h-5" />
             </div>
-            <h4 className="font-serif-title text-2xl sm:text-3xl text-brand-dark">
+            <h4 className="font-display text-2xl font-bold text-light-on-surface">
               Material didáctico en actualización
             </h4>
-            <p className="text-sm text-brand-grayMuted max-w-lg mx-auto leading-relaxed">
-              Aún no se han publicado enlaces didácticos para{' '}
-              <strong>{areaFilter === 'Todas' ? 'Science y Social Studies' : areaFilter}</strong>
-              {courseFilter !== 'Todos' ? ` en ${courseFilter}` : ''}. Cuando el docente agregue
-              un link (Wordwall, Genially, videos, simuladores o PDFs) en Notion, aparecerá aquí al
-              instante.
+            <p className="text-sm text-light-on-surface-variant max-w-lg mx-auto">
+              Cuando agregues enlaces de Science o Social Studies en Notion, aparecerán
+              automáticamente aquí listos para abrir.
             </p>
-            {courseFilter !== 'Todos' && (
+            {gradeFilter !== 'all' && (
               <button
                 type="button"
-                onClick={() => setCourseFilter('Todos')}
-                className="btn-action text-xs mt-2"
+                onClick={() => setGradeFilter('all')}
+                className="btn-action text-xs"
               >
-                Ver todos los cursos
+                Ver todos los grados
               </button>
             )}
           </div>
@@ -199,77 +186,55 @@ export function ScienceSocialTab({
               return (
                 <article
                   key={item.id}
-                  className="saas-card saas-card-interactive p-6 flex flex-col justify-between gap-5"
+                  className="saas-card p-6 flex flex-col justify-between gap-4"
                 >
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${
-                            isScience
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200/70'
-                              : 'bg-purple-50 text-purple-800 border border-purple-200/70'
-                          }`}
-                        >
-                          {isScience ? (
-                            <FlaskConical className="w-3 h-3" />
-                          ) : (
-                            <Globe2 className="w-3 h-3" />
-                          )}
-                          {item.materia}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-bgLight border border-brand-borderLight text-brand-grayMuted">
-                          {item.tipo || badge}
-                        </span>
-                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
+                          isScience
+                            ? 'bg-light-secondary-container text-light-on-secondary-container'
+                            : 'bg-light-primary-container text-light-on-primary-container'
+                        }`}
+                      >
+                        {isScience ? (
+                          <FlaskConical className="w-3 h-3" />
+                        ) : (
+                          <Globe2 className="w-3 h-3" />
+                        )}
+                        {item.materia} · {item.tipo || badge}
+                      </span>
                       {item.fecha && (
-                        <time className="text-xs text-brand-grayMuted">
+                        <time className="text-xs text-light-on-surface-variant">
                           {formatShortDate(item.fecha)}
                         </time>
                       )}
                     </div>
-
-                    <h4 className="text-lg font-semibold text-brand-dark leading-snug">
-                      {item.titulo}
-                    </h4>
-
+                    <h4 className="text-lg font-bold text-light-on-surface">{item.titulo}</h4>
                     {item.descripcion && (
-                      <p className="text-sm text-brand-grayMuted leading-relaxed">
-                        {item.descripcion}
-                      </p>
+                      <p className="text-sm text-light-on-surface-variant">{item.descripcion}</p>
                     )}
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {(item.cursos.length ? item.cursos : ['Todos']).map((c) => (
-                        <span
-                          key={c}
-                          className="text-[11px] font-medium text-brand-grayMuted bg-brand-bgLight px-2 py-0.5 rounded-md border border-brand-borderLight/80"
-                        >
-                          {c === 'Todos' ? 'Todos los cursos' : c}
-                        </span>
-                      ))}
-                    </div>
                   </div>
 
                   {url && (
-                    <div className="pt-4 border-t border-brand-borderLight/70 flex flex-wrap gap-2">
+                    <div className="pt-4 border-t border-light-outline-variant flex flex-wrap gap-2">
                       <a
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-orange-primary flex-1 text-xs sm:text-sm"
+                        className="btn-orange-primary flex-1 text-xs"
                       >
-                        <ExternalLink className="w-4 h-4" />
+                        <ExternalLink className="w-3.5 h-3.5" />
                         <span>Abrir material</span>
-                        <ArrowUpRight className="w-4 h-4" />
+                        <ArrowUpRight className="w-3.5 h-3.5" />
                       </a>
                       {(item.esLocal || item.tipo === 'Imprimible') && (
                         <button
                           type="button"
                           onClick={() => printResource(item)}
-                          className="btn-action text-xs sm:text-sm"
+                          className="btn-action text-xs"
                         >
-                          <Printer className="w-4 h-4 text-brand-orange" />
+                          <Printer className="w-3.5 h-3.5 text-light-primary" />
                           <span>Imprimir</span>
                         </button>
                       )}
@@ -282,42 +247,34 @@ export function ScienceSocialTab({
         )}
       </section>
 
-      {/* Block 2: Temas de Clase (Science & Social Studies) */}
-      <section aria-labelledby="scisoc-topics-heading" className="space-y-4">
-        <div className="flex items-end justify-between gap-3 border-b border-brand-borderLight pb-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-grayMuted">
-              Unidades del currículo
-            </p>
-            <h3 id="scisoc-topics-heading" className="font-serif-title text-3xl text-brand-dark mt-0.5">
-              Temas activos en clase
-            </h3>
-          </div>
+      {/* Active Curriculum Topics */}
+      <section className="space-y-4">
+        <div className="border-b border-light-outline-variant pb-3">
+          <h3 className="font-display text-2xl font-bold text-light-on-surface">
+            Temas activos en clase
+          </h3>
         </div>
 
         {filteredPlans.length === 0 ? (
-          <div className="saas-card p-6 text-center text-sm text-brand-grayMuted">
-            No hay unidades registradas para este filtro todavía. Prueba seleccionando “Todos” los
-            cursos.
+          <div className="saas-card p-6 text-center text-sm text-light-on-surface-variant">
+            No hay unidades registradas para este filtro todavía.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredPlans.map((plan) => (
-              <div key={plan.id} className="saas-card p-5 sm:p-6 flex flex-col justify-between gap-3">
+              <div key={plan.id} className="saas-card p-5 flex flex-col justify-between gap-3">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-bgLight border border-brand-borderLight text-brand-grayDark">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-light-background border border-light-outline-variant text-light-on-surface">
                       {plan.curso} · {plan.materia}
                     </span>
-                    <span className="text-xs font-medium text-brand-grayMuted">{plan.estado}</span>
+                    <span className="text-xs font-bold text-light-secondary">{plan.estado}</span>
                   </div>
-                  <h4 className="text-base font-semibold text-brand-dark leading-snug">
-                    {plan.tema}
-                  </h4>
+                  <h4 className="text-base font-bold text-light-on-surface">{plan.tema}</h4>
                 </div>
                 {plan.libro && (
-                  <div className="pt-3 border-t border-brand-borderLight/70 flex items-center gap-2 text-xs text-brand-grayMuted">
-                    <BookOpen className="w-3.5 h-3.5 text-brand-orange shrink-0" />
+                  <div className="pt-3 border-t border-light-outline-variant flex items-center gap-2 text-xs text-light-on-surface-variant">
+                    <BookOpen className="w-3.5 h-3.5 text-light-primary shrink-0" />
                     <span>{plan.libro}</span>
                   </div>
                 )}

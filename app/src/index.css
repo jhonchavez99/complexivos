@@ -198,13 +198,13 @@
   transform: translateY(-6px) rotate(-6deg) scale(1.06);
 }
 
-.peanuts-bw {
+.comic-bw {
   filter: grayscale(100%);
   transition: filter 260ms ease-out, transform 260ms ease-out;
 }
 
-.peanuts-bw:hover,
-.group:hover .peanuts-bw {
+.comic-bw:hover,
+.group:hover .comic-bw {
   filter: grayscale(0%);
 }
 

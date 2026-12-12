@@ -1,4 +1,18 @@
-import type { CourseFilter, CourseId, NoticeItem, ResourceItem } from '../types';
+import type { CourseFilter, GradeId, NoticeItem, ResourceItem } from '../types';
+
+export function courseBelongsToGrade(courseLabel: string, grade: GradeId): boolean {
+  const c = (courseLabel || '').toLowerCase().trim();
+  if (!c || c === 'todos' || c === 'all') return true;
+  if (grade === '5th') return c.startsWith('5to') || c.startsWith('5th');
+  if (grade === '6th') return c.startsWith('6to') || c.startsWith('6th');
+  if (grade === '7th') return c.startsWith('7mo') || c.startsWith('7th');
+  return false;
+}
+
+export function matchesGrade(itemCourses: CourseFilter[], grade: GradeId): boolean {
+  if (!itemCourses || itemCourses.length === 0) return true;
+  return itemCourses.some((c) => courseBelongsToGrade(c, grade));
+}
 
 export function formatShortDate(isoDate: string | null | undefined): string {
   if (!isoDate) return '';
@@ -24,20 +38,12 @@ export function formatSyncDate(isoDate: string | null | undefined): string {
   }).format(date);
 }
 
-export function matchesCourse(
-  itemCourses: CourseFilter[],
-  selectedCourse: CourseId
-): boolean {
-  if (!itemCourses || itemCourses.length === 0) return true;
-  return itemCourses.includes('Todos') || itemCourses.includes(selectedCourse);
-}
-
-export function filterNoticesForCourse(
+export function filterNoticesForGrade(
   notices: NoticeItem[],
-  course: CourseId
+  grade: GradeId
 ): NoticeItem[] {
   return notices
-    .filter((n) => matchesCourse(n.cursos, course))
+    .filter((n) => matchesGrade(n.cursos, grade))
     .sort((a, b) => {
       if (a.fijado !== b.fijado) return a.fijado ? -1 : 1;
       return (b.fecha ?? '').localeCompare(a.fecha ?? '');
@@ -49,10 +55,20 @@ export function getResourcePrimaryUrl(resource: ResourceItem): string | null {
 }
 
 export function getResourceFileBadge(resource: ResourceItem): string {
-  const url = (resource.archivoNombre || resource.archivoUrl || resource.enlaceExterno || '').toLowerCase();
+  const url = (
+    resource.archivoNombre ||
+    resource.archivoUrl ||
+    resource.enlaceExterno ||
+    ''
+  ).toLowerCase();
   if (url.endsWith('.pdf') || url.includes('/pdf')) return 'PDF';
   if (url.endsWith('.doc') || url.endsWith('.docx')) return 'DOCX';
-  if (url.endsWith('.png') || url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.webp')) {
+  if (
+    url.endsWith('.png') ||
+    url.endsWith('.jpg') ||
+    url.endsWith('.jpeg') ||
+    url.endsWith('.webp')
+  ) {
     return 'Imagen';
   }
   if (url.includes('drive.google.com') || url.includes('docs.google.com')) return 'Google Drive';
@@ -64,7 +80,6 @@ export function printResource(resource: ResourceItem): void {
   const url = getResourcePrimaryUrl(resource);
   if (!url) return;
 
-  // Same-origin cached PDFs or images can be printed seamlessly in an invisible iframe
   if (resource.esLocal || url.startsWith('./') || url.startsWith('/')) {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -89,6 +104,5 @@ export function printResource(resource: ResourceItem): void {
     return;
   }
 
-  // External hosts (Google Drive, external PDFs) open in a clean tab ready to print
   window.open(url, '_blank', 'noopener,noreferrer');
 }

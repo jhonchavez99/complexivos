@@ -1,124 +1,97 @@
-import { Lock } from 'lucide-react';
-import type { PortalMeta, TabId } from '../types';
+import { GRADE_LABELS, GRADES, type DetailViewId, type GradeId, type MainNavId } from '../types';
 
 interface HeaderProps {
-  meta: PortalMeta;
-  activeTab: TabId;
-  onSelectTab: (tab: TabId) => void;
-  resourceCountForCourse: number;
+  activeNav: MainNavId;
+  activeGrade: GradeId;
+  detailView: DetailViewId;
+  onSelectNav: (nav: MainNavId) => void;
+  onBackToOverview: () => void;
 }
 
-const NAV_ITEMS: { id: TabId; label: string; mobileLabel: string }[] = [
-  { id: 'inicio', label: 'Inicio', mobileLabel: 'Inicio' },
-  { id: 'spelling-bee', label: 'Spelling Bee', mobileLabel: 'Spelling' },
-  { id: 'flyers', label: 'Flyers A1', mobileLabel: 'Flyers' },
-  { id: 'science-social', label: 'Science & Social', mobileLabel: 'Sci/Soc' },
-  { id: 'recursos', label: 'Recursos', mobileLabel: 'Recursos' },
-];
-
 export function Header({
-  meta,
-  activeTab,
-  onSelectTab,
-  resourceCountForCourse,
+  activeNav,
+  activeGrade,
+  detailView,
+  onSelectNav,
+  onBackToOverview,
 }: HeaderProps) {
-  const isCoordinator = activeTab === 'coordinator';
+  const showBack = activeNav !== 'coordinator' && detailView !== 'overview';
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-light-outline-variant bg-light-surface-container-lowest/95 backdrop-blur-sm">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-        {/* Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => onSelectTab('inicio')}
-          className="flex items-center gap-2 text-left focus:outline-none shrink-0"
-        >
-          <span
-            className="w-8 h-8 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center text-sm font-bold shrink-0"
-            aria-hidden="true"
-          >
-            <span className="material-symbols-outlined text-[18px]">ac_unit</span>
-          </span>
-          <span className="flex items-baseline gap-1.5">
-            <span className="font-bold text-base sm:text-lg tracking-tight text-light-on-surface">
-              {meta.siteTitle}
+    <header className="relative z-20 w-full border-b border-light-outline-variant bg-light-surface-container-lowest">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+        {/* Exact Stitch Left Back Pill (shown when viewing detail or coordinator) */}
+        <div className="sm:w-32 flex justify-start">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={onBackToOverview}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                arrow_back
+              </span>
+              <span>{GRADE_LABELS[activeGrade]}</span>
+            </button>
+          ) : activeNav === 'coordinator' ? (
+            <button
+              type="button"
+              onClick={() => onSelectNav(activeGrade)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                arrow_back
+              </span>
+              <span>All Grades</span>
+            </button>
+          ) : (
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-light-on-surface-variant">
+              <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
+                ac_unit
+              </span>
+              <span>EGB</span>
             </span>
-            <span className="font-bold text-sm sm:text-base text-light-primary">
-              {meta.siteAccent}
-            </span>
-          </span>
-        </button>
+          )}
+        </div>
 
-        {/* Desktop Stitch Segmented Pill Navigation */}
-        <nav aria-label="Navegación principal" className="hidden md:flex items-center">
-          <div className="inline-flex items-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id;
+        {/* Exact Stitch Segmented Pill Selector: 5th Grade | 6th Grade | 7th Grade | Coordinator */}
+        <nav aria-label="Grade and coordinator navigation" className="sm:mx-auto">
+          <div className="inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1">
+            {GRADES.map((grade) => {
+              const isActive = activeNav === grade;
               return (
                 <button
-                  key={item.id}
+                  key={grade}
                   type="button"
-                  onClick={() => onSelectTab(item.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-bold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  onClick={() => onSelectNav(grade)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`px-3.5 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'bg-light-primary text-light-on-primary shadow-sm'
+                      ? 'bg-light-primary text-light-on-primary'
                       : 'text-light-on-surface-variant hover:text-light-on-surface'
                   }`}
                 >
-                  <span>{item.label}</span>
-                  {item.id === 'recursos' && resourceCountForCourse > 0 && (
-                    <span
-                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full leading-none ${
-                        isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-light-primary-container text-light-primary'
-                      }`}
-                    >
-                      {resourceCountForCourse}
-                    </span>
-                  )}
+                  {GRADE_LABELS[grade]}
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => onSelectNav('coordinator')}
+              aria-current={activeNav === 'coordinator' ? 'page' : undefined}
+              className={`px-3.5 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                activeNav === 'coordinator'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Coordinator
+            </button>
           </div>
         </nav>
 
-        {/* Coordinator Passcode Gate Pill (exact Stitch top-right style) */}
-        <button
-          type="button"
-          onClick={() => onSelectTab('coordinator')}
-          className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5 border shrink-0 ${
-            isCoordinator
-              ? 'bg-light-primary text-light-on-primary border-light-primary'
-              : 'bg-light-background text-light-on-surface-variant border-light-outline-variant hover:border-light-primary hover:text-light-primary'
-          }`}
-        >
-          <Lock className="w-3.5 h-3.5" />
-          <span>Coordinator</span>
-        </button>
-      </div>
-
-      {/* Mobile 5-Column Segmented Pill Nav (Zero horizontal clipping) */}
-      <div className="md:hidden border-t border-light-outline-variant/80 bg-light-surface-container-lowest px-2.5 py-2">
-        <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1 bg-light-background p-1 rounded-full border border-light-outline-variant">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`min-h-[36px] px-1 py-1.5 rounded-full text-xs font-bold inline-flex items-center justify-center transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'bg-light-primary text-light-on-primary shadow-sm'
-                    : 'text-light-on-surface-variant hover:text-light-on-surface'
-                }`}
-              >
-                {item.mobileLabel}
-              </button>
-            );
-          })}
-        </div>
+        <div className="hidden sm:block sm:w-32" aria-hidden="true" />
       </div>
     </header>
   );
