@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CoordinatorTab } from './components/CoordinatorTab';
 import { CourseSelector } from './components/CourseSelector';
+import { FestiveDoodles, SnowLayer } from './components/FestiveChrome';
 import { FlyersTab } from './components/FlyersTab';
 import { Header } from './components/Header';
 import { HomeTab } from './components/HomeTab';
@@ -34,7 +36,8 @@ function readTabFromHash(): TabId {
     hash === 'spelling-bee' ||
     hash === 'flyers' ||
     hash === 'science-social' ||
-    hash === 'recursos'
+    hash === 'recursos' ||
+    hash === 'coordinator'
   ) {
     return hash;
   }
@@ -111,7 +114,11 @@ export function App() {
   const syncedLabel = formatSyncDate(data.meta.lastSyncedAt);
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-bgLight text-brand-dark">
+    <div className="min-h-screen flex flex-col relative overflow-x-clip text-light-on-background">
+      {/* Stitch Falling Snow & Decorative Corner Doodles */}
+      <SnowLayer />
+      <FestiveDoodles />
+
       <Header
         meta={data.meta}
         activeTab={activeTab}
@@ -119,26 +126,29 @@ export function App() {
         resourceCountForCourse={resourceCountForCourse}
       />
 
-      <main className="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-20 space-y-10 sm:space-y-12">
+      <main className="relative z-10 flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16 space-y-10">
         {activeTab === 'inicio' && (
-          <section className="space-y-8">
-            <div className="space-y-4 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-brand-borderLight text-[11px] font-semibold tracking-[0.08em] uppercase text-brand-grayMuted">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                <span>5to a 7mo EGB · Portal Interactivo</span>
+          <section className="space-y-6">
+            <div className="space-y-3 text-center sm:text-left">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold tracking-wide">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  park
+                </span>
+                <span>5to a 7mo EGB · Portal Didáctico para Padres y Estudiantes</span>
               </div>
 
-              <h1 className="font-serif-title text-4xl sm:text-6xl md:text-[64px] font-normal tracking-tight leading-[1.05] text-brand-dark">
-                Aprender en casa, claro y didáctico.
+              <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-light-on-surface">
+                Aprender en casa, claro y divertido.
               </h1>
 
-              <p className="text-sm sm:text-base text-brand-grayMuted max-w-2xl leading-relaxed">
-                Temas de clase, canción interactiva del mes, Tongue Twister, preparación Flyers A1,
-                material didáctico de Science &amp; Social y práctica de Spelling Bee.
+              <p className="text-base text-light-on-surface-variant max-w-2xl leading-relaxed">
+                Temas de clase, canción interactiva del mes (<em>Snowman</em> de Sia), Tongue
+                Twister, preparación Flyers A1, material de Science &amp; Social y práctica de
+                Spelling Bee.
               </p>
             </div>
 
-            <div className="saas-card p-4 sm:p-6">
+            <div className="saas-card p-5 sm:p-6">
               <CourseSelector
                 selectedCourse={selectedCourse}
                 onSelectCourse={handleSelectCourse}
@@ -186,20 +196,27 @@ export function App() {
             spellingBeeUrl={data.meta.spellingBeeUrl}
           />
         )}
+
+        {activeTab === 'coordinator' && (
+          <CoordinatorTab
+            classPlans={data.planificacion}
+            routine={data.rutinaMensual}
+            maslowWords={data.spellingBeeMaslow}
+            onNavigateTab={handleSelectTab}
+          />
+        )}
       </main>
 
-      <footer className="border-t border-brand-borderLight bg-white py-8 px-4 sm:px-8 text-xs text-brand-grayMuted">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <footer className="relative z-10 border-t border-light-outline-variant bg-light-surface-container-lowest py-6 px-4 sm:px-6 text-sm text-light-on-surface-variant">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-brand-dark">{data.meta.siteTitle}</span>
-            <span className="font-serif-title italic text-brand-orange text-sm">
-              {data.meta.siteAccent}
-            </span>
+            <span className="font-bold text-light-on-surface">{data.meta.siteTitle}</span>
+            <span className="font-bold text-light-primary">{data.meta.siteAccent}</span>
             <span className="opacity-40 mx-1">·</span>
             <span>5to A a 7mo B</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
             <span>Conectado a Notion</span>
             {syncedLabel && (
               <>

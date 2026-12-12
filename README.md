@@ -13,6 +13,7 @@ Portal minimalista y didáctico para padres de familia y estudiantes, publicado 
 - **Flyers A1:** Estructura oficial del examen internacional, vocabulario interactivo con audio, mini quiz didáctico y galería de simulacros/guías desde Notion.
 - **Science & Social:** Unidades curriculares y tarjetas de enlaces didácticos (Wordwall, Genially, videos, PDFs, Google Drive) editables desde Notion.
 - **Recursos:** Biblioteca de material imprimible filtrable por curso y materia con botones de descarga e impresión directa.
+- **Coordinator:** Panel protegido con passcode (`12345678`) con seguimiento de planificación por curso, revisión de canción del mes, trabalenguas y lista Spelling Bee Maslow.
 
 ---
 

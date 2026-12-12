@@ -12,7 +12,13 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type TabId = 'inicio' | 'spelling-bee' | 'flyers' | 'science-social' | 'recursos';
+export type TabId =
+  | 'inicio'
+  | 'spelling-bee'
+  | 'flyers'
+  | 'science-social'
+  | 'recursos'
+  | 'coordinator';
 
 export type NoticeCategory =
   | 'Importante'

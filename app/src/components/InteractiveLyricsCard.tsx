@@ -17,6 +17,7 @@ import {
   speakEnglish,
   type WordEntry,
 } from '../data/wordDictionary';
+import { WhiteBowIcon } from './FestiveChrome';
 
 interface InteractiveLyricsCardProps {
   routine: MonthlyRoutine;
@@ -198,11 +199,12 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
                 href={routine.youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-orange-primary text-xs sm:text-sm shrink-0"
+                className="group btn-orange-primary relative pr-9 text-xs sm:text-sm shrink-0"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>Escuchar canción</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 group-hover:opacity-0 transition-opacity" />
+                <WhiteBowIcon className="absolute right-2.5 w-4 h-4" />
               </a>
             )}
           </div>

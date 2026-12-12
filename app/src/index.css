@@ -12,62 +12,117 @@
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #FAFAFA;
-    color: #09090B;
+    font-family: 'Comic Neue', system-ui, -apple-system, sans-serif;
+    background-color: #FDFBF7;
+    color: #1C1917;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNjAiIGhlaWdodD0iMjYwIiB2aWV3Qm94PSIwIDAgMjYwIDI2MCIgZmlsbD0ibm9uZSI+CiAgPGcgb3BhY2l0eT0iMC4yMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuOCI+CiAgICA8IS0tIEdpZnQgQm94IHRvcC1sZWZ0IC0tPgogICAgPHJlY3QgeD0iMjQiIHk9IjM0IiB3aWR0aD0iMjYiIGhlaWdodD0iMjIiIHJ4PSIzIiBzdHJva2U9IiMxRjVFM0IiLz4KICAgIDxwYXRoIGQ9Ik0zNyAzNHYyMk0yNCA0NWgyNiIgc3Ryb2tlPSIjQTYyNjI2Ii8+CiAgICA8cGF0aCBkPSJNMzcgMzRjLTUtNi0xMC0zLTggMiAxIDMgNSAxIDgtMnpNMzcgMzRjNS02IDEwLTMgOCAyLTEgMy01IDEtOC0yeiIgc3Ryb2tlPSIjQTYyNjI2Ii8+CgogICAgPCEtLSBDYW5keSBDYW5lIHRvcC1jZW50ZXIgLS0+CiAgICA8cGF0aCBkPSJNMTI2IDUyVjI4YTggOCAwIDAgMSAxNiAwdjMiIHN0cm9rZT0iI0E2MjYyNiIgc3Ryb2tlLXdpZHRoPSIyLjYiLz4KICAgIDxwYXRoIGQ9Ik0xMjYgMzZsNC0yTTEyNiA0NGw0LTIiIHN0cm9rZT0iIzFGNUUzQiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KCiAgICA8IS0tIFNub3dmbGFrZSB0b3AtcmlnaHQgLS0+CiAgICA8cGF0aCBkPSJNMjE0IDI2djI0TTIwMiAzOGgyNE0yMDUuNSAyOS41bDE3IDE3TTIyMi41IDI5LjVsLTE3IDE3IiBzdHJva2U9IiM3ODcxNkMiLz4KCiAgICA8IS0tIFdyYXBwZWQgUGVwcGVybWludCBtaWQtbGVmdCAtLT4KICAgIDxjaXJjbGUgY3g9IjYyIiBjeT0iMTI2IiByPSI4IiBzdHJva2U9IiNBNjI2MjYiLz4KICAgIDxwYXRoIGQ9Ik01NyAxMjFsMTAgMTBNNjIgMTE4djE2IiBzdHJva2U9IiNBNjI2MjYiLz4KICAgIDxwYXRoIGQ9Ik01NCAxMjZsLTYtNHY4ek03MCAxMjZsNi00djh6IiBzdHJva2U9IiMxRjVFM0IiLz4KCiAgICA8IS0tIFJpYmJvbiBCb3cgY2VudGVyIC0tPgogICAgPHBhdGggZD0iTTE0OCAxMjJjLTctNy0xNC0zLTEyIDQgMiA0IDggMiAxMi00ek0xNDggMTIyYzctNyAxNC0zIDEyIDQtMiA0LTggMi0xMi00eiIgc3Ryb2tlPSIjQTYyNjI2Ii8+CiAgICA8Y2lyY2xlIGN4PSIxNDgiIGN5PSIxMjIiIHI9IjIiIGZpbGw9IiNBNjI2MjYiLz4KICAgIDxwYXRoIGQ9Ik0xNDYgMTI0bC00IDEwTTE1MCAxMjRsNCAxMCIgc3Ryb2tlPSIjQTYyNjI2Ii8+CgogICAgPCEtLSBUaW55IFBpbmUgVHJlZSBtaWQtcmlnaHQgLS0+CiAgICA8cGF0aCBkPSJNMjIyIDEwNGwtMTQgMjJoMjh6IiBzdHJva2U9IiMxRjVFM0IiLz4KICAgIDxwYXRoIGQ9Ik0yMjIgMTI2djgiIHN0cm9rZT0iIzc4NzE2QyIvPgogICAgPGNpcmNsZSBjeD0iMjIyIiBjeT0iMTAxIiByPSIyIiBzdHJva2U9IiNCNDUzMDkiLz4KCiAgICA8IS0tIE9ybmFtZW50IGJvdHRvbS1sZWZ0IC0tPgogICAgPHBhdGggZD0iTTM4IDE5MHY1IiBzdHJva2U9IiNCNDUzMDkiLz4KICAgIDxjaXJjbGUgY3g9IjM4IiBjeT0iMjA2IiByPSIxMCIgc3Ryb2tlPSIjQjQ1MzA5Ii8+CiAgICA8cGF0aCBkPSJNMjkgMjA1YzQgMyAxNCAzIDE4IDAiIHN0cm9rZT0iI0E2MjYyNiIvPgoKICAgIDwhLS0gU3RhciAmIEhvbGx5IGJvdHRvbS1jZW50ZXIgLS0+CiAgICA8cGF0aCBkPSJNMTI4IDE5OGwyLjUgNSA1LjUgMi41LTUuNSAyLjUtMi41IDUtMi41LTUtNS41LTIuNSA1LjUtMi41eiIgc3Ryb2tlPSIjQjQ1MzA5Ii8+CiAgICA8cGF0aCBkPSJNMTc0IDIxNGMtNS0zLTctOS0yLTEyIDQgMSA3IDYgNSAxMCIgc3Ryb2tlPSIjMUY1RTNCIi8+CiAgICA8Y2lyY2xlIGN4PSIxNzYiIGN5PSIyMTQiIHI9IjIiIGZpbGw9IiNBNjI2MjYiLz4KCiAgICA8IS0tIFN0b2NraW5nIGJvdHRvbS1yaWdodCAtLT4KICAgIDxwYXRoIGQ9Ik0yMTQgMTkyaDEydjE4YzAgNS00IDgtOSA4cy04LTMtOC03IDMtNiA1LTZ2LTEzeiIgc3Ryb2tlPSIjQTYyNjI2Ii8+CiAgICA8cmVjdCB4PSIyMTIiIHk9IjE4OCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjUiIHJ4PSIyIiBzdHJva2U9IiMxRjVFM0IiLz4KICA8L2c+Cjwvc3ZnPgo=");
+    background-repeat: repeat;
+    background-size: 260px 260px;
   }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
 .font-serif-title {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Comic Neue', system-ui, sans-serif;
+  font-weight: 700;
 }
 
-/* Editorial SaaS Card — Preserved from complexivos aesthetic */
+/* Google Stitch Card Surface */
 .saas-card {
   background-color: #FFFFFF;
-  border: 1px solid #ECECEC;
-  border-radius: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-
-@media (min-width: 640px) {
-  .saas-card {
-    border-radius: 24px;
-  }
+  border: 1px solid #E5DFD5;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(28, 25, 23, 0.03);
+  transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
 }
 
 .saas-card-interactive:hover {
-  border-color: #D4D4D8;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
-  transform: translateY(-1px);
+  border-color: #A62626;
+  box-shadow: 0 8px 22px rgba(166, 38, 38, 0.08);
+  transform: translateY(-2px);
 }
 
 .saas-input {
   background-color: #FFFFFF;
-  border: 1px solid #ECECEC;
-  border-radius: 9999px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid #E5DFD5;
+  border-radius: 12px;
+  transition: all 150ms ease-out;
 }
 
 .saas-input:focus {
-  border-color: #FF5722;
-  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.12);
+  border-color: #A62626;
+  box-shadow: 0 0 0 3px #FDECEC;
   outline: none;
+}
+
+/* Stitch Gift Buttons + Animations */
+@keyframes gift-wiggle {
+  0% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-1.5deg); }
+  55% { transform: translateY(-2px) rotate(1.5deg); }
+  80% { transform: translateY(-1px) rotate(-0.8deg); }
+  100% { transform: translateY(-2px) rotate(0deg); }
+}
+
+.gift-btn {
+  transition: transform 200ms ease-out, opacity 150ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out;
+}
+
+.gift-btn:hover,
+.gift-btn:focus-visible {
+  animation: gift-wiggle 480ms ease-in-out forwards;
+}
+
+.white-bow-hover {
+  opacity: 0;
+  transform: translateX(-4px) scale(0.75);
+  transition: opacity 200ms ease-out, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.group:hover .white-bow-hover,
+.group:focus-visible .white-bow-hover,
+.gift-btn:hover .white-bow-hover,
+.gift-btn:focus-visible .white-bow-hover {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.nordic-ribbon {
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 200ms ease-out, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.group:hover .nordic-ribbon,
+.group:focus-visible .nordic-ribbon {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .btn-action {
   background-color: #FFFFFF;
-  color: #09090B;
-  border: 1px solid #ECECEC;
+  color: #1C1917;
+  border: 1px solid #E5DFD5;
   border-radius: 9999px;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.625rem 1.125rem;
-  transition: all 0.2s ease;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.625rem 1.25rem;
+  transition: all 150ms ease-out;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -76,8 +131,9 @@
 }
 
 .btn-action:hover {
-  border-color: #09090B;
-  background-color: #FAFAFA;
+  border-color: #A62626;
+  color: #A62626;
+  background-color: #FDECEC;
 }
 
 .btn-action:active {
@@ -85,13 +141,13 @@
 }
 
 .btn-orange-primary {
-  background-color: #FF5722;
+  background-color: #A62626;
   color: #FFFFFF;
   border-radius: 9999px;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.75rem 1.5rem;
-  transition: all 0.2s ease;
+  font-weight: 700;
+  font-size: 0.925rem;
+  padding: 0.7rem 1.5rem;
+  transition: all 180ms ease-out;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -100,25 +156,77 @@
 }
 
 .btn-orange-primary:hover {
-  background-color: #E64A19;
-  box-shadow: 0 8px 20px rgba(255, 87, 34, 0.22);
-  transform: translateY(-1px);
+  background-color: #8A1D1D;
+  box-shadow: 0 8px 18px rgba(166, 38, 38, 0.22);
+  animation: gift-wiggle 480ms ease-in-out forwards;
 }
 
 .btn-orange-primary:active {
   transform: scale(0.98);
-  background-color: #E64A19;
 }
 
-/* Subtle entrance animation */
+/* Snowfall & Decorative Corner Doodles */
+@keyframes snowfall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.85; }
+  90% { opacity: 0.85; }
+  100% { transform: translate3d(18px, 108vh, 0) rotate(180deg); opacity: 0; }
+}
+
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  animation: snowfall linear infinite;
+  will-change: transform, opacity;
+}
+
+.doodle-item {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: default;
+}
+
+.doodle-item:hover {
+  transform: translateY(-6px) rotate(6deg) scale(1.06);
+}
+
+.doodle-item-alt {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: default;
+}
+
+.doodle-item-alt:hover {
+  transform: translateY(-6px) rotate(-6deg) scale(1.06);
+}
+
+.peanuts-bw {
+  filter: grayscale(100%);
+  transition: filter 260ms ease-out, transform 260ms ease-out;
+}
+
+.peanuts-bw:hover,
+.group:hover .peanuts-bw {
+  filter: grayscale(0%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake { animation: none; opacity: 0.35; top: 12vh; }
+  .gift-btn:hover,
+  .btn-orange-primary:hover,
+  .doodle-item:hover,
+  .doodle-item-alt:hover {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 .fade-in {
-  animation: fadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -126,7 +234,6 @@
   }
 }
 
-/* Hide scrollbars cleanly on horizontal pill strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -135,16 +242,17 @@
   scrollbar-width: none;
 }
 
-/* Clean print stylesheet for parents printing directly from browser */
 @media print {
   header,
   footer,
-  .no-print {
+  .no-print,
+  #snow-layer {
     display: none !important;
   }
 
   body {
     background: #FFFFFF !important;
+    background-image: none !important;
     color: #000000 !important;
   }
 

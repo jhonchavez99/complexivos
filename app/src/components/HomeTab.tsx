@@ -51,15 +51,24 @@ function getCategoryStyle(category: NoticeCategory): string {
   }
 }
 
-function getStatusDisplay(estado: string): { label: string; dotClass: string } {
+function getStatusDisplay(estado: string): { label: string; badgeClass: string } {
   const normalized = estado.toLowerCase();
   if (normalized.includes('progreso')) {
-    return { label: 'En clase ahora', dotClass: 'bg-brand-orange' };
+    return {
+      label: 'En clase ahora',
+      badgeClass: 'bg-light-primary-container text-light-on-primary-container',
+    };
   }
   if (normalized.includes('completado')) {
-    return { label: 'Completado', dotClass: 'bg-emerald-500' };
+    return {
+      label: 'Completado',
+      badgeClass: 'bg-light-secondary-container text-light-on-secondary-container',
+    };
   }
-  return { label: 'Próximamente', dotClass: 'bg-zinc-300' };
+  return {
+    label: 'Próximamente',
+    badgeClass: 'bg-light-surface-container text-light-on-surface-variant',
+  };
 }
 
 function getContactIcon(tipo: string) {
@@ -221,8 +230,7 @@ export function HomeTab({
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-bgLight border border-brand-borderLight text-brand-grayDark">
                         {plan.materia}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-grayMuted">
-                        <span className={`w-2 h-2 rounded-full ${status.dotClass}`} />
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${status.badgeClass}`}>
                         {status.label}
                       </span>
                     </div>

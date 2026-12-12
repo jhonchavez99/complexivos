@@ -11,13 +11,13 @@ export function CourseSelector({
 }: CourseSelectorProps) {
   return (
     <div className="w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-grayMuted">
-          Seleccione el curso de su hijo/a
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-3">
+        <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+          Selecciona el curso de tu hijo/a
         </span>
-        <span className="text-xs text-brand-grayMuted">
+        <span className="text-sm text-light-on-surface-variant">
           Viendo información de{' '}
-          <strong className="font-semibold text-brand-dark">{selectedCourse} EGB</strong>
+          <strong className="font-bold text-light-secondary">{selectedCourse} EGB</strong>
         </span>
       </div>
 
@@ -35,10 +35,10 @@ export function CourseSelector({
               role="tab"
               aria-selected={isSelected}
               onClick={() => onSelectCourse(course)}
-              className={`min-h-[44px] px-3 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 border ${
+              className={`min-h-[44px] px-3 py-2 rounded-full text-sm font-bold transition-colors border ${
                 isSelected
-                  ? 'bg-brand-dark text-white border-brand-dark shadow-[0_6px_18px_rgba(9,9,11,0.12)]'
-                  : 'bg-white text-brand-grayDark border-brand-borderLight hover:border-brand-dark/40'
+                  ? 'bg-light-secondary text-light-on-secondary border-light-secondary shadow-sm'
+                  : 'bg-light-background text-light-on-surface-variant border-light-outline-variant hover:border-light-secondary hover:text-light-secondary'
               }`}
             >
               {course}
