@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { GRADE_LABELS, type GradeId, type SpellingBeeWord } from '../types';
-import { speakEnglish } from '../data/wordDictionary';
+import { speakUK } from '../data/wordDictionary';
 import { GiftBoxIcon } from './FestiveChrome';
 
 interface SpellingBeeTabProps {
@@ -11,7 +11,6 @@ interface SpellingBeeTabProps {
   onBack: () => void;
 }
 
-/** Exact Stitch Centered Single-Card Spelling Bee Trainer (Maslow) */
 export function SpellingBeeTab({
   selectedGrade,
   maslowWords,
@@ -37,22 +36,16 @@ export function SpellingBeeTab({
     const target = currentWord.palabra.trim().toLowerCase();
 
     if (!value) {
-      setFeedback({
-        text: 'Escucha la palabra y escribe el deletreo arriba.',
-        tone: 'neutral',
-      });
+      setFeedback({ text: 'Listen and type the word.', tone: 'neutral' });
       return;
     }
 
     if (value === target) {
       setCorrectCount((c) => c + 1);
-      setFeedback({
-        text: `¡Correcto! — "${currentWord.palabra}" está bien deletreada.`,
-        tone: 'correct',
-      });
+      setFeedback({ text: `Correct — "${currentWord.palabra}".`, tone: 'correct' });
     } else {
       setFeedback({
-        text: `Casi — revisa la escritura ("${currentWord.palabra}") o escucha con Slow Speed.`,
+        text: `Not quite — try Slow Speed. ("${currentWord.palabra}")`,
         tone: 'error',
       });
     }
@@ -73,7 +66,6 @@ export function SpellingBeeTab({
 
   return (
     <div className="min-h-screen flex flex-col relative z-10 fade-in">
-      {/* Exact Stitch Minimal Top Bar: Back Button + Progress Bar */}
       <header className="w-full max-w-xl mx-auto px-6 pt-8 pb-4 flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <button
@@ -91,11 +83,11 @@ export function SpellingBeeTab({
             <button
               type="button"
               onClick={handleReset}
-              title="Reiniciar"
+              title="Reset"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-light-on-surface-variant hover:text-light-primary"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Aciertos: {correctCount}</span>
+              <span>Score: {correctCount}</span>
             </button>
           )}
         </div>
@@ -106,7 +98,7 @@ export function SpellingBeeTab({
               Spelling Bee Trainer — Maslow
             </span>
             <span className="font-label text-sm font-bold text-light-on-surface-variant tabular-nums">
-              {total > 0 ? `Word ${(currentIndex % total) + 1} of ${total}` : '0 palabras'}
+              {total > 0 ? `Word ${(currentIndex % total) + 1} of ${total}` : '0 words'}
             </span>
           </div>
           <div
@@ -124,51 +116,45 @@ export function SpellingBeeTab({
         </div>
       </header>
 
-      {/* Exact Stitch Centered Single-Card Focus */}
       <main className="flex-1 w-full max-w-xl mx-auto px-6 pb-12 flex flex-col items-center justify-center gap-6">
         <article className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-8 sm:p-10 flex flex-col items-center gap-6">
           <img
             src="./images/stitch/spelling-bee-1.png"
-            alt="Ilustración de práctica Spelling Bee"
+            alt="Spelling Bee"
             className="comic-bw w-28 h-28 object-contain rounded-md"
           />
 
           {total === 0 || !currentWord ? (
             <div className="text-center space-y-4 w-full">
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-light-on-surface">
-                  Lista de Maslow en preparación
+                  Maslow Word List
                 </h1>
-                <p className="font-body text-sm sm:text-base text-light-on-surface-variant max-w-md mx-auto leading-relaxed">
-                  Este espacio está listo para recibir las palabras de Maslow. En cuanto se
-                  agreguen en la base de datos de Notion, aquí podrás escuchar cada palabra y
-                  practicar tu deletreo.
+                <p className="font-body text-sm text-light-on-surface-variant">
+                  Words coming soon.
                 </p>
               </div>
 
               {externalPlatformUrl && (
-                <div className="pt-2">
-                  <a
-                    href={externalPlatformUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
-                  >
-                    <span>Abrir plataforma externa de práctica</span>
-                    <ArrowUpRight className="w-4 h-4 text-light-primary" />
-                  </a>
-                </div>
+                <a
+                  href={externalPlatformUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
+                >
+                  <span>External Practice</span>
+                  <ArrowUpRight className="w-4 h-4 text-light-primary" />
+                </a>
               )}
             </div>
           ) : (
             <>
-              {/* Exact Stitch Audio Controls Group */}
               <div className="flex flex-col items-center gap-6 w-full">
                 <div className="flex flex-col items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => speakEnglish(currentWord.palabra, 0.92)}
-                    aria-label="Listen to Word"
+                    onClick={() => speakUK(currentWord.palabra, 0.92)}
+                    aria-label="Listen to Word (UK)"
                     className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-light-primary text-light-on-primary transition-transform hover:scale-105"
                   >
                     <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
@@ -176,14 +162,14 @@ export function SpellingBeeTab({
                     </span>
                   </button>
                   <span className="font-label text-base font-bold text-light-on-surface">
-                    Listen to Word
+                    Listen (UK)
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={() => speakEnglish(currentWord.palabra, 0.58)}
+                    onClick={() => speakUK(currentWord.palabra, 0.58)}
                     className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
                   >
                     Slow Speed
@@ -192,7 +178,7 @@ export function SpellingBeeTab({
                   <button
                     type="button"
                     onClick={() =>
-                      speakEnglish(
+                      speakUK(
                         currentWord.ejemplo || `The word is ${currentWord.palabra}.`,
                         0.9
                       )
@@ -202,18 +188,11 @@ export function SpellingBeeTab({
                     Hear in a Sentence
                   </button>
                 </div>
-
-                {currentWord.significado && (
-                  <p className="text-xs font-bold text-light-on-surface-variant">
-                    Significado: {currentWord.significado}
-                  </p>
-                )}
               </div>
 
-              {/* Exact Stitch Spelling Input & Check Button */}
               <form onSubmit={handleCheck} className="w-full flex flex-col gap-5" noValidate>
                 <label className="w-full">
-                  <span className="sr-only">Type the word here</span>
+                  <span className="sr-only">Type the word</span>
                   <input
                     type="text"
                     value={inputValue}
@@ -259,7 +238,7 @@ export function SpellingBeeTab({
                       onClick={handleNext}
                       className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary transition-colors"
                     >
-                      <span>Siguiente</span>
+                      <span>Next</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}

@@ -130,6 +130,7 @@ export function App() {
                 routine={data.rutinaMensual}
                 maslowWords={data.spellingBeeMaslow}
                 onOpenSpellingTrainer={() => {
+                  setActiveGrade('7th');
                   setScreenMode('grade');
                   setDetailView('spelling-bee');
                   window.scrollTo({ top: 0, behavior: 'smooth' });

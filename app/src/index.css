@@ -220,7 +220,7 @@
 }
 
 .fade-in {
-  animation: fadeIn 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  animation: fadeIn 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @keyframes fadeIn {

@@ -11,6 +11,7 @@ import {
 import { FlyersTab } from './FlyersTab';
 import { InteractiveLyricsCard } from './InteractiveLyricsCard';
 import { ResourcesTab } from './ResourcesTab';
+import { formatCourseLabel } from '../utils/format';
 
 interface EnglishDetailProps {
   grade: GradeId;
@@ -27,44 +28,37 @@ export function EnglishDetailView({
 }: EnglishDetailProps) {
   const getStatusBadge = (estado: string) => {
     const lower = estado.toLowerCase();
-    if (lower.includes('completado')) {
+    if (lower.includes('completado') || lower.includes('completed')) {
       return {
-        label: 'Completado',
+        label: 'Completed',
         className: 'bg-light-secondary-container text-light-on-secondary-container',
       };
     }
-    if (lower.includes('progreso')) {
+    if (lower.includes('progreso') || lower.includes('progress')) {
       return {
-        label: 'En progreso',
+        label: 'In Progress',
         className: 'bg-light-primary-container text-light-on-primary-container',
       };
     }
     return {
-      label: 'Sin empezar',
+      label: 'Upcoming',
       className: 'bg-light-surface-container text-light-on-surface-variant',
     };
   };
 
   return (
     <div className="flex flex-col gap-8 fade-in">
-      {/* Interactive Snowman Lyrics + Tongue Twister */}
-      {routine && <InteractiveLyricsCard routine={routine} />}
+      {/* Song of the Month (Snowman — Sia) & Tongue Twister (7th Grade ONLY) */}
+      {grade === '7th' && routine && <InteractiveLyricsCard routine={routine} />}
 
-      {/* Class Topics Table for this Grade */}
+      {/* Class Topics */}
       <section className="saas-card p-6 sm:p-8 flex flex-col gap-5">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-light-on-surface">
-            Temas de Clase — {GRADE_LABELS[grade]}
-          </h2>
-          <p className="text-sm text-light-on-surface-variant">
-            Unidades y contenidos activos sincronizados desde Notion.
-          </p>
-        </div>
+        <h2 className="font-display text-2xl font-bold text-light-on-surface">
+          Class Topics — {GRADE_LABELS[grade]}
+        </h2>
 
         {classPlans.length === 0 ? (
-          <p className="text-sm text-light-on-surface-variant">
-            Los temas aparecerán aquí una vez se publiquen en Notion.
-          </p>
+          <p className="text-sm text-light-on-surface-variant">No topics posted yet.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {classPlans.map((plan) => {
@@ -77,7 +71,7 @@ export function EnglishDetailView({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-light-on-surface">
-                        {plan.curso} · {plan.materia}
+                        {formatCourseLabel(plan.curso)} · {plan.materia}
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${badge.className}`}
@@ -100,12 +94,10 @@ export function EnglishDetailView({
         )}
       </section>
 
-      {/* Grade Notices */}
+      {/* Notices */}
       {notices.length > 0 && (
         <section className="saas-card p-6 sm:p-8 flex flex-col gap-4">
-          <h2 className="font-display text-2xl font-bold text-light-on-surface">
-            Avisos para Padres
-          </h2>
+          <h2 className="font-display text-2xl font-bold text-light-on-surface">Notices</h2>
           <div className="space-y-3">
             {notices.map((n) => (
               <div
@@ -123,7 +115,7 @@ export function EnglishDetailView({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline"
                     >
-                      <span>Abrir enlace</span>
+                      <span>Open</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
@@ -147,7 +139,7 @@ interface FlyersAndResourcesProps {
 }
 
 export function FlyersAndResourcesView({ grade, resources }: FlyersAndResourcesProps) {
-  const [subTab, setSubTab] = useState<'flyers' | 'recursos'>('flyers');
+  const [subTab, setSubTab] = useState<'flyers' | 'resources'>('flyers');
 
   return (
     <div className="space-y-6 fade-in">
@@ -161,18 +153,18 @@ export function FlyersAndResourcesView({ grade, resources }: FlyersAndResourcesP
               : 'text-light-on-surface-variant hover:text-light-on-surface'
           }`}
         >
-          Exámenes Flyers A1
+          Flyers A1
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('recursos')}
+          onClick={() => setSubTab('resources')}
           className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${
-            subTab === 'recursos'
+            subTab === 'resources'
               ? 'bg-light-primary text-light-on-primary'
               : 'text-light-on-surface-variant hover:text-light-on-surface'
           }`}
         >
-          Recursos Imprimibles
+          Printables
         </button>
       </div>
 

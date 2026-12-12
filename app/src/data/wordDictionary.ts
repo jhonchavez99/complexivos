@@ -2,549 +2,555 @@ export interface WordEntry {
   word: string;
   pos: string;
   meaning: string;
+  spanish?: string;
   exampleEn: string;
-  exampleEs: string;
   phonetic?: string;
 }
 
-/**
- * Diccionario bilingüe didáctico integrado (nivel 5to–7mo EGB).
- * Cubre 100% de las palabras de "Snowman" (Sia), el Tongue Twister del mes y vocabulario clave.
- */
+declare global {
+  interface Window {
+    responsiveVoice?: {
+      speak: (text: string, voice: string, params?: { rate?: number; pitch?: number }) => void;
+      cancel: () => void;
+      voiceSupport?: () => boolean;
+    };
+  }
+}
+
 const LOCAL_DICTIONARY: Record<string, WordEntry> = {
   "don't": {
     word: "don't",
-    pos: 'Contracción (do + not)',
-    meaning: 'No (auxiliar para negar o pedir que alguien no haga algo).',
+    pos: 'Contraction (do + not)',
+    meaning: 'Used to make a negative sentence or ask someone not to do something.',
+    spanish: 'no',
     exampleEn: "Don't forget your English notebook today.",
-    exampleEs: 'No olvides tu cuaderno de inglés hoy.',
   },
   cry: {
     word: 'cry',
-    pos: 'Verbo',
-    meaning: 'Llorar.',
-    exampleEn: 'Please do not cry, everything will be okay.',
-    exampleEs: 'Por favor no llores, todo estará bien.',
+    pos: 'Verb',
+    meaning: 'To shed tears from your eyes when sad or upset.',
+    spanish: 'llorar',
+    exampleEn: 'Please do not cry, everything will be alright.',
   },
   snowman: {
     word: 'snowman',
-    pos: 'Sustantivo',
-    meaning: 'Muñeco de nieve.',
-    exampleEn: 'We built a big snowman in the garden during winter.',
-    exampleEs: 'Construimos un gran muñeco de nieve en el jardín durante el invierno.',
+    pos: 'Noun',
+    meaning: 'A figure of a person made out of snow.',
+    spanish: 'muñeco de nieve',
+    exampleEn: 'We built a tall snowman in the garden during winter.',
   },
   not: {
     word: 'not',
-    pos: 'Adverbio',
-    meaning: 'No (sirve para negar una oración o frase).',
+    pos: 'Adverb',
+    meaning: 'Used to make a verb or statement negative.',
+    spanish: 'no',
     exampleEn: 'It is not raining outside right now.',
-    exampleEs: 'No está lloviendo afuera en este momento.',
   },
   in: {
     word: 'in',
-    pos: 'Preposición',
-    meaning: 'En / dentro de.',
-    exampleEn: 'My pencils are in my backpack.',
-    exampleEs: 'Mis lápices están dentro de mi mochila.',
+    pos: 'Preposition',
+    meaning: 'Inside a place, object, or space.',
+    spanish: 'en / dentro de',
+    exampleEn: 'My pencils are in my rucksack.',
   },
   front: {
     word: 'front',
-    pos: 'Sustantivo',
-    meaning: 'Frente / parte delantera ("in front of" = enfrente de).',
+    pos: 'Noun',
+    meaning: 'The forward-facing side ("in front of" = ahead of someone or something).',
+    spanish: 'frente / delante',
     exampleEn: 'The teacher stands in front of the class.',
-    exampleEs: 'El profesor se para enfrente de la clase.',
   },
   of: {
     word: 'of',
-    pos: 'Preposición',
-    meaning: 'De (indica pertenencia, contenido o relación).',
+    pos: 'Preposition',
+    meaning: 'Shows belonging, material, or part of something.',
+    spanish: 'de',
     exampleEn: 'She drank a glass of cold water.',
-    exampleEs: 'Ella bebió un vaso de agua fría.',
   },
   me: {
     word: 'me',
-    pos: 'Pronombre',
-    meaning: 'A mí / me.',
+    pos: 'Pronoun',
+    meaning: 'Refers to the person speaking as the object of a verb.',
+    spanish: 'a mí / me',
     exampleEn: 'Can you help me spell this word?',
-    exampleEs: '¿Puedes ayudarme a deletrear esta palabra?',
   },
   "who'll": {
     word: "who'll",
-    pos: 'Contracción (who + will)',
-    meaning: 'Quién (en futuro: "¿quién va a...?").',
+    pos: 'Contraction (who + will)',
+    meaning: 'Short form of "who will", used to ask about the future.',
+    spanish: 'quién va a...',
     exampleEn: "Who'll read the first sentence aloud?",
-    exampleEs: '¿Quién leerá la primera oración en voz alta?',
   },
   catch: {
     word: 'catch',
-    pos: 'Verbo',
-    meaning: 'Atrapar / recoger algo en el aire.',
+    pos: 'Verb',
+    meaning: 'To grab or hold something that is moving through the air.',
+    spanish: 'atrapar',
     exampleEn: 'Throw the ball and I will catch it!',
-    exampleEs: '¡Lanza la pelota y yo la atraparé!',
   },
   your: {
     word: 'your',
-    pos: 'Adjetivo posesivo',
-    meaning: 'Tu / tus / su (de usted).',
+    pos: 'Possessive',
+    meaning: 'Belonging to the person you are speaking to.',
+    spanish: 'tu / tus',
     exampleEn: 'Write your name at the top of the page.',
-    exampleEs: 'Escribe tu nombre en la parte superior de la página.',
   },
   tears: {
     word: 'tears',
-    pos: 'Sustantivo (plural)',
-    meaning: 'Lágrimas.',
+    pos: 'Noun (plural)',
+    meaning: 'Drops of salty water that fall from your eyes when crying.',
+    spanish: 'lágrimas',
     exampleEn: 'Happy tears rolled down her cheeks.',
-    exampleEs: 'Lágrimas de alegría rodaron por sus mejillas.',
   },
   if: {
     word: 'if',
-    pos: 'Conjunción',
-    meaning: 'Si (condicional, para expresar una condición).',
+    pos: 'Conjunction',
+    meaning: 'Introduces a condition ("on the condition that").',
+    spanish: 'si (condicional)',
     exampleEn: 'If you practice every day, you will improve fast.',
-    exampleEs: 'Si practicas todos los días, mejorarás rápido.',
   },
   you: {
     word: 'you',
-    pos: 'Pronombre',
-    meaning: 'Tú / usted / ustedes.',
-    exampleEn: 'You did a great job on your presentation!',
-    exampleEs: '¡Hiciste un gran trabajo en tu presentación!',
+    pos: 'Pronoun',
+    meaning: 'Refers to the person or people being spoken to.',
+    spanish: 'tú / ustedes',
+    exampleEn: 'You did a brilliant job on your presentation!',
   },
   "can't": {
     word: "can't",
-    pos: 'Contracción (cannot)',
-    meaning: 'No poder (no puede / no puedes).',
+    pos: 'Contraction (cannot)',
+    meaning: 'Not able to do something.',
+    spanish: 'no poder',
     exampleEn: "I can't find my ruler anywhere.",
-    exampleEs: 'No puedo encontrar mi regla en ningún lado.',
   },
   darling: {
     word: 'darling',
-    pos: 'Sustantivo / Cariñoso',
-    meaning: 'Querido / querida / cariño.',
+    pos: 'Noun',
+    meaning: 'An affectionate word for someone you love very much.',
+    spanish: 'querido / cariño',
     exampleEn: 'Good morning, darling! Breakfast is ready.',
-    exampleEs: '¡Buenos días, cariño! El desayuno está listo.',
   },
   leave: {
     word: 'leave',
-    pos: 'Verbo',
-    meaning: 'Irse / dejar / salir de un lugar.',
+    pos: 'Verb',
+    meaning: 'To go away from a place or person.',
+    spanish: 'irse / dejar',
     exampleEn: 'We leave school at two o’clock.',
-    exampleEs: 'Salimos de la escuela a las dos en punto.',
   },
   this: {
     word: 'this',
-    pos: 'Determinante',
-    meaning: 'Este / esta / esto.',
-    exampleEn: 'This song is easy and fun to sing.',
-    exampleEs: 'Esta canción es fácil y divertida de cantar.',
+    pos: 'Determiner',
+    meaning: 'Points to a specific thing close to the speaker.',
+    spanish: 'este / esta',
+    exampleEn: 'This song is fun to sing in class.',
   },
   way: {
     word: 'way',
-    pos: 'Sustantivo',
-    meaning: 'Manera / forma / camino ("this way" = así / de esta manera).',
+    pos: 'Noun',
+    meaning: 'A manner, method, or path ("this way" = like this).',
+    spanish: 'manera / camino',
     exampleEn: 'I like the way you pronounce English words.',
-    exampleEs: 'Me gusta la manera en que pronuncias las palabras en inglés.',
   },
   a: {
     word: 'a',
-    pos: 'Artículo indefinido',
-    meaning: 'Un / una.',
+    pos: 'Article',
+    meaning: 'Used before a singular noun starting with a consonant sound.',
+    spanish: 'un / una',
     exampleEn: 'I saw a rainbow after the storm.',
-    exampleEs: 'Vi un arcoíris después de la tormenta.',
   },
   puddle: {
     word: 'puddle',
-    pos: 'Sustantivo',
-    meaning: 'Charco (pequeña acumulación de agua en el suelo).',
+    pos: 'Noun',
+    meaning: 'A small pool of liquid, especially rainwater, on the ground.',
+    spanish: 'charco',
     exampleEn: 'The children jumped over a puddle after the rain.',
-    exampleEs: 'Los niños saltaron sobre un charco después de la lluvia.',
   },
   water: {
     word: 'water',
-    pos: 'Sustantivo',
-    meaning: 'Agua.',
+    pos: 'Noun',
+    meaning: 'A clear liquid that all living things need to survive.',
+    spanish: 'agua',
     exampleEn: 'Plants need sunlight and water to grow.',
-    exampleEs: 'Las plantas necesitan luz solar y agua para crecer.',
   },
   hold: {
     word: 'hold',
-    pos: 'Verbo',
-    meaning: 'Sostener / abrazar / sujetar.',
+    pos: 'Verb',
+    meaning: 'To keep or carry something in your hands or arms.',
+    spanish: 'sostener / abrazar',
     exampleEn: 'Hold my hand when we cross the street.',
-    exampleEs: 'Sujeta mi mano cuando crucemos la calle.',
   },
   close: {
     word: 'close',
-    pos: 'Adverbio / Adjetivo',
-    meaning: 'Cerca / junto a (también significa "cerrar" como verbo).',
+    pos: 'Adverb / Adjective',
+    meaning: 'Near in distance or affection.',
+    spanish: 'cerca',
     exampleEn: 'Keep your friends close and be kind.',
-    exampleEs: 'Mantén cerca a tus amigos y sé amable.',
   },
   baby: {
     word: 'baby',
-    pos: 'Sustantivo',
-    meaning: 'Bebé / cariño (forma afectuosa en canciones).',
+    pos: 'Noun',
+    meaning: 'A very young child, or an affectionate name used in songs.',
+    spanish: 'bebé / cariño',
     exampleEn: 'The baby smiled when she heard the music.',
-    exampleEs: 'La bebé sonrió cuando escuchó la música.',
   },
   i: {
     word: 'I',
-    pos: 'Pronombre',
-    meaning: 'Yo (siempre se escribe con mayúscula en inglés).',
-    exampleEn: 'I love learning new words in English.',
-    exampleEs: 'Me encanta aprender nuevas palabras en inglés.',
+    pos: 'Pronoun',
+    meaning: 'Refers to yourself (always written with a capital letter).',
+    spanish: 'yo',
+    exampleEn: 'I enjoy learning new words in English.',
   },
   want: {
     word: 'want',
-    pos: 'Verbo',
-    meaning: 'Querer / desear.',
-    exampleEn: 'I want to visit the Galapagos Islands one day.',
-    exampleEs: 'Quiero visitar las Islas Galápagos algún día.',
+    pos: 'Verb',
+    meaning: 'To wish for or desire something.',
+    spanish: 'querer',
+    exampleEn: 'I want to visit London one day.',
   },
   to: {
     word: 'to',
-    pos: 'Preposición',
-    meaning: 'A / hacia / para (también acompaña verbos en infinitivo).',
+    pos: 'Preposition',
+    meaning: 'Shows direction or introduces the base form of a verb.',
+    spanish: 'a / hacia / para',
     exampleEn: 'We walk to the park every Sunday.',
-    exampleEs: 'Caminamos hacia el parque todos los domingos.',
   },
   know: {
     word: 'know',
-    pos: 'Verbo',
-    meaning: 'Saber / conocer (la "k" inicial es muda: /noʊ/).',
-    exampleEn: 'Do you know the capital of Ecuador?',
-    exampleEs: '¿Sabes cuál es la capital de Ecuador?',
+    pos: 'Verb',
+    meaning: 'To have information or understanding in your mind (silent "k").',
+    spanish: 'saber / conocer',
+    exampleEn: 'Do you know the capital of the United Kingdom?',
   },
   that: {
     word: 'that',
-    pos: 'Conjunción / Pronombre',
-    meaning: 'Que / ese / esa / aquello.',
-    exampleEn: 'I know that practice makes progress.',
-    exampleEs: 'Sé que la práctica logra progreso.',
+    pos: 'Conjunction / Pronoun',
+    meaning: 'Connects two parts of a sentence or points to something.',
+    spanish: 'que / ese',
+    exampleEn: 'I know that daily practice helps a lot.',
   },
   "i'm": {
     word: "I'm",
-    pos: 'Contracción (I + am)',
-    meaning: 'Yo soy / yo estoy.',
+    pos: 'Contraction (I + am)',
+    meaning: 'Short form of "I am".',
+    spanish: 'yo soy / estoy',
     exampleEn: "I'm ready for the Spelling Bee!",
-    exampleEs: '¡Estoy listo para el Spelling Bee!',
   },
   never: {
     word: 'never',
-    pos: 'Adverbio de frecuencia',
-    meaning: 'Nunca / jamás.',
-    exampleEn: 'We never give up when a word is difficult.',
-    exampleEs: 'Nunca nos rendimos cuando una palabra es difícil.',
+    pos: 'Adverb',
+    meaning: 'Not at any time.',
+    spanish: 'nunca',
+    exampleEn: 'We never give up when a word is tricky.',
   },
   leaving: {
     word: 'leaving',
-    pos: 'Verbo (-ing)',
-    meaning: 'Yéndose / partiendo / abandonando.',
+    pos: 'Verb (-ing)',
+    meaning: 'Going away or departing from a place.',
+    spanish: 'yéndose / saliendo',
     exampleEn: 'The school bus is leaving in five minutes.',
-    exampleEs: 'El autobús escolar sale en cinco minutos.',
   },
   "'cause": {
     word: "'cause",
-    pos: 'Contracción (because)',
-    meaning: 'Porque (forma corta y coloquial usada en canciones).',
-    exampleEn: "I wear a jacket 'cause it is cold today.",
-    exampleEs: 'Uso chaqueta porque hace frío hoy.',
+    pos: 'Contraction (because)',
+    meaning: 'Informal short form of "because", often used in songs.',
+    spanish: 'porque',
+    exampleEn: "I wear a coat 'cause it is cold today.",
   },
   cause: {
     word: 'cause',
-    pos: 'Contracción / Sustantivo',
-    meaning: 'Porque (forma corta de "because") o "causa".',
+    pos: 'Contraction / Noun',
+    meaning: 'Short for "because", or the reason something happens.',
+    spanish: 'porque / causa',
     exampleEn: "I'm smiling 'cause I passed my quiz.",
-    exampleEs: 'Estoy sonriendo porque aprobé mi prueba.',
   },
   'mrs.': {
     word: 'Mrs.',
-    pos: 'Título',
-    meaning: 'Señora (abreviatura formal antes de un apellido).',
+    pos: 'Title',
+    meaning: 'A polite title used before a married woman’s surname.',
+    spanish: 'señora',
     exampleEn: 'Mrs. Lopez teaches science on Mondays.',
-    exampleEs: 'La señora López enseña ciencias los lunes.',
   },
   mrs: {
     word: 'Mrs.',
-    pos: 'Título',
-    meaning: 'Señora (abreviatura formal antes de un apellido).',
+    pos: 'Title',
+    meaning: 'A polite title used before a married woman’s surname.',
+    spanish: 'señora',
     exampleEn: 'Mrs. Snow loves winter weather.',
-    exampleEs: 'La señora Nieve ama el clima de invierno.',
   },
   snow: {
     word: 'snow',
-    pos: 'Sustantivo / Verbo',
-    meaning: 'Nieve / nevar.',
-    exampleEn: 'White snow covers the top of Cotopaxi.',
-    exampleEs: 'La nieve blanca cubre la cima del Cotopaxi.',
+    pos: 'Noun / Verb',
+    meaning: 'Soft white ice crystals that fall from the sky in cold weather.',
+    spanish: 'nieve / nevar',
+    exampleEn: 'White snow covers the mountain peaks.',
   },
   "'til": {
     word: "'til",
-    pos: 'Contracción (until)',
-    meaning: 'Hasta (forma abreviada de "until").',
+    pos: 'Contraction (until)',
+    meaning: 'Short form of "until" (up to a certain point in time).',
+    spanish: 'hasta',
     exampleEn: "Let's study 'til five o'clock.",
-    exampleEs: 'Estudiemos hasta las cinco en punto.',
   },
   til: {
     word: "'til",
-    pos: 'Contracción (until)',
-    meaning: 'Hasta (forma abreviada de "until").',
-    exampleEn: 'Wait here ’til the rain stops.',
-    exampleEs: 'Espera aquí hasta que deje de llover.',
+    pos: 'Contraction (until)',
+    meaning: 'Short form of "until" (up to a certain point in time).',
+    spanish: 'hasta',
+    exampleEn: "Wait here 'til the rain stops.",
   },
   death: {
     word: 'death',
-    pos: 'Sustantivo',
-    meaning: 'Muerte ("’til death" = para siempre / toda la vida).',
-    exampleEn: 'In fairy tales, friends stay loyal ’til death.',
-    exampleEs: 'En los cuentos de hadas, los amigos permanecen leales toda la vida.',
+    pos: 'Noun',
+    meaning: 'The end of life ("\'til death" = forever).',
+    spanish: 'muerte',
+    exampleEn: 'In classic tales, loyal friends stay true ’til death.',
   },
   "we'll": {
     word: "we'll",
-    pos: 'Contracción (we + will)',
-    meaning: 'Nosotros/as vamos a... (futuro).',
+    pos: 'Contraction (we + will)',
+    meaning: 'Short form of "we will", expressing a future action.',
+    spanish: 'nosotros vamos a...',
     exampleEn: "We'll sing the song together on Friday.",
-    exampleEs: 'Cantaremos la canción juntos el viernes.',
   },
   be: {
     word: 'be',
-    pos: 'Verbo',
-    meaning: 'Ser / estar.',
-    exampleEn: 'Remember to be respectful with everyone.',
-    exampleEs: 'Recuerda ser respetuoso con todos.',
+    pos: 'Verb',
+    meaning: 'To exist or have a certain state or quality.',
+    spanish: 'ser / estar',
+    exampleEn: 'Remember to be kind to everyone.',
   },
   freezing: {
     word: 'freezing',
-    pos: 'Adjetivo / Verbo (-ing)',
-    meaning: 'Helado / congelándose (muchísimo frío).',
+    pos: 'Adjective / Verb',
+    meaning: 'Extremely cold (at or below 0°C).',
+    spanish: 'helado / congelándose',
     exampleEn: 'Take a scarf! It is freezing outside.',
-    exampleEs: '¡Lleva una bufanda! Está helado afuera.',
   },
   yeah: {
     word: 'yeah',
-    pos: 'Expresión',
-    meaning: 'Sí (forma informal y musical de decir "yes").',
+    pos: 'Interjection',
+    meaning: 'An informal way of saying "yes".',
+    spanish: 'sí',
     exampleEn: 'Yeah! We finished the science project.',
-    exampleEs: '¡Sí! Terminamos el proyecto de ciencias.',
   },
   are: {
     word: 'are',
-    pos: 'Verbo (to be)',
-    meaning: 'Eres / estás / son / están.',
+    pos: 'Verb (to be)',
+    meaning: 'Present form of "be" used with you, we, and they.',
+    spanish: 'eres / estás / son',
     exampleEn: 'You are doing wonderfully in class.',
-    exampleEs: 'Lo estás haciendo maravillosamente en clase.',
   },
   my: {
     word: 'my',
-    pos: 'Adjetivo posesivo',
-    meaning: 'Mi / mis.',
-    exampleEn: 'My favorite subject is Science.',
-    exampleEs: 'Mi materia favorita es Ciencias.',
+    pos: 'Possessive',
+    meaning: 'Belonging to the speaker.',
+    spanish: 'mi / mis',
+    exampleEn: 'My favourite subject is Science.',
   },
   home: {
     word: 'home',
-    pos: 'Sustantivo',
-    meaning: 'Hogar / casa (el lugar donde te sientes seguro).',
+    pos: 'Noun',
+    meaning: 'The place where you live and feel safe.',
+    spanish: 'hogar / casa',
     exampleEn: 'I practice Spelling Bee at home with my family.',
-    exampleEs: 'Practico Spelling Bee en casa con mi familia.',
   },
   for: {
     word: 'for',
-    pos: 'Preposición',
-    meaning: 'Para / por / durante.',
-    exampleEn: 'This worksheet is for fifth grade.',
-    exampleEs: 'Esta hoja de trabajo es para quinto grado.',
+    pos: 'Preposition',
+    meaning: 'Intended to be given to, or lasting a period of time.',
+    spanish: 'para / por',
+    exampleEn: 'This worksheet is for 7th Grade.',
   },
   all: {
     word: 'all',
-    pos: 'Determinante',
-    meaning: 'Todo / toda / todos / todas.',
+    pos: 'Determiner',
+    meaning: 'Every single one; the whole amount.',
+    spanish: 'todo / todos',
     exampleEn: 'All students brought their books today.',
-    exampleEs: 'Todos los estudiantes trajeron sus libros hoy.',
   },
   seasons: {
     word: 'seasons',
-    pos: 'Sustantivo (plural)',
-    meaning: 'Estaciones del año (primavera, verano, otoño, invierno).',
-    exampleEn: 'There are four seasons in many countries.',
-    exampleEs: 'Hay cuatro estaciones en muchos países.',
+    pos: 'Noun (plural)',
+    meaning: 'The four periods of the year: spring, summer, autumn, and winter.',
+    spanish: 'estaciones del año',
+    exampleEn: 'There are four seasons in the year.',
   },
   so: {
     word: 'so',
-    pos: 'Conjunción / Adverbio',
-    meaning: 'Así que / entonces / tan.',
-    exampleEn: 'It was cold, so I wore my sweater.',
-    exampleEs: 'Hacía frío, así que me puse mi suéter.',
+    pos: 'Conjunction / Adverb',
+    meaning: 'Therefore, or to a great degree.',
+    spanish: 'así que / tan',
+    exampleEn: 'It was cold, so I wore my jumper.',
   },
   come: {
     word: 'come',
-    pos: 'Verbo',
-    meaning: 'Venir ("come on" = ¡vamos! / ¡ánimo!).',
+    pos: 'Verb',
+    meaning: 'To move towards someone ("come on" = let’s go / hurry up).',
+    spanish: 'venir',
     exampleEn: 'Come on, let’s practice one more time!',
-    exampleEs: '¡Vamos, practiquemos una vez más!',
   },
   on: {
     word: 'on',
-    pos: 'Preposición',
-    meaning: 'Sobre / en ("come on" = ¡vamos!).',
+    pos: 'Preposition',
+    meaning: 'Resting upon a surface ("come on" = let’s go!).',
+    spanish: 'sobre / en',
     exampleEn: 'Put the textbook on your desk.',
-    exampleEs: 'Pon el libro de texto sobre tu escritorio.',
   },
   "let's": {
     word: "let's",
-    pos: 'Contracción (let + us)',
-    meaning: '¡Vamos a...! (sirve para invitar o proponer algo juntos).',
+    pos: 'Contraction (let + us)',
+    meaning: 'Used to make a friendly suggestion for a group.',
+    spanish: 'vamos a...',
     exampleEn: "Let's read the story together.",
-    exampleEs: '¡Leamos la historia juntos!',
   },
   go: {
     word: 'go',
-    pos: 'Verbo',
-    meaning: 'Ir.',
+    pos: 'Verb',
+    meaning: 'To move or travel to another place.',
+    spanish: 'ir',
     exampleEn: 'We go to the library every Tuesday.',
-    exampleEs: 'Vamos a la biblioteca todos los martes.',
   },
   below: {
     word: 'below',
-    pos: 'Preposición',
-    meaning: 'Debajo de / bajo ("below zero" = bajo cero).',
+    pos: 'Preposition',
+    meaning: 'Lower than a level or temperature ("below zero" = under 0°C).',
+    spanish: 'debajo de / bajo',
     exampleEn: 'In winter, the temperature drops below zero.',
-    exampleEs: 'En invierno, la temperatura baja de cero.',
   },
   zero: {
     word: 'zero',
-    pos: 'Número / Sustantivo',
-    meaning: 'Cero (0°C es el punto de congelación del agua).',
+    pos: 'Number',
+    meaning: 'The number 0 (water freezes at zero degrees Celsius).',
+    spanish: 'cero',
     exampleEn: 'Water freezes at zero degrees Celsius.',
-    exampleEs: 'El agua se congela a cero grados Celsius.',
   },
   and: {
     word: 'and',
-    pos: 'Conjunción',
-    meaning: 'Y (conecta palabras u oraciones).',
+    pos: 'Conjunction',
+    meaning: 'Joins words or ideas together.',
+    spanish: 'y',
     exampleEn: 'I study English and Science.',
-    exampleEs: 'Estudio Inglés y Ciencias.',
   },
   hide: {
     word: 'hide',
-    pos: 'Verbo',
-    meaning: 'Esconder / esconderse.',
+    pos: 'Verb',
+    meaning: 'To go or put something where it cannot be seen.',
+    spanish: 'esconder',
     exampleEn: 'The squirrel likes to hide acorns under the tree.',
-    exampleEs: 'A la ardilla le gusta esconder bellotas debajo del árbol.',
   },
   from: {
     word: 'from',
-    pos: 'Preposición',
-    meaning: 'De / desde.',
-    exampleEn: 'We are from Ecuador.',
-    exampleEs: 'Somos de Ecuador.',
+    pos: 'Preposition',
+    meaning: 'Shows the starting point or origin.',
+    spanish: 'de / desde',
+    exampleEn: 'Hide from the bright afternoon sun.',
   },
   the: {
     word: 'the',
-    pos: 'Artículo definido',
-    meaning: 'El / la / los / las.',
+    pos: 'Definite Article',
+    meaning: 'Points to a specific person, place, or thing.',
+    spanish: 'el / la / los / las',
     exampleEn: 'The sun shines brightly in the morning.',
-    exampleEs: 'El sol brilla intensamente por la mañana.',
   },
   sun: {
     word: 'sun',
-    pos: 'Sustantivo',
-    meaning: 'Sol.',
-    exampleEn: 'The sun gives light and heat to Earth.',
-    exampleEs: 'El sol da luz y calor a la Tierra.',
+    pos: 'Noun',
+    meaning: 'The star that gives light and warmth to Earth.',
+    spanish: 'sol',
+    exampleEn: 'The sun rises in the east every morning.',
   },
   love: {
     word: 'love',
-    pos: 'Verbo / Sustantivo',
-    meaning: 'Amar / encantar / amor.',
+    pos: 'Verb / Noun',
+    meaning: 'To care deeply for someone or enjoy something very much.',
+    spanish: 'amar / encantar',
     exampleEn: 'I love spending time with my family.',
-    exampleEs: 'Me encanta pasar tiempo con mi familia.',
   },
   forever: {
     word: 'forever',
-    pos: 'Adverbio',
-    meaning: 'Para siempre.',
+    pos: 'Adverb',
+    meaning: 'For all future time; always.',
+    spanish: 'para siempre',
     exampleEn: 'Good memories last forever.',
-    exampleEs: 'Los buenos recuerdos duran para siempre.',
   },
   where: {
     word: 'where',
-    pos: 'Adverbio / Conjunción',
-    meaning: 'Donde / dónde.',
+    pos: 'Adverb / Conjunction',
+    meaning: 'In or to a particular place.',
+    spanish: 'donde',
     exampleEn: 'This is the classroom where we learn English.',
-    exampleEs: 'Esta es el aula donde aprendemos inglés.',
   },
   have: {
     word: 'have',
-    pos: 'Verbo',
-    meaning: 'Tener / pasarla bien ("have fun" = divertirse).',
+    pos: 'Verb',
+    meaning: 'To own, hold, or experience ("have fun" = enjoy yourself).',
+    spanish: 'tener / pasarla bien',
     exampleEn: 'We always have fun during Spelling Bee.',
-    exampleEs: 'Siempre nos divertimos durante el Spelling Bee.',
   },
   some: {
     word: 'some',
-    pos: 'Determinante',
-    meaning: 'Algo de / unos / algunos.',
+    pos: 'Determiner',
+    meaning: 'An unspecified amount or number.',
+    spanish: 'algo de / algunos',
     exampleEn: 'Let’s play some music while we draw.',
-    exampleEs: 'Pongamos algo de música mientras dibujamos.',
   },
   fun: {
     word: 'fun',
-    pos: 'Sustantivo',
-    meaning: 'Diversión ("have fun" = divertirse).',
-    exampleEn: 'Learning languages with songs is a lot of fun!',
-    exampleEs: '¡Aprender idiomas con canciones es muy divertido!',
+    pos: 'Noun',
+    meaning: 'Enjoyment, amusement, or playful happiness.',
+    spanish: 'diversión',
+    exampleEn: 'Learning English with songs is great fun!',
   },
 
-  // Tongue twister words ("She sells seashells by the seashore...")
+  // Tongue twister words
   she: {
     word: 'she',
-    pos: 'Pronombre',
-    meaning: 'Ella.',
+    pos: 'Pronoun',
+    meaning: 'Refers to a female person or animal.',
+    spanish: 'ella',
     exampleEn: 'She practices pronunciation every afternoon.',
-    exampleEs: 'Ella practica pronunciación todas las tardes.',
   },
   sells: {
     word: 'sells',
-    pos: 'Verbo (3ª persona)',
-    meaning: 'Vende (del verbo "sell" = vender).',
+    pos: 'Verb (3rd person)',
+    meaning: 'Gives something to someone in exchange for money.',
+    spanish: 'vende',
     exampleEn: 'That little shop sells fresh fruit.',
-    exampleEs: 'Esa pequeña tienda vende fruta fresca.',
   },
   seashells: {
     word: 'seashells',
-    pos: 'Sustantivo (plural)',
-    meaning: 'Conchas marinas.',
-    exampleEn: 'We collected colorful seashells on the beach.',
-    exampleEs: 'Recolectamos conchas marinas de colores en la playa.',
+    pos: 'Noun (plural)',
+    meaning: 'Empty hard shells of sea creatures found on a beach.',
+    spanish: 'conchas marinas',
+    exampleEn: 'We collected colourful seashells on the beach.',
   },
   by: {
     word: 'by',
-    pos: 'Preposición',
-    meaning: 'Junto a / cerca de / por.',
-    exampleEn: 'They live in a small house by the ocean.',
-    exampleEs: 'Viven en una casa pequeña junto al océano.',
+    pos: 'Preposition',
+    meaning: 'Next to or very close to.',
+    spanish: 'junto a / cerca de',
+    exampleEn: 'They live in a cottage by the sea.',
   },
   seashore: {
     word: 'seashore',
-    pos: 'Sustantivo',
-    meaning: 'Orilla del mar / costa.',
+    pos: 'Noun',
+    meaning: 'The land along the edge of the sea; the coast.',
+    spanish: 'orilla del mar',
     exampleEn: 'The waves softly hit the seashore.',
-    exampleEs: 'Las olas golpean suavemente la orilla del mar.',
   },
   shells: {
     word: 'shells',
-    pos: 'Sustantivo (plural)',
-    meaning: 'Conchas / caparazones.',
+    pos: 'Noun (plural)',
+    meaning: 'Hard protective outer coverings of animals such as turtles or snails.',
+    spanish: 'conchas / caparazones',
     exampleEn: 'Turtles carry hard shells on their backs.',
-    exampleEs: 'Las tortugas llevan caparazones duros en sus espaldas.',
   },
   surely: {
     word: 'surely',
-    pos: 'Adverbio',
-    meaning: 'Seguramente / sin duda.',
+    pos: 'Adverb',
+    meaning: 'Certainly; without any doubt.',
+    spanish: 'seguramente',
     exampleEn: 'If you study calmly, you will surely succeed.',
-    exampleEs: 'Si estudias con calma, seguramente tendrás éxito.',
   },
 };
 
@@ -569,9 +575,6 @@ export function lookupLocalWord(raw: string): WordEntry | null {
   return null;
 }
 
-/**
- * Fallback en línea (gratuito, sin API key) para canciones futuras cargadas desde Notion.
- */
 export async function lookupWordWithFallback(raw: string): Promise<WordEntry> {
   const local = lookupLocalWord(raw);
   if (local) return local;
@@ -592,43 +595,135 @@ export async function lookupWordWithFallback(raw: string): Promise<WordEntry> {
       if (firstDef?.definition) {
         return {
           word: first.word || display,
-          pos: firstMeaning?.partOfSpeech || 'Palabra en inglés',
+          pos: firstMeaning?.partOfSpeech || 'Word',
           meaning: firstDef.definition,
           exampleEn:
             firstDef.example || `Try using "${first.word || display}" in a short sentence today.`,
-          exampleEs: 'Ejemplo de diccionario en inglés.',
-          phonetic: first.phonetic || first.phonetics?.find((p: { text?: string }) => p.text)?.text,
+          phonetic:
+            first.phonetic || first.phonetics?.find((p: { text?: string }) => p.text)?.text,
         };
       }
     }
   } catch {
-    // Graceful offline fallback below
+    // Graceful offline fallback
   }
 
   return {
     word: display,
-    pos: 'Vocabulario en inglés',
-    meaning: `Palabra "${display}" de la canción del mes. Escúchala para practicar su pronunciación.`,
+    pos: 'Vocabulary',
+    meaning: `Vocabulary word "${display}". Listen to the UK pronunciation and repeat it aloud.`,
     exampleEn: `Listen carefully and repeat the word "${display}" aloud.`,
-    exampleEs: `Escucha con atención y repite en voz alta la palabra "${display}".`,
   };
 }
 
-export function speakEnglish(text: string, rate = 0.92): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-GB';
-    utterance.rate = rate;
-    const voices = window.speechSynthesis.getVoices();
-    const preferred =
-      voices.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('en-us')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-    if (preferred) utterance.voice = preferred;
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Speech synthesis unavailable in this browser
+function pickStrictUKVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  if (!voices || voices.length === 0) return null;
+
+  const preferredNames = [
+    'google uk english female',
+    'google uk english male',
+    'microsoft libby',
+    'microsoft sonia',
+    'microsoft ryan',
+    'microsoft hazel',
+    'microsoft george',
+    'microsoft susan',
+    'serena',
+    'daniel',
+    'martha',
+    'kate',
+    'arthur',
+  ];
+
+  for (const target of preferredNames) {
+    const match = voices.find((v) => v.name.toLowerCase().includes(target));
+    if (match) return match;
+  }
+
+  const exactEnGB = voices.find((v) => v.lang.toLowerCase().replace('_', '-') === 'en-gb');
+  if (exactEnGB) return exactEnGB;
+
+  const anyUK = voices.find(
+    (v) =>
+      v.lang.toLowerCase().includes('gb') ||
+      v.name.toLowerCase().includes('uk') ||
+      v.name.toLowerCase().includes('british') ||
+      v.name.toLowerCase().includes('united kingdom')
+  );
+  return anyUK || null;
+}
+
+let cachedUKVoice: SpeechSynthesisVoice | null = null;
+
+function refreshUKVoiceCache(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    cachedUKVoice = pickStrictUKVoice(voices);
+  }
+  return cachedUKVoice;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshUKVoiceCache();
+  window.speechSynthesis.addEventListener?.('voiceschanged', refreshUKVoiceCache);
+}
+
+/**
+ * Forces British English (UK) pronunciation across all devices.
+ * Primary: ResponsiveVoice ("UK English Female").
+ * Fallback: Web Speech API strictly locked to en-GB voice.
+ */
+export function speakUK(text: string, rate = 0.92): void {
+  if (typeof window === 'undefined' || !text.trim()) return;
+
+  // 1. Guaranteed UK English via ResponsiveVoice
+  if (
+    window.responsiveVoice &&
+    typeof window.responsiveVoice.speak === 'function' &&
+    (!window.responsiveVoice.voiceSupport || window.responsiveVoice.voiceSupport())
+  ) {
+    try {
+      window.responsiveVoice.cancel();
+      window.responsiveVoice.speak(text, 'UK English Female', { rate, pitch: 1 });
+      return;
+    } catch {
+      // Fall through to Web Speech API
+    }
+  }
+
+  // 2. Strict en-GB Web Speech API fallback
+  if ('speechSynthesis' in window) {
+    const speakWithUK = () => {
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-GB';
+        utterance.rate = rate;
+        const ukVoice = refreshUKVoiceCache();
+        if (ukVoice) {
+          utterance.voice = ukVoice;
+          utterance.lang = ukVoice.lang || 'en-GB';
+        }
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        // Speech unavailable
+      }
+    };
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      let spoken = false;
+      const runOnce = () => {
+        if (spoken) return;
+        spoken = true;
+        speakWithUK();
+      };
+      window.speechSynthesis.addEventListener?.('voiceschanged', runOnce, { once: true });
+      window.setTimeout(runOnce, 250);
+    } else {
+      speakWithUK();
+    }
   }
 }
+
+export const speakEnglish = speakUK;

@@ -30,69 +30,73 @@ const SOCIAL_IMG: Record<GradeId, string> = {
   '7th': './images/stitch/class-resources-6.png',
 };
 
-/** Exact Stitch Grade Resources View with Nordic-Ribbon Hover Cards + Spelling Bee Banner */
+/**
+ * Exact Stitch Grade Resources View:
+ * - 5th & 6th Grade: Science & Social Studies only (no Song of the Month, no Tongue Twister).
+ * - 7th Grade: Science, Social Studies, English (Song & Twister), Flyers A1 + Spelling Bee Trainer.
+ */
 export function GradeOverview({
   grade,
   maslowWords,
   onOpenDetail,
 }: GradeOverviewProps) {
-  const cards: {
+  const isSeventh = grade === '7th';
+
+  const baseCards: {
     id: DetailViewId;
     title: string;
     subtitle: string;
     img: string;
-    alt: string;
   }[] = [
     {
       id: 'science',
       title: 'Science',
-      subtitle: 'Temas de clase y enlaces de material didáctico',
+      subtitle: 'Topics & links',
       img: SCIENCE_IMG[grade],
-      alt: 'Ilustración de Science',
     },
     {
       id: 'social',
       title: 'Social Studies',
-      subtitle: 'Unidades activas, mapas y material didáctico',
+      subtitle: 'Topics & links',
       img: SOCIAL_IMG[grade],
-      alt: 'Ilustración de Social Studies',
-    },
-    {
-      id: 'english',
-      title: 'English & Song of the Month',
-      subtitle: 'Temas, letra interactiva de Snowman (Sia) y Tongue Twister',
-      img: './images/stitch/class-resources-7.png',
-      alt: 'Ilustración de English',
-    },
-    {
-      id: 'flyers',
-      title: 'Flyers A1 & Recursos',
-      subtitle: 'Exámenes internacionales Flyers A1 y material imprimible',
-      img: './images/stitch/class-resources-8.png',
-      alt: 'Ilustración de Flyers A1 y Recursos',
     },
   ];
 
+  const seventhExtraCards: {
+    id: DetailViewId;
+    title: string;
+    subtitle: string;
+    img: string;
+  }[] = [
+    {
+      id: 'english',
+      title: 'English',
+      subtitle: 'Topics, Song & Twister',
+      img: './images/stitch/class-resources-7.png',
+    },
+    {
+      id: 'flyers',
+      title: 'Flyers A1',
+      subtitle: 'Exam prep & printables',
+      img: './images/stitch/class-resources-8.png',
+    },
+  ];
+
+  const cards = isSeventh ? [...baseCards, ...seventhExtraCards] : baseCards;
+
   return (
     <div className="flex flex-col gap-8 fade-in">
-      {/* Exact Stitch Grade Header */}
       <section className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
         <img
           src={GRADE_HERO_IMG[grade]}
-          alt={`Ilustración de ${GRADE_LABELS[grade]}`}
+          alt={GRADE_LABELS[grade]}
           className="comic-bw w-20 h-20 object-contain shrink-0"
         />
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-light-on-surface">
-            {GRADE_LABELS[grade]} Class Resources
-          </h1>
-          <p className="font-body text-base text-light-on-surface-variant">
-            Elige una materia para ver temas de clase, material didáctico y práctica interactiva.
-          </p>
-        </div>
+        <h1 className="font-display text-3xl md:text-4xl font-bold text-light-on-surface">
+          {GRADE_LABELS[grade]}
+        </h1>
       </section>
 
-      {/* Exact Stitch 2-Column Nordic-Ribbon Subject Cards */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {cards.map((card) => (
           <button
@@ -104,7 +108,7 @@ export function GradeOverview({
             <NordicRibbonOverlay />
             <img
               src={card.img}
-              alt={card.alt}
+              alt={card.title}
               className="comic-bw relative z-10 w-20 h-20 object-contain rounded-md shrink-0"
             />
             <header className="relative z-10 flex flex-col gap-1 pr-8">
@@ -119,37 +123,39 @@ export function GradeOverview({
         ))}
       </section>
 
-      {/* Exact Stitch Red-Bordered Highlight Banner: Spelling Bee Trainer — Maslow */}
-      <article className="w-full bg-light-surface-container-lowest border border-light-primary rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-        <div className="flex items-center gap-6">
-          <img
-            src="./images/stitch/class-resources-9.png"
-            alt="Ilustración de Spelling Bee"
-            className="comic-bw w-20 h-20 object-contain rounded-md shrink-0"
-          />
-          <header className="flex flex-col gap-1">
-            <h2 className="font-headline text-2xl font-bold text-light-on-surface">
-              Spelling Bee Trainer — Maslow
-            </h2>
-            <p className="font-body text-sm text-light-on-surface-variant">
-              {maslowWords.length === 0
-                ? 'Espacio interactivo listo para cargar las palabras de Maslow desde Notion'
-                : `${maslowWords.length} palabras activas — escucha, deletrea y domina toda la lista`}
-            </p>
-          </header>
-        </div>
+      {/* Spelling Bee Trainer Banner (7th Grade — Maslow) */}
+      {isSeventh && (
+        <article className="w-full bg-light-surface-container-lowest border border-light-primary rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="flex items-center gap-6">
+            <img
+              src="./images/stitch/class-resources-9.png"
+              alt="Spelling Bee Trainer"
+              className="comic-bw w-20 h-20 object-contain rounded-md shrink-0"
+            />
+            <header className="flex flex-col gap-1">
+              <h2 className="font-headline text-2xl font-bold text-light-on-surface">
+                Spelling Bee Trainer
+              </h2>
+              <p className="font-body text-sm text-light-on-surface-variant">
+                {maslowWords.length === 0
+                  ? 'Maslow word list — coming soon'
+                  : `${maslowWords.length} active words`}
+              </p>
+            </header>
+          </div>
 
-        <footer className="shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenDetail('spelling-bee')}
-            className="group gift-btn relative inline-flex items-center justify-center gap-2 px-9 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-base font-bold transition-colors hover:opacity-95"
-          >
-            <span>Start Practicing</span>
-            <WhiteBowIcon className="absolute right-3 w-5 h-5" />
-          </button>
-        </footer>
-      </article>
+          <footer className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenDetail('spelling-bee')}
+              className="group gift-btn relative inline-flex items-center justify-center gap-2 px-9 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-base font-bold transition-colors hover:opacity-95"
+            >
+              <span>Start Practicing</span>
+              <WhiteBowIcon className="absolute right-3 w-5 h-5" />
+            </button>
+          </footer>
+        </article>
+      )}
     </div>
   );
 }

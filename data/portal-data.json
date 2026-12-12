@@ -1,32 +1,22 @@
 {
   "meta": {
-    "siteTitle": "Portal Académico",
+    "siteTitle": "Student Portal",
     "siteAccent": "EGB",
-    "subtitle": "5to a 7mo EGB · Portal para Padres y Estudiantes",
+    "subtitle": "5th, 6th & 7th Grade",
     "spellingBeeUrl": "https://jhonchavez99.github.io/",
-    "lastSyncedAt": "2026-12-09T22:20:00-05:00",
+    "lastSyncedAt": "2026-12-11T23:55:00-05:00",
     "source": "notion"
   },
   "avisos": [
     {
-      "id": "432b8d3c-21c4-8183-ad16-db396e68d32a",
-      "titulo": "Bienvenidos al Portal Académico para Padres",
-      "cursos": ["Todos"],
-      "categoria": "General",
-      "fecha": "2026-12-09",
-      "resumen": "Aquí encontrará comunicados importantes, los temas de clase por curso, la canción y trabalenguas interactivos del mes, materiales de Flyers A1, Science y Social Studies, y práctica de Spelling Bee.",
-      "enlace": null,
-      "fijado": true
-    },
-    {
       "id": "432b8d3c-21c4-812b-a3fb-c19702a58dd8",
-      "titulo": "Canción interactiva del mes disponible: Snowman (Sia)",
-      "cursos": ["Todos"],
-      "categoria": "Tarea / Recordatorio",
-      "fecha": "2026-12-09",
-      "resumen": "Los estudiantes pueden escuchar la canción del mes y hacer clic en cada palabra de la letra para aprender su significado, pronunciación y ejemplo de uso.",
+      "titulo": "Song of the Month — Snowman (Sia)",
+      "cursos": ["7mo A", "7mo B"],
+      "categoria": "General",
+      "fecha": "2026-12-11",
+      "resumen": "Click any word in the lyrics or tongue twister to hear UK pronunciation and see its meaning.",
       "enlace": "https://www.youtube.com/watch?v=gset79KMmt0",
-      "fijado": false
+      "fijado": true
     }
   ],
   "recursos": [],
@@ -53,7 +43,7 @@
       "materia": "Social Studies",
       "tema": "Unit 1: Ecuador: Our Territory (CS.3.2)",
       "estado": "En progreso",
-      "libro": "Estudios Sociales 6 EGB"
+      "libro": "Social Studies 6"
     },
     {
       "id": "42bb8d3c-21c4-8083-b5dd-da966e51042f",
@@ -61,7 +51,7 @@
       "materia": "Spelling Bee",
       "tema": "Spelling Bee Practice List (Words 1-25)",
       "estado": "Sin empezar",
-      "libro": "Lista Oficial Spelling Bee"
+      "libro": "Official Word List"
     },
     {
       "id": "42bb8d3c-21c4-8035-9e34-ee722f33ea40",
@@ -69,7 +59,7 @@
       "materia": "Social Studies",
       "tema": "Unit 1: Geology, Ecosystems and Risk in Ecuador",
       "estado": "En progreso",
-      "libro": "Estudios Sociales 7 EGB"
+      "libro": "Social Studies 7"
     },
     {
       "id": "42bb8d3c-21c4-80bd-a172-f2f8ea34e38d",
@@ -77,37 +67,12 @@
       "materia": "Exam Prep",
       "tema": "Term 1 End-of-Term Review Session",
       "estado": "Sin empezar",
-      "libro": "Guía de Repaso Term 1"
+      "libro": "Term 1 Review Guide"
     }
   ],
-  "contacto": [
-    {
-      "id": "432b8d3c-21c4-813c-9664-ff84b2b461b0",
-      "elemento": "Plataforma de Práctica — Spelling Bee (7mo)",
-      "tipo": "Enlace Útil",
-      "detalle": "Práctica interactiva de deletreo y pronunciación en inglés desde cualquier dispositivo.",
-      "enlace": "https://jhonchavez99.github.io/",
-      "orden": 1
-    },
-    {
-      "id": "432b8d3c-21c4-8115-b32e-fa6f2319985c",
-      "elemento": "Horario de Atención a Padres",
-      "tipo": "Horario",
-      "detalle": "Coordinar cita previa a través del canal oficial de la institución (editable desde Notion).",
-      "enlace": null,
-      "orden": 2
-    },
-    {
-      "id": "432b8d3c-21c4-8128-8e87-de1b24d68077",
-      "elemento": "Materiales y Tareas en Casa",
-      "tipo": "Regla de Clase",
-      "detalle": "Revisar semanalmente la pestaña de Recursos y Science & Social para descargar o imprimir las actividades.",
-      "enlace": null,
-      "orden": 3
-    }
-  ],
+  "contacto": [],
   "rutinaMensual": {
-    "mes": "Diciembre 2026",
+    "mes": "December",
     "cancion": "Snowman",
     "artista": "Sia",
     "youtubeUrl": "https://www.youtube.com/watch?v=gset79KMmt0",

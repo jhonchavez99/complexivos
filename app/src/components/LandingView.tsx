@@ -11,40 +11,33 @@ const GRADE_CARDS: { grade: GradeId; label: string; img: string; alt: string }[]
     grade: '5th',
     label: '5th Grade',
     img: './images/stitch/class-resources-1.png',
-    alt: 'Ilustración navideña de 5th Grade',
+    alt: '5th Grade',
   },
   {
     grade: '6th',
     label: '6th Grade',
     img: './images/stitch/class-resources-2.png',
-    alt: 'Ilustración navideña de 6th Grade',
+    alt: '6th Grade',
   },
   {
     grade: '7th',
     label: '7th Grade',
     img: './images/stitch/class-resources-3.png',
-    alt: 'Ilustración navideña de 7th Grade',
+    alt: '7th Grade',
   },
 ];
 
-/** Exact Stitch Landing View: 3 Large Holiday Character Grade Buttons + Coordinator Pill */
 export function LandingView({ onOpenGrade, onOpenCoordinator }: LandingViewProps) {
   return (
     <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-6 py-12 flex flex-col items-center justify-center gap-8 text-center fade-in">
-      <div className="flex flex-col items-center gap-1 max-w-xl">
-        <h1 className="font-display text-3xl md:text-4xl font-bold text-light-on-surface">
-          Portal Académico
-        </h1>
-        <p className="font-body text-base text-light-on-surface-variant">
-          Elige tu grado para abrir tus clases, recursos y actividades.
-        </p>
-      </div>
+      <h1 className="font-display text-3xl md:text-4xl font-bold text-light-on-surface">
+        Student Portal
+      </h1>
 
-      {/* 3 Large Holiday Character Grade Cards — Exact Stitch Layout */}
       <div
         className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-3xl items-stretch"
         role="group"
-        aria-label="Select your grade"
+        aria-label="Select grade"
       >
         {GRADE_CARDS.map((card) => (
           <button
@@ -67,7 +60,6 @@ export function LandingView({ onOpenGrade, onOpenCoordinator }: LandingViewProps
         ))}
       </div>
 
-      {/* Coordinator Review Pill Button — Exact Stitch Style */}
       <button
         type="button"
         onClick={onOpenCoordinator}

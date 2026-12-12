@@ -1,5 +1,15 @@
 import type { CourseFilter, GradeId, NoticeItem, ResourceItem } from '../types';
 
+export function formatCourseLabel(courseLabel: string): string {
+  const raw = (courseLabel || '').trim();
+  if (!raw) return '';
+  if (raw.toLowerCase() === 'todos') return 'All';
+  return raw
+    .replace(/^5to\b/i, '5th')
+    .replace(/^6to\b/i, '6th')
+    .replace(/^7mo\b/i, '7th');
+}
+
 export function courseBelongsToGrade(courseLabel: string, grade: GradeId): boolean {
   const c = (courseLabel || '').toLowerCase().trim();
   if (!c || c === 'todos' || c === 'all') return true;
@@ -19,7 +29,7 @@ export function formatShortDate(isoDate: string | null | undefined): string {
   const normalized = isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('es-EC', {
+  return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -30,7 +40,7 @@ export function formatSyncDate(isoDate: string | null | undefined): string {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-EC', {
+  return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -69,11 +79,11 @@ export function getResourceFileBadge(resource: ResourceItem): string {
     url.endsWith('.jpeg') ||
     url.endsWith('.webp')
   ) {
-    return 'Imagen';
+    return 'Image';
   }
   if (url.includes('drive.google.com') || url.includes('docs.google.com')) return 'Google Drive';
   if (url.includes('canva.com')) return 'Canva';
-  return 'Material';
+  return 'Link';
 }
 
 export function printResource(resource: ResourceItem): void {

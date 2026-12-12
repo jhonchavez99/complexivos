@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
-  BookOpen,
   Loader2,
-  MousePointerClick,
   Music,
   Play,
-  Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import type { MonthlyRoutine } from '../types';
 import {
   lookupLocalWord,
   lookupWordWithFallback,
   normalizeLookupWord,
-  speakEnglish,
+  speakUK,
   type WordEntry,
 } from '../data/wordDictionary';
 import { WhiteBowIcon } from './FestiveChrome';
@@ -25,36 +24,54 @@ interface InteractiveLyricsCardProps {
 
 interface Token {
   raw: string;
+  leading: string;
+  word: string;
+  trailing: string;
   isWord: boolean;
   lookupKey: string;
 }
 
 function tokenizeLine(line: string): Token[] {
-  const parts = line.match(/[A-Za-z'’]+|[^A-Za-z'’]+/g) || [];
+  const parts = line.split(/(\s+)/).filter((p) => p.length > 0);
   return parts.map((part) => {
-    const key = normalizeLookupWord(part);
-    return {
-      raw: part,
-      isWord: /[A-Za-z]/.test(part) && key.length > 0,
-      lookupKey: key,
-    };
+    if (/^\s+$/.test(part)) {
+      return { raw: part, leading: '', word: '', trailing: '', isWord: false, lookupKey: '' };
+    }
+    const match = part.match(/^([^A-Za-z]*)([A-Za-z'’]+)([^A-Za-z]*)$/);
+    if (match) {
+      const [, leading, word, trailing] = match;
+      const key = normalizeLookupWord(word);
+      if (key.length > 0) {
+        return { raw: part, leading, word, trailing, isWord: true, lookupKey: key };
+      }
+    }
+    return { raw: part, leading: '', word: '', trailing: '', isWord: false, lookupKey: '' };
   });
 }
 
 export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
-  const defaultWord = useMemo(() => lookupLocalWord('snowman') || lookupLocalWord('seashells'), []);
-  const [selectedWord, setSelectedWord] = useState<WordEntry | null>(defaultWord);
-  const [activeKey, setActiveKey] = useState<string>(defaultWord ? normalizeLookupWord(defaultWord.word) : '');
-  const [hoveredWord, setHoveredWord] = useState<string | null>(null);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<WordEntry | null>(null);
+  const [activeKey, setActiveKey] = useState<string>('');
   const [isLoadingWord, setIsLoadingWord] = useState(false);
 
   const lines = useMemo(() => routine.letra.split('\n'), [routine.letra]);
   const twisterTokens = useMemo(
-    () => (routine.tongueTwister ? tokenizeLine(routine.tongueTwister) : []),
+    () => (routine.tongueTwister ? tokenizeLine(`“${routine.tongueTwister}”`) : []),
     [routine.tongueTwister]
   );
 
-  // Pre-warm speech synthesis voice list on supported browsers
+  // Close popup cleanly on Escape
+  useEffect(() => {
+    if (!popupOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPopupOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [popupOpen]);
+
+  // Pre-warm speech voices
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
@@ -63,6 +80,8 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
 
   const handleSelectWord = async (raw: string, lookupKey: string) => {
     setActiveKey(lookupKey);
+    setPopupOpen(true);
+
     const local = lookupLocalWord(raw);
     if (local) {
       setSelectedWord(local);
@@ -81,261 +100,241 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
       return <span key={`${idPrefix}-${idx}`}>{token.raw}</span>;
     }
 
-    const isSelected = activeKey === token.lookupKey;
-    const isHovered = hoveredWord === `${idPrefix}-${idx}`;
+    const isSelected = popupOpen && activeKey === token.lookupKey;
 
     return (
-      <button
-        key={`${idPrefix}-${idx}`}
-        type="button"
-        onMouseEnter={() => setHoveredWord(`${idPrefix}-${idx}`)}
-        onMouseLeave={() => setHoveredWord(null)}
-        onClick={() => handleSelectWord(token.raw, token.lookupKey)}
-        title={`Clic para ver significado y ejemplo de "${token.raw}"`}
-        className={`relative inline-block rounded-md px-0.5 -mx-0.5 transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
-          isSelected
-            ? 'bg-brand-orange text-white font-semibold shadow-sm'
-            : 'hover:bg-brand-orange/15 hover:text-brand-dark underline decoration-dotted decoration-brand-orange/45 underline-offset-4 hover:decoration-brand-orange'
-        }`}
-      >
-        {token.raw}
-        {isHovered && !isSelected && (
-          <span
-            aria-hidden="true"
-            className="hidden sm:inline-flex items-center gap-1 pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-brand-dark text-white text-[10px] font-sans font-medium shadow-md z-20"
-          >
-            Ver significado
-          </span>
-        )}
-      </button>
+      <span key={`${idPrefix}-${idx}`} className="whitespace-nowrap">
+        {token.leading}
+        <button
+          type="button"
+          onClick={() => handleSelectWord(token.word, token.lookupKey)}
+          title={`Click for meaning & example: ${token.word}`}
+          className={`inline rounded-md px-0.5 -mx-0.5 transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+            isSelected
+              ? 'bg-light-primary text-light-on-primary font-bold'
+              : 'hover:bg-light-primary-container hover:text-light-on-primary-container underline decoration-dotted decoration-light-primary/45 underline-offset-4 hover:decoration-light-primary'
+          }`}
+        >
+          {token.word}
+        </button>
+        {token.trailing}
+      </span>
     );
   };
 
   return (
-    <section aria-labelledby="rutina-heading" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-brand-borderLight pb-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
-            Rutina Interactiva · {routine.mes}
-          </p>
-          <h2
-            id="rutina-heading"
-            className="font-serif-title text-3xl sm:text-4xl text-brand-dark mt-0.5"
-          >
-            Canción del mes y Tongue Twister
-          </h2>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-grayMuted">
-          <MousePointerClick className="w-3.5 h-3.5 text-brand-orange" />
-          <span>Haz clic en cualquier palabra para aprenderla</span>
-        </span>
-      </div>
-
+    <section aria-label="Song of the Month and Tongue Twister" className="space-y-6">
       {/* 1. Tongue Twister Card */}
       {routine.tongueTwister && (
-        <div className="saas-card p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <article className="saas-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Tongue Twister del mes</span>
-            </span>
-            <p className="font-serif-title text-2xl sm:text-3xl text-brand-dark leading-snug">
-              “{twisterTokens.map((token, idx) => renderClickableToken(token, idx, 'tt'))}”
-            </p>
-            <p className="text-xs text-brand-grayMuted">
-              Escúchalo lento primero y luego inténtalo a velocidad normal. También puedes dar clic
-              en cada palabra.
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  record_voice_over
+                </span>
+              </div>
+              <h2 className="font-headline text-lg font-bold text-light-on-surface">
+                Tongue Twister
+              </h2>
+            </div>
+
+            <p className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface leading-snug">
+              {twisterTokens.map((token, idx) => renderClickableToken(token, idx, 'tt'))}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => speakEnglish(routine.tongueTwister, 0.92)}
-              className="btn-orange-primary text-xs sm:text-sm"
+              onClick={() => speakUK(routine.tongueTwister, 0.92)}
+              className="btn-orange-primary text-sm"
             >
               <Volume2 className="w-4 h-4" />
-              <span>Escuchar</span>
+              <span>Listen (UK)</span>
             </button>
             <button
               type="button"
-              onClick={() => speakEnglish(routine.tongueTwister, 0.62)}
-              className="btn-action text-xs sm:text-sm"
+              onClick={() => speakUK(routine.tongueTwister, 0.62)}
+              className="btn-action text-sm"
             >
-              <Play className="w-3.5 h-3.5 text-brand-orange" />
-              <span>Lento</span>
+              <Play className="w-3.5 h-3.5 text-light-primary" />
+              <span>Slow</span>
             </button>
           </div>
-        </div>
+        </article>
       )}
 
-      {/* 2. Interactive Song Lyrics + Sticky Meaning & Example Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Interactive Lyrics Sheet */}
-        <div className="lg:col-span-7 saas-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-brand-borderLight">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-brand-orange/10 text-brand-orange flex items-center justify-center shrink-0">
-                <Music className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-grayMuted">
-                  Canción del mes
-                </p>
-                <h3 className="text-lg sm:text-xl font-bold text-brand-dark tracking-tight">
-                  {routine.cancion || 'Canción del mes'}
-                  {routine.artista && (
-                    <span className="font-serif-title italic font-normal text-brand-orange ml-1.5 text-2xl">
-                      — {routine.artista}
-                    </span>
-                  )}
-                </h3>
-              </div>
+      {/* 2. Song of the Month Card (Clean Full-Width Minimalist Lyrics) */}
+      <article className="saas-card p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-light-outline-variant">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <Music className="w-5 h-5" />
             </div>
-
-            {routine.youtubeUrl && (
-              <a
-                href={routine.youtubeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group btn-orange-primary relative pr-9 text-xs sm:text-sm shrink-0"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Escuchar canción</span>
-                <ArrowUpRight className="w-4 h-4 group-hover:opacity-0 transition-opacity" />
-                <WhiteBowIcon className="absolute right-2.5 w-4 h-4" />
-              </a>
-            )}
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant block">
+                Song of the Month
+              </span>
+              <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface">
+                {routine.cancion || 'Song of the Month'}
+                {routine.artista && (
+                  <span className="text-light-primary ml-1.5">— {routine.artista}</span>
+                )}
+              </h2>
+            </div>
           </div>
 
-          <div className="space-y-2.5 text-[15px] sm:text-base leading-8 text-brand-grayDark">
-            {lines.map((line, lineIdx) => {
-              if (!line.trim()) {
-                return <div key={`gap-${lineIdx}`} className="h-3" />;
-              }
-              const tokens = tokenizeLine(line);
-              return (
-                <div
-                  key={`line-${lineIdx}`}
-                  className="group flex items-start justify-between gap-2 rounded-xl px-2 py-0.5 -mx-2 hover:bg-brand-bgLight transition-colors"
-                >
-                  <p className="flex-1">
-                    {tokens.map((token, idx) =>
-                      renderClickableToken(token, idx, `l${lineIdx}`)
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(line, 0.88)}
-                    aria-label={`Escuchar línea: ${line}`}
-                    title="Escuchar esta línea en inglés"
-                    className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-full text-brand-grayMuted hover:text-brand-orange hover:bg-white transition-all shrink-0 mt-0.5"
-                  >
-                    <Volume2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          {routine.youtubeUrl && (
+            <a
+              href={routine.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group btn-orange-primary relative pr-9 text-sm shrink-0"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>YouTube</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:opacity-0 transition-opacity" />
+              <WhiteBowIcon className="absolute right-2.5 w-4 h-4" />
+            </a>
+          )}
         </div>
 
-        {/* Right: Sticky Didactic Word Meaning & Usage Card */}
-        <aside
-          aria-label="Significado y ejemplo de la palabra seleccionada"
-          className="lg:col-span-5 lg:sticky lg:top-24 saas-card p-6 sm:p-7 space-y-5"
-        >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-brand-borderLight">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-orange">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Diccionario Didáctico</span>
-            </span>
-            <span className="text-[11px] text-brand-grayMuted">Haz clic en cualquier palabra</span>
-          </div>
+        <div className="space-y-2.5 text-base sm:text-lg leading-8 text-light-on-surface">
+          {lines.map((line, lineIdx) => {
+            if (!line.trim()) {
+              return <div key={`gap-${lineIdx}`} className="h-3" />;
+            }
+            const tokens = tokenizeLine(line);
+            return (
+              <div
+                key={`line-${lineIdx}`}
+                className="group flex items-start justify-between gap-2 rounded-md px-2 py-0.5 -mx-2 hover:bg-light-background transition-colors"
+              >
+                <p className="flex-1">
+                  {tokens.map((token, idx) =>
+                    renderClickableToken(token, idx, `l${lineIdx}`)
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => speakUK(line, 0.88)}
+                  aria-label={`Listen to line: ${line}`}
+                  title="Listen in UK English"
+                  className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-full text-light-on-surface-variant hover:text-light-primary hover:bg-white transition-all shrink-0 mt-0.5"
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </article>
 
-          {isLoadingWord ? (
-            <div className="py-10 flex flex-col items-center justify-center gap-2 text-brand-grayMuted">
-              <Loader2 className="w-5 h-5 animate-spin text-brand-orange" />
-              <span className="text-xs">Buscando significado y ejemplo...</span>
-            </div>
-          ) : selectedWord ? (
-            <div className="space-y-5 fade-in" key={selectedWord.word}>
+      {/* POPUP Modal (Portaled to document.body so it is always centered in the viewport) */}
+      {popupOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Word meaning"
+            onClick={() => setPopupOpen(false)}
+            className="fixed inset-0 z-[100] bg-light-on-background/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-7 shadow-2xl space-y-5"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h4 className="font-serif-title text-4xl text-brand-dark leading-none">
-                    {selectedWord.word}
-                  </h4>
-                  <div className="flex flex-wrap items-center gap-2 mt-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-bgLight border border-brand-borderLight text-brand-grayDark">
-                      {selectedWord.pos}
+                  {selectedWord && !isLoadingWord && (
+                    <>
+                      <h3 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface leading-none">
+                        {selectedWord.word}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-light-secondary-container text-light-on-secondary-container">
+                          {selectedWord.pos}
+                        </span>
+                        {selectedWord.phonetic && (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-light-surface-container text-light-on-surface-variant">
+                            {selectedWord.phonetic}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPopupOpen(false)}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-full bg-light-background border border-light-outline-variant text-light-on-surface-variant hover:text-light-primary hover:border-light-primary flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {isLoadingWord || !selectedWord ? (
+                <div className="py-8 flex flex-col items-center justify-center gap-2 text-light-on-surface-variant">
+                  <Loader2 className="w-5 h-5 animate-spin text-light-primary" />
+                  <span className="text-sm font-bold">Loading...</span>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => speakUK(selectedWord.word, 0.9)}
+                      className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>Listen (UK)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakUK(selectedWord.word, 0.6)}
+                      className="btn-action text-xs px-4 py-2 min-h-[38px]"
+                    >
+                      <span>Slow</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+                      Meaning
                     </span>
-                    {selectedWord.phonetic && (
-                      <span className="text-xs font-mono text-brand-grayMuted">
-                        {selectedWord.phonetic}
+                    <p className="text-base font-bold text-light-on-surface leading-relaxed">
+                      {selectedWord.meaning}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-light-primary">
+                        Example
                       </span>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => speakUK(selectedWord.exampleEn, 0.9)}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-light-on-surface-variant hover:text-light-primary transition-colors"
+                      >
+                        <Volume2 className="w-3.5 h-3.5 text-light-primary" />
+                        <span>Listen</span>
+                      </button>
+                    </div>
+                    <p className="text-sm font-bold text-light-on-surface leading-relaxed">
+                      “{selectedWord.exampleEn}”
+                    </p>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(selectedWord.word, 0.9)}
-                    title="Escuchar pronunciación"
-                    className="w-10 h-10 rounded-full bg-brand-orange text-white flex items-center justify-center hover:bg-brand-orangeHover transition-colors"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(selectedWord.word, 0.6)}
-                    title="Escuchar pronunciación lenta"
-                    className="px-2.5 h-10 rounded-full border border-brand-borderLight bg-white text-[11px] font-semibold text-brand-grayDark hover:border-brand-dark transition-colors"
-                  >
-                    0.6×
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-grayMuted">
-                  Significado
-                </span>
-                <p className="text-sm sm:text-base font-medium text-brand-dark leading-relaxed">
-                  {selectedWord.meaning}
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-brand-bgLight border border-brand-borderLight space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-orange">
-                    Ejemplo de uso
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(selectedWord.exampleEn, 0.9)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-grayMuted hover:text-brand-dark transition-colors"
-                  >
-                    <Volume2 className="w-3 h-3 text-brand-orange" />
-                    <span>Escuchar frase</span>
-                  </button>
-                </div>
-                <p className="text-sm font-semibold text-brand-dark leading-relaxed">
-                  “{selectedWord.exampleEn}”
-                </p>
-                <p className="text-xs text-brand-grayMuted leading-relaxed">
-                  {selectedWord.exampleEs}
-                </p>
-              </div>
+              )}
             </div>
-          ) : (
-            <p className="text-sm text-brand-grayMuted py-6">
-              Selecciona cualquier palabra de la letra o del trabalenguas para ver su significado y
-              un ejemplo de uso.
-            </p>
-          )}
-        </aside>
-      </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { ExternalLink, Lock, LockOpen, Music } from 'lucide-react';
 import type { ClassPlanItem, GradeId, MonthlyRoutine, SpellingBeeWord } from '../types';
-import { courseBelongsToGrade } from '../utils/format';
+import { courseBelongsToGrade, formatCourseLabel } from '../utils/format';
 import { WhiteBowIcon } from './FestiveChrome';
 
 interface CoordinatorTabProps {
@@ -32,39 +32,38 @@ export function CoordinatorTab({
   const monthRecords = useMemo(
     () => ({
       oct: {
-        label: 'Octubre',
-        songTitle: 'Autumn Leaves & Warm-Up Song',
-        songFocus: 'Enfoque: vocabulario de estaciones y ritmo para 5th–7th Grade.',
-        songStatus: 'Completado (4 semanas)',
+        label: 'October',
+        songTitle: 'Autumn Leaves',
+        songFocus: '7th Grade — Vocabulary & rhythm',
+        songStatus: 'Completed',
         songUrl: null as string | null,
         twisterQuote: '"Crisp copper crowns crackled quietly in the cool breeze."',
-        twisterFocus: 'Objetivo fonético: grupos /kr/ y /kw/ — 91% fluidez.',
-        twisterStatus: '91% fluidez',
+        twisterFocus: '7th Grade — /kr/ and /kw/ clusters',
+        twisterStatus: 'Completed',
       },
       nov: {
-        label: 'Noviembre',
-        songTitle: 'Count On Me (Acoustic Warm-Up)',
-        songFocus: 'Enfoque: phrasal verbs y pronunciación clara de vocales.',
-        songStatus: 'Completado (4 semanas)',
+        label: 'November',
+        songTitle: 'Count On Me',
+        songFocus: '7th Grade — Phrasal verbs & vowel clarity',
+        songStatus: 'Completed',
         songUrl: null as string | null,
         twisterQuote: '"Three thoughtful thinkers thanked their teacher Thursday."',
-        twisterFocus: 'Objetivo fonético: /θ/ vs /t/ — 88% fluidez.',
-        twisterStatus: '88% fluidez',
+        twisterFocus: '7th Grade — /θ/ vs /t/',
+        twisterStatus: 'Completed',
       },
       dec: {
-        label: routine?.mes || 'Diciembre',
+        label: routine?.mes || 'December',
         songTitle: routine?.cancion
           ? `${routine.cancion}${routine.artista ? ` — ${routine.artista}` : ''}`
           : 'Snowman — Sia',
-        songFocus:
-          'Enfoque: letra interactiva palabra por palabra, vocabulario invernal y contracciones (5th–7th Grade).',
-        songStatus: 'Activa en portal (3x / semana)',
+        songFocus: '7th Grade — Interactive vocabulary & contractions',
+        songStatus: 'Active',
         songUrl: routine?.youtubeUrl || null,
         twisterQuote: routine?.tongueTwister
           ? `"${routine.tongueTwister}"`
           : '"She sells seashells by the seashore."',
-        twisterFocus: 'Objetivo fonético: sonidos iniciales /s/ y /sh/ con audio normal y lento.',
-        twisterStatus: 'Práctica semanal activa',
+        twisterFocus: '7th Grade — /s/ and /ʃ/ sounds (UK audio)',
+        twisterStatus: 'Active',
       },
     }),
     [routine]
@@ -90,47 +89,42 @@ export function CoordinatorTab({
 
   const getStatusBadge = (estado: string) => {
     const lower = estado.toLowerCase();
-    if (lower.includes('completado')) {
+    if (lower.includes('completado') || lower.includes('completed')) {
       return {
-        label: 'Completado',
+        label: 'Completed',
         className: 'bg-light-secondary-container text-light-on-secondary-container',
       };
     }
-    if (lower.includes('progreso')) {
+    if (lower.includes('progreso') || lower.includes('progress')) {
       return {
-        label: 'En progreso',
+        label: 'In Progress',
         className: 'bg-light-primary-container text-light-on-primary-container',
       };
     }
     return {
-      label: 'Sin empezar',
+      label: 'Not Started',
       className: 'bg-light-surface-container text-light-on-surface-variant',
     };
   };
 
-  // Exact Stitch Passcode Login Gate (12345678)
+  // Passcode Gate — ZERO hints
   if (!unlocked) {
     return (
       <div className="max-w-xl mx-auto py-4 sm:py-8 fade-in">
         <section className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col items-center text-center gap-6">
           <img
             src="./images/stitch/coordinator-1.png"
-            alt="Ilustración navideña junto a un árbol decorado"
+            alt="Coordinator Pass"
             className="comic-bw w-36 h-36 object-contain"
           />
 
-          <div className="flex flex-col gap-1">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
-              Coordinator Holiday Pass
-            </h1>
-            <p className="font-body text-base text-light-on-surface-variant">
-              Ingresa el código 1–8 para abrir el seguimiento de planificación y revisión.
-            </p>
-          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
+            Coordinator Holiday Pass
+          </h1>
 
           <form onSubmit={handleSubmitPasscode} className="w-full max-w-sm flex flex-col gap-4" noValidate>
             <label className="w-full">
-              <span className="sr-only">Coordinator passcode</span>
+              <span className="sr-only">Passcode</span>
               <input
                 type="password"
                 inputMode="numeric"
@@ -139,7 +133,7 @@ export function CoordinatorTab({
                   setPasscode(e.target.value);
                   if (loginError) setLoginError(false);
                 }}
-                placeholder="Enter passcode..."
+                placeholder="Passcode"
                 autoComplete="off"
                 className="w-full px-6 py-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant font-headline text-xl font-bold text-center tracking-wider focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary-container transition-colors"
               />
@@ -147,7 +141,7 @@ export function CoordinatorTab({
 
             {loginError && (
               <p className="font-label text-sm font-bold text-light-error" role="alert">
-                Código incorrecto. Intenta los números del 1 al 8.
+                Incorrect passcode.
               </p>
             )}
 
@@ -160,7 +154,7 @@ export function CoordinatorTab({
                 <span className="absolute top-1/2 -translate-y-1/2 right-0 w-10 h-1.5 bg-light-surface-container-lowest" />
               </span>
               <LockOpen className="w-4 h-4 relative z-10" />
-              <span className="relative z-10">Unlock Review</span>
+              <span className="relative z-10">Unlock</span>
             </button>
           </form>
         </section>
@@ -168,24 +162,18 @@ export function CoordinatorTab({
     );
   }
 
-  // Exact Stitch Coordinator Review View
   return (
     <div className="flex flex-col gap-8 fade-in">
       <section className="flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <img
             src="./images/stitch/coordinator-2.png"
-            alt="Ilustración navideña de regalo"
+            alt="Coordinator Review"
             className="comic-bw w-20 h-20 object-contain shrink-0"
           />
-          <div className="flex flex-col gap-1">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
-              Coordinator Review
-            </h1>
-            <p className="font-body text-base text-light-on-surface-variant">
-              Planning follow-up, spelling word lists, monthly song, and tongue twister tracking.
-            </p>
-          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
+            Coordinator Review
+          </h1>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -219,7 +207,7 @@ export function CoordinatorTab({
           <button
             type="button"
             onClick={() => setUnlocked(false)}
-            aria-label="Lock Coordinator Review"
+            aria-label="Lock"
             className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors"
           >
             <Lock className="w-4 h-4" />
@@ -227,7 +215,7 @@ export function CoordinatorTab({
         </div>
       </section>
 
-      {/* 1. Monthly Song & Tongue Twister Row */}
+      {/* 1. 7th Grade Song & Tongue Twister */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-4">
@@ -259,7 +247,7 @@ export function CoordinatorTab({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline pt-1"
                 >
-                  <span>Ver video oficial en YouTube</span>
+                  <span>YouTube</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
@@ -336,14 +324,9 @@ export function CoordinatorTab({
       {/* 2. Planning & Weekly Tracking */}
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-2xl font-bold text-light-on-surface">
-              Planning &amp; Weekly Tracking
-            </h2>
-            <p className="font-body text-sm text-light-on-surface-variant">
-              Unit progress across 5th, 6th, and 7th Grade synced from Notion.
-            </p>
-          </div>
+          <h2 className="font-headline text-2xl font-bold text-light-on-surface">
+            Planning &amp; Weekly Tracking
+          </h2>
 
           <div
             className="flex items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant self-start sm:self-auto"
@@ -380,8 +363,8 @@ export function CoordinatorTab({
               <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
                 <th className="py-3 pr-4">Grade</th>
                 <th className="py-3 pr-4">Subject</th>
-                <th className="py-3 pr-4">Current Unit</th>
-                <th className="py-3 pr-4">Reference</th>
+                <th className="py-3 pr-4">Unit</th>
+                <th className="py-3 pr-4">Book</th>
                 <th className="py-3 text-right">Status</th>
               </tr>
             </thead>
@@ -391,7 +374,7 @@ export function CoordinatorTab({
                 return (
                   <tr key={row.id}>
                     <td className="py-3.5 pr-4 font-bold text-light-on-surface whitespace-nowrap">
-                      {row.curso}
+                      {formatCourseLabel(row.curso)}
                     </td>
                     <td className="py-3.5 pr-4 text-light-on-surface whitespace-nowrap">
                       {row.materia}
@@ -415,7 +398,7 @@ export function CoordinatorTab({
         </div>
       </section>
 
-      {/* 3. Spelling Bee Maslow Word List */}
+      {/* 3. Spelling Bee Word List */}
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex flex-col gap-1">
@@ -424,8 +407,8 @@ export function CoordinatorTab({
             </h2>
             <p className="font-body text-sm text-light-on-surface-variant">
               {maslowWords.length === 0
-                ? '0 active words yet — ready to load from your Notion table.'
-                : `${maslowWords.length} active words synced from Notion.`}
+                ? '0 active words'
+                : `${maslowWords.length} active words`}
             </p>
           </div>
 
