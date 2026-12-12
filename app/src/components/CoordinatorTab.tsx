@@ -114,7 +114,7 @@ export function CoordinatorTab({
       <div className="max-w-xl mx-auto py-4 sm:py-8 fade-in">
         <section className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col items-center text-center gap-6">
           <img
-            src="./images/holiday-tree.png"
+            src="./images/stitch/coordinator-1.png"
             alt="Ilustración navideña junto a un árbol decorado"
             className="comic-bw w-36 h-36 object-contain"
           />
@@ -174,7 +174,7 @@ export function CoordinatorTab({
       <section className="flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <img
-            src="./images/holiday-gift.png"
+            src="./images/stitch/coordinator-2.png"
             alt="Ilustración navideña de regalo"
             className="comic-bw w-20 h-20 object-contain shrink-0"
           />

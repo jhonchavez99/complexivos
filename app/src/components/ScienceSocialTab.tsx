@@ -28,6 +28,7 @@ interface ScienceSocialTabProps {
   selectedGrade: GradeId;
   classPlans: ClassPlanItem[];
   resources: ResourceItem[];
+  initialArea?: 'Todas' | 'Science' | 'Social Studies';
 }
 
 type AreaFilter = 'Todas' | 'Science' | 'Social Studies';
@@ -37,8 +38,9 @@ export function ScienceSocialTab({
   selectedGrade,
   classPlans,
   resources,
+  initialArea = 'Todas',
 }: ScienceSocialTabProps) {
-  const [areaFilter, setAreaFilter] = useState<AreaFilter>('Todas');
+  const [areaFilter, setAreaFilter] = useState<AreaFilter>(initialArea);
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>(selectedGrade);
 
   const [lastSyncedGrade, setLastSyncedGrade] = useState<GradeId>(selectedGrade);

@@ -21,15 +21,15 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type MainNavId = GradeId | 'coordinator';
+export type ScreenMode = 'landing' | 'grade' | 'coordinator';
 
 export type DetailViewId =
   | 'overview'
-  | 'lyrics'
-  | 'spelling-bee'
+  | 'science'
+  | 'social'
+  | 'english'
   | 'flyers'
-  | 'science-social'
-  | 'recursos';
+  | 'spelling-bee';
 
 export type NoticeCategory =
   | 'Importante'
