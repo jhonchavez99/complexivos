@@ -642,8 +642,8 @@ export function SpellingAnalyticsModal({
   const [chartType, setChartType] = useState<'bar' | 'pie'>('bar');
   const [courseFilter, setCourseFilter] = useState<'all' | '7th A' | '7th B'>('all');
   const [metric, setMetric] = useState<'accuracy' | 'streak' | 'avgTime' | 'totalWords'>('accuracy');
-  const [wordFilter, setWordFilter] = useState<'all' | 'active' | 'excluded' | 'failed' | 'mastered'>('all');
-  const [wordSort, setWordSort] = useState<'num' | 'fails'>('num');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [wordFilter, setWordFilter] = useState<'all' | 'most_missed' | 'most_accurate' | 'excluded'>('all');
   const [wordSearch, setWordSearch] = useState('');
   const [tooltipText, setTooltipText] = useState(
     'Hover or click any bar or slice to see details.'
@@ -656,29 +656,89 @@ export function SpellingAnalyticsModal({
   }, [open, initialTab]);
 
   const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
     return entries
-      .filter((s) => courseFilter === 'all' || s.course === courseFilter)
+      .filter((s) => {
+        if (courseFilter !== 'all' && s.course !== courseFilter) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !s.course.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      })
       .slice()
       .sort((a, b) => {
         if (metric === 'avgTime') return a.avgTime - b.avgTime;
         return b[metric] - a[metric];
       });
-  }, [entries, courseFilter, metric]);
+  }, [entries, courseFilter, metric, studentSearch]);
 
   const filteredWords = useMemo(() => {
     const q = wordSearch.trim().toLowerCase();
     return wordStats
       .filter((w) => {
-        if (wordFilter === 'active' && !w.active) return false;
         if (wordFilter === 'excluded' && w.active) return false;
-        if (wordFilter === 'failed' && w.fails === 0) return false;
-        if (wordFilter === 'mastered' && w.fails > 0) return false;
+        if (wordFilter === 'most_missed' && w.fails === 0) return false;
+        if (wordFilter === 'most_accurate' && (w.attempts === 0 || w.fails > 0)) return false;
         if (q && !w.word.toLowerCase().includes(q) && !String(w.num).includes(q)) return false;
         return true;
       })
       .slice()
-      .sort((a, b) => (wordSort === 'num' ? a.num - b.num : b.fails - a.fails || a.num - b.num));
-  }, [wordStats, wordFilter, wordSort, wordSearch]);
+      .sort((a, b) => {
+        if (wordFilter === 'most_missed') return b.fails - a.fails || a.accuracy - b.accuracy || a.num - b.num;
+        if (wordFilter === 'most_accurate') return b.accuracy - a.accuracy || b.attempts - a.attempts || a.num - b.num;
+        return a.num - b.num;
+      });
+  }, [wordStats, wordFilter, wordSearch]);
+
+  // 2-course comparison model for Pie Chart ONLY (7th A vs 7th B)
+  const coursePieModel = useMemo(() => {
+    const courses: Array<{ label: '7th A' | '7th B'; color: string }> = [
+      { label: '7th A', color: '#B8312F' },
+      { label: '7th B', color: '#2C5E3B' },
+    ];
+
+    const metricCfg = {
+      accuracy: { label: 'Avg Accuracy', unit: '%' },
+      streak: { label: 'Avg Streak', unit: '' },
+      avgTime: { label: 'Avg Speed', unit: 's' },
+      totalWords: { label: 'Total Words', unit: '' },
+    }[metric];
+
+    const slices = courses.map(({ label, color }) => {
+      const list = entries.filter((e) => e.course === label);
+      const count = list.length;
+      const avgAcc = count > 0 ? Math.round(list.reduce((a, b) => a + b.accuracy, 0) / count) : 0;
+      const avgStreak =
+        count > 0 ? Number((list.reduce((a, b) => a + b.streak, 0) / count).toFixed(1)) : 0;
+      const avgSpeed =
+        count > 0 ? Number((list.reduce((a, b) => a + b.avgTime, 0) / count).toFixed(1)) : 0;
+      const totalWords = list.reduce((a, b) => a + b.totalWords, 0);
+
+      const value =
+        metric === 'accuracy'
+          ? avgAcc
+          : metric === 'streak'
+          ? avgStreak
+          : metric === 'avgTime'
+          ? avgSpeed
+          : totalWords;
+
+      return {
+        key: label,
+        label,
+        color,
+        count,
+        value,
+        unit: metricCfg.unit,
+        detail: `${label} (${count} students) · Avg Accuracy ${avgAcc}% · Avg Streak ${avgStreak} · Avg Speed ${avgSpeed}s`,
+      };
+    });
+
+    return {
+      title: `7th A vs 7th B · ${metricCfg.label}`,
+      slices,
+    };
+  }, [entries, metric]);
 
   const chartModel = useMemo(() => {
     if (tab === 'students') {
@@ -714,10 +774,10 @@ export function SpellingAnalyticsModal({
       };
     }
 
-    const useAccuracy = wordFilter === 'mastered';
+    const useAccuracy = wordFilter === 'most_accurate';
     const maxFails = Math.max(4, ...filteredWords.map((w) => w.fails));
     return {
-      title: `Live Chart · ${useAccuracy ? 'Accuracy (%)' : 'Misses per Word'}`,
+      title: `Live Chart · ${useAccuracy ? 'Most Accurate (%)' : 'Misses per Word'}`,
       maxVal: useAccuracy ? 100 : maxFails,
       unit: useAccuracy ? '%' : '',
       items: filteredWords.slice(0, 8).map((w) => ({
@@ -731,7 +791,7 @@ export function SpellingAnalyticsModal({
 
   if (!open || typeof document === 'undefined') return null;
 
-  const pieTotal = chartModel.items.reduce((acc, it) => acc + Math.max(0.5, it.value), 0);
+  const pieTotal = coursePieModel.slices.reduce((acc, s) => acc + Math.max(0.5, s.value), 0);
 
   return createPortal(
     <div
@@ -849,109 +909,92 @@ export function SpellingAnalyticsModal({
 
         {/* Filter Controls */}
         {tab === 'students' ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by course">
-              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                Course:
-              </span>
-              {(['all', '7th A', '7th B'] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCourseFilter(c)}
-                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                    courseFilter === c
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {c === 'all' ? 'All' : c}
-                </button>
-              ))}
+          <div className="flex flex-col gap-3 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by course">
+                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                  Course:
+                </span>
+                {(['all', '7th A', '7th B'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCourseFilter(c)}
+                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      courseFilter === c
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {c === 'all' ? 'All' : c}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chart metric">
+                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                  Metric:
+                </span>
+                {(
+                  [
+                    ['accuracy', 'Accuracy'],
+                    ['streak', 'Streak'],
+                    ['avgTime', 'Speed'],
+                    ['totalWords', 'Words'],
+                  ] as const
+                ).map(([mKey, mLabel]) => (
+                  <button
+                    key={mKey}
+                    type="button"
+                    onClick={() => setMetric(mKey)}
+                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      metric === mKey
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {mLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chart metric">
-              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                Metric:
-              </span>
-              {(
-                [
-                  ['accuracy', 'Accuracy'],
-                  ['streak', 'Streak'],
-                  ['avgTime', 'Speed'],
-                  ['totalWords', 'Words'],
-                ] as const
-              ).map(([mKey, mLabel]) => (
-                <button
-                  key={mKey}
-                  type="button"
-                  onClick={() => setMetric(mKey)}
-                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                    metric === mKey
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {mLabel}
-                </button>
-              ))}
-            </div>
+            <input
+              type="search"
+              value={studentSearch}
+              onChange={(e) => setStudentSearch(e.target.value)}
+              placeholder="Search student..."
+              aria-label="Search student"
+              className="saas-input w-full px-3.5 py-2 text-xs font-bold text-light-on-surface placeholder:text-light-on-surface-variant"
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-3 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter words">
-                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                  Filter:
-                </span>
-                {(
-                  [
-                    ['all', 'All'],
-                    ['active', 'In Practice'],
-                    ['excluded', 'Excluded'],
-                    ['failed', 'With Misses'],
-                    ['mastered', '0 Misses'],
-                  ] as const
-                ).map(([fKey, fLabel]) => (
-                  <button
-                    key={fKey}
-                    type="button"
-                    onClick={() => setWordFilter(fKey)}
-                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                      wordFilter === fKey
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                    }`}
-                  >
-                    {fLabel}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort words">
-                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                  Sort:
-                </span>
-                {(
-                  [
-                    ['num', 'Word #'],
-                    ['fails', 'Most Misses'],
-                  ] as const
-                ).map(([sKey, sLabel]) => (
-                  <button
-                    key={sKey}
-                    type="button"
-                    onClick={() => setWordSort(sKey)}
-                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                      wordSort === sKey
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                    }`}
-                  >
-                    {sLabel}
-                  </button>
-                ))}
-              </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter words">
+              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                Filter:
+              </span>
+              {(
+                [
+                  ['all', 'All Words'],
+                  ['most_missed', 'Most Missed'],
+                  ['most_accurate', 'Most Accurate'],
+                  ['excluded', 'Excluded'],
+                ] as const
+              ).map(([fKey, fLabel]) => (
+                <button
+                  key={fKey}
+                  type="button"
+                  onClick={() => setWordFilter(fKey)}
+                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                    wordFilter === fKey
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  {fLabel}
+                </button>
+              ))}
             </div>
 
             <input
@@ -971,157 +1014,181 @@ export function SpellingAnalyticsModal({
           <div className="lg:col-span-5 p-4 rounded-md bg-light-background border-2 border-light-on-surface flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="font-label text-sm font-bold text-light-on-surface">
-                {chartModel.title}
+                {chartType === 'pie' ? coursePieModel.title : chartModel.title}
               </span>
               <span className="font-label text-xs font-bold text-light-primary">Interactive</span>
             </div>
 
-            <div className="w-full flex items-center justify-center min-h-[210px]">
-              {chartModel.items.length === 0 ? (
-                <p className="font-body text-sm text-light-on-surface-variant py-8">
-                  No data available for this filter.
-                </p>
-              ) : chartType === 'bar' ? (
-                <svg
-                  viewBox="0 0 340 210"
-                  className="w-full max-w-[340px] h-auto"
-                  role="img"
-                  aria-label={chartModel.title}
-                >
-                  <line
-                    x1={28}
-                    y1={20}
-                    x2={28}
-                    y2={174}
-                    stroke="#1E1B18"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1={28}
-                    y1={174}
-                    x2={332}
-                    y2={174}
-                    stroke="#1E1B18"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                  {chartModel.items.map((item, idx) => {
-                    const plotW = 300;
-                    const plotH = 154;
-                    const step = plotW / chartModel.items.length;
-                    const barW = Math.max(18, Math.floor(step) - 8);
-                    const ratio =
-                      chartModel.maxVal > 0 ? Math.max(0.08, item.value / chartModel.maxVal) : 0.1;
-                    const h = Math.round(ratio * plotH);
-                    const x = Math.round(28 + idx * step + (step - barW) / 2);
-                    const y = 20 + plotH - h;
-                    const color = CHART_COLORS[idx % CHART_COLORS.length];
-
-                    return (
-                      <g
-                        key={item.key}
-                        className="cursor-pointer"
-                        onMouseEnter={() => setTooltipText(item.detail)}
-                        onClick={() => setTooltipText(item.detail)}
-                      >
-                        <rect
-                          x={x}
-                          y={y}
-                          width={barW}
-                          height={h}
-                          rx={4}
-                          fill={color}
-                          stroke="#1E1B18"
-                          strokeWidth="2"
-                        />
-                        <text
-                          x={x + barW / 2}
-                          y={y - 5}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fontWeight="700"
-                          fill="#1E1B18"
-                        >
-                          {item.value}
-                          {chartModel.unit}
-                        </text>
-                        <text
-                          x={x + barW / 2}
-                          y={196}
-                          textAnchor="middle"
-                          fontSize="9.5"
-                          fontWeight="600"
-                          fill="#1E1B18"
-                        >
-                          {item.shortLabel}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              ) : (
-                <svg
-                  viewBox="0 0 220 220"
-                  className="w-full max-w-[220px] h-auto"
-                  role="img"
-                  aria-label={chartModel.title}
-                >
-                  {(() => {
-                    let currentAngle = 0;
-                    return chartModel.items.map((item, idx) => {
-                      const val = Math.max(0.5, item.value);
-                      const sliceAngle = (val / pieTotal) * 360;
-                      const startAngle = currentAngle;
-                      const endAngle = currentAngle + sliceAngle;
-                      currentAngle = endAngle;
+            <div className="w-full flex flex-col items-center justify-center min-h-[210px] gap-3">
+              {chartType === 'bar' ? (
+                chartModel.items.length === 0 ? (
+                  <p className="font-body text-sm text-light-on-surface-variant py-8">
+                    No data available for this filter.
+                  </p>
+                ) : (
+                  <svg
+                    viewBox="0 0 340 210"
+                    className="w-full max-w-[340px] h-auto"
+                    role="img"
+                    aria-label={chartModel.title}
+                  >
+                    <line
+                      x1={28}
+                      y1={20}
+                      x2={28}
+                      y2={174}
+                      stroke="#1E1B18"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={28}
+                      y1={174}
+                      x2={332}
+                      y2={174}
+                      stroke="#1E1B18"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    {chartModel.items.map((item, idx) => {
+                      const plotW = 300;
+                      const plotH = 154;
+                      const step = plotW / chartModel.items.length;
+                      const barW = Math.max(18, Math.floor(step) - 8);
+                      const ratio =
+                        chartModel.maxVal > 0 ? Math.max(0.08, item.value / chartModel.maxVal) : 0.1;
+                      const h = Math.round(ratio * plotH);
+                      const x = Math.round(28 + idx * step + (step - barW) / 2);
+                      const y = 20 + plotH - h;
                       const color = CHART_COLORS[idx % CHART_COLORS.length];
 
-                      if (sliceAngle >= 359.5) {
-                        return (
-                          <circle
-                            key={item.key}
-                            cx={110}
-                            cy={110}
-                            r={88}
-                            fill={color}
-                            stroke="#1E1B18"
-                            strokeWidth="2"
-                            className="cursor-pointer"
-                            onMouseEnter={() => setTooltipText(item.detail)}
-                            onClick={() => setTooltipText(item.detail)}
-                          />
-                        );
-                      }
                       return (
-                        <path
+                        <g
                           key={item.key}
-                          d={describeArcSlice(110, 110, 88, startAngle, endAngle)}
-                          fill={color}
-                          stroke="#1E1B18"
-                          strokeWidth="2"
                           className="cursor-pointer"
                           onMouseEnter={() => setTooltipText(item.detail)}
                           onClick={() => setTooltipText(item.detail)}
-                        />
+                        >
+                          <rect
+                            x={x}
+                            y={y}
+                            width={barW}
+                            height={h}
+                            rx={4}
+                            fill={color}
+                            stroke="#1E1B18"
+                            strokeWidth="2"
+                          />
+                          <text
+                            x={x + barW / 2}
+                            y={y - 5}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight="700"
+                            fill="#1E1B18"
+                          >
+                            {item.value}
+                            {chartModel.unit}
+                          </text>
+                          <text
+                            x={x + barW / 2}
+                            y={196}
+                            textAnchor="middle"
+                            fontSize="9.5"
+                            fontWeight="600"
+                            fill="#1E1B18"
+                          >
+                            {item.shortLabel}
+                          </text>
+                        </g>
                       );
-                    });
-                  })()}
-                  <circle cx={110} cy={110} r={34} fill="#FBF8F1" stroke="#1E1B18" strokeWidth="2" />
-                  <text
-                    x={110}
-                    y={108}
-                    textAnchor="middle"
-                    fontSize="11"
-                    fontWeight="700"
-                    fill="#1E1B18"
+                    })}
+                  </svg>
+                )
+              ) : (
+                <>
+                  <svg
+                    viewBox="0 0 220 220"
+                    className="w-full max-w-[205px] h-auto"
+                    role="img"
+                    aria-label={coursePieModel.title}
                   >
-                    MASLOW
-                  </text>
-                  <text x={110} y={122} textAnchor="middle" fontSize="9.5" fill="#5D544C">
-                    {chartModel.items.length} items
-                  </text>
-                </svg>
+                    {(() => {
+                      let currentAngle = 0;
+                      return coursePieModel.slices.map((slice) => {
+                        const val = Math.max(0.5, slice.value);
+                        const sliceAngle = (val / pieTotal) * 360;
+                        const startAngle = currentAngle;
+                        const endAngle = currentAngle + sliceAngle;
+                        currentAngle = endAngle;
+
+                        if (sliceAngle >= 359.5) {
+                          return (
+                            <circle
+                              key={slice.key}
+                              cx={110}
+                              cy={110}
+                              r={88}
+                              fill={slice.color}
+                              stroke="#1E1B18"
+                              strokeWidth="2"
+                              className="cursor-pointer"
+                              onMouseEnter={() => setTooltipText(slice.detail)}
+                              onClick={() => setTooltipText(slice.detail)}
+                            />
+                          );
+                        }
+                        return (
+                          <path
+                            key={slice.key}
+                            d={describeArcSlice(110, 110, 88, startAngle, endAngle)}
+                            fill={slice.color}
+                            stroke="#1E1B18"
+                            strokeWidth="2"
+                            className="cursor-pointer"
+                            onMouseEnter={() => setTooltipText(slice.detail)}
+                            onClick={() => setTooltipText(slice.detail)}
+                          />
+                        );
+                      });
+                    })()}
+                    <circle cx={110} cy={110} r={36} fill="#FBF8F1" stroke="#1E1B18" strokeWidth="2" />
+                    <text
+                      x={110}
+                      y={108}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="700"
+                      fill="#1E1B18"
+                    >
+                      7A vs 7B
+                    </text>
+                    <text x={110} y={122} textAnchor="middle" fontSize="9.5" fill="#5D544C">
+                      2 courses
+                    </text>
+                  </svg>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {coursePieModel.slices.map((slice) => (
+                      <button
+                        key={slice.key}
+                        type="button"
+                        onClick={() => setTooltipText(slice.detail)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-xs font-bold text-light-on-surface hover:border-light-primary transition-colors tabular-nums"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: slice.color }}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {slice.label}: {slice.value}
+                          {slice.unit} ({slice.count})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
 
