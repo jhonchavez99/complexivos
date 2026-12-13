@@ -74,10 +74,10 @@ export function WordGuideView({ words }: WordGuideViewProps) {
       <section className="saas-card p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="font-display text-2xl font-bold text-light-on-surface">
-            British Alphabet Pronunciation
+            Alphabet Pronunciation
           </h2>
           <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold self-start sm:self-auto">
-            Click any tile (UK)
+            Click any tile to listen
           </span>
         </div>
 

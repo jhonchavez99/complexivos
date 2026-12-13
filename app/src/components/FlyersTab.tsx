@@ -244,7 +244,7 @@ export function FlyersTab({ selectedGrade, resources }: FlyersTabProps) {
                 className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>Listen (UK)</span>
+                <span>Listen</span>
               </button>
             </div>
 

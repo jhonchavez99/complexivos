@@ -15,7 +15,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import type { SpellingBeeWord } from '../../types';
+import type { SpellingBeeWord, StudentRosterItem } from '../../types';
 import {
   MASLOW_WORD_CATEGORIES,
   matchesSpellingCaseInsensitive,
@@ -41,15 +41,17 @@ const WORD_TIME_SECONDS = 15;
 const WORD_TIME_TICKS = WORD_TIME_SECONDS * 10; // 150 ticks @ 100ms
 const MAX_MISTAKES = 5;
 
+export type PracticeStage = 'setup' | 'playing' | 'report';
+
 interface PracticeViewProps {
   words: SpellingBeeWord[];
+  students: StudentRosterItem[];
   leaderboard: LeaderboardEntry[];
   sheetsUrl?: string;
   onFocusModeChange: (active: boolean) => void;
+  onStageChange?: (stage: PracticeStage) => void;
   onLeaderboardUpdated: () => void;
 }
-
-type PracticeStage = 'setup' | 'playing' | 'report';
 
 function shuffleWords(list: SpellingBeeWord[]): SpellingBeeWord[] {
   const copy = [...list];
@@ -62,19 +64,34 @@ function shuffleWords(list: SpellingBeeWord[]): SpellingBeeWord[] {
 
 export function PracticeView({
   words,
+  students,
   leaderboard,
   sheetsUrl,
   onFocusModeChange,
+  onStageChange,
   onLeaderboardUpdated,
 }: PracticeViewProps) {
-  const [stage, setStage] = useState<PracticeStage>('setup');
+  const [stage, setStageState] = useState<PracticeStage>('setup');
+  const setStage = useCallback(
+    (next: PracticeStage) => {
+      setStageState(next);
+      onStageChange?.(next);
+    },
+    [onStageChange]
+  );
 
-  // Setup fields
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  // Setup fields (Course + Student Dropdown from Notion roster)
   const [course, setCourse] = useState<'7th A' | '7th B'>('7th A');
+  const [selectedStudent, setSelectedStudent] = useState('');
   const [category, setCategory] = useState<MaslowWordCategory>('All');
   const [setupError, setSetupError] = useState('');
+
+  const courseStudents = useMemo(() => {
+    const normalizedCourse = course.toLowerCase();
+    return students
+      .filter((s) => s.course.trim().toLowerCase() === normalizedCourse)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [students, course]);
 
   // Recovery modal
   const [pendingCheckpoint, setPendingCheckpoint] = useState<PracticeCheckpoint | null>(null);
@@ -287,8 +304,8 @@ export function PracticeView({
 
       if (!endedByMistakes && !endedByCompletion) {
         saveCheckpoint({
-          studentName: firstName.trim(),
-          studentSurname: lastName.trim(),
+          studentName: selectedStudent.trim(),
+          studentSurname: '',
           course,
           category,
           practiceList,
@@ -336,8 +353,7 @@ export function PracticeView({
       results,
       practiceIndex,
       practiceList,
-      firstName,
-      lastName,
+      selectedStudent,
       course,
       category,
       usedLifelines,
@@ -379,10 +395,9 @@ export function PracticeView({
 
   const handleStartPractice = (e: FormEvent) => {
     e.preventDefault();
-    const fn = firstName.trim();
-    const ln = lastName.trim();
-    if (!fn || !ln) {
-      setSetupError('Enter your First Name and Last Name.');
+    const chosen = selectedStudent.trim();
+    if (!chosen) {
+      setSetupError('Please select your name from the list.');
       return;
     }
     if (filteredPool.length === 0) {
@@ -417,8 +432,8 @@ export function PracticeView({
     submitLockRef.current = false;
 
     saveCheckpoint({
-      studentName: fn,
-      studentSurname: ln,
+      studentName: chosen,
+      studentSurname: '',
       course,
       category,
       practiceList: shuffled,
@@ -435,12 +450,16 @@ export function PracticeView({
 
     onFocusModeChange(true);
     setStage('playing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleResumeCheckpoint = () => {
     if (!pendingCheckpoint) return;
-    setFirstName(pendingCheckpoint.studentName);
-    setLastName(pendingCheckpoint.studentSurname);
+    const restoredName = [pendingCheckpoint.studentName, pendingCheckpoint.studentSurname]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    setSelectedStudent(restoredName);
     setCourse(pendingCheckpoint.course === '7th B' ? '7th B' : '7th A');
     setCategory((pendingCheckpoint.category as MaslowWordCategory) || 'All');
     setPracticeList(pendingCheckpoint.practiceList);
@@ -461,6 +480,7 @@ export function PracticeView({
     setPendingCheckpoint(null);
     onFocusModeChange(true);
     setStage('playing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleConfirmDiscard = (e: FormEvent) => {
@@ -581,7 +601,7 @@ export function PracticeView({
     if (saveState !== 'idle') return;
     setSaveState('saving');
 
-    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim() || 'Student';
+    const fullName = selectedStudent.trim() || 'Student';
     const entry: LeaderboardEntry = {
       id: `run-${Date.now()}`,
       name: fullName,
@@ -736,29 +756,26 @@ export function PracticeView({
           document.body
         )}
 
-      {/* STAGE 1: SETUP SCREEN */}
+      {/* STAGE 1: SETUP SCREEN (Rendered directly below Hall of Fame) */}
       {stage === 'setup' && (
-        <section className="max-w-xl mx-auto">
+        <section id="practice-setup" className="max-w-3xl mx-auto">
           <article className="saas-card p-6 sm:p-8 flex flex-col items-center text-center gap-6">
             <img
               src="./images/stitch/spelling-bee-1.png"
               alt="Spelling Bee Practice"
-              className="comic-bw w-28 h-28 object-contain"
+              className="comic-bw w-24 h-24 object-contain"
             />
 
             <div className="space-y-2">
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
-                Spelling Bee Practice
-              </h1>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
+                Start Practice
+              </h2>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold">
                   15s / word
                 </span>
                 <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold">
                   No capital letter penalty
-                </span>
-                <span className="px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface text-xs font-bold">
-                  UK Accent
                 </span>
                 <span className="px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface text-xs font-bold">
                   3 Lifelines · 5 Mistakes Max
@@ -772,43 +789,9 @@ export function PracticeView({
 
             <form
               onSubmit={handleStartPractice}
-              className="w-full max-w-md space-y-4 text-left"
+              className="w-full max-w-lg space-y-4 text-left"
               noValidate
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block space-y-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
-                    First Name
-                  </span>
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => {
-                      setFirstName(e.target.value);
-                      if (setupError) setSetupError('');
-                    }}
-                    placeholder="First name"
-                    className="saas-input w-full px-4 py-3 text-sm font-bold text-light-on-surface placeholder:text-light-on-surface-variant/60"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
-                    Last Name
-                  </span>
-                  <input
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => {
-                      setLastName(e.target.value);
-                      if (setupError) setSetupError('');
-                    }}
-                    placeholder="Last name"
-                    className="saas-input w-full px-4 py-3 text-sm font-bold text-light-on-surface placeholder:text-light-on-surface-variant/60"
-                  />
-                </label>
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
@@ -816,7 +799,11 @@ export function PracticeView({
                   </span>
                   <select
                     value={course}
-                    onChange={(e) => setCourse(e.target.value as '7th A' | '7th B')}
+                    onChange={(e) => {
+                      setCourse(e.target.value as '7th A' | '7th B');
+                      setSelectedStudent('');
+                      if (setupError) setSetupError('');
+                    }}
                     className="saas-input w-full px-4 py-3 text-sm font-bold text-light-on-surface"
                   >
                     <option value="7th A">7th Grade A</option>
@@ -841,6 +828,28 @@ export function PracticeView({
                   </select>
                 </label>
               </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+                  Student Name ({course})
+                </span>
+                <select
+                  value={selectedStudent}
+                  onChange={(e) => {
+                    setSelectedStudent(e.target.value);
+                    if (setupError) setSetupError('');
+                  }}
+                  aria-label="Student Name"
+                  className="saas-input w-full px-4 py-3 text-sm font-bold text-light-on-surface"
+                >
+                  <option value="">Select your name...</option>
+                  {courseStudents.map((stu) => (
+                    <option key={stu.id} value={stu.name}>
+                      {stu.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
               {setupError && (
                 <p className="text-xs font-bold text-light-error text-center" role="alert">
@@ -899,7 +908,7 @@ export function PracticeView({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold text-light-on-surface-variant tabular-nums">
                 <span>
-                  {firstName} {lastName} · {course}
+                  {selectedStudent} · {course}
                 </span>
                 <span>
                   Word {practiceIndex + 1} of {practiceList.length}
@@ -974,13 +983,13 @@ export function PracticeView({
               </div>
             )}
 
-            {/* Big UK Audio Play Button */}
+            {/* Big Audio Play Button */}
             <div className="flex flex-col items-center gap-2">
               <button
                 type="button"
                 onClick={handlePlayWord}
                 disabled={wordPhase !== 'awaiting_audio'}
-                aria-label="Listen to word (UK)"
+                aria-label="Listen to word"
                 className={`inline-flex items-center justify-center w-24 h-24 rounded-full transition-transform ${
                   wordPhase === 'awaiting_audio'
                     ? 'bg-light-primary text-light-on-primary hover:scale-105 cursor-pointer shadow-lg'
@@ -991,7 +1000,7 @@ export function PracticeView({
               </button>
               <span className="text-xs font-bold text-light-on-surface-variant">
                 {wordPhase === 'awaiting_audio'
-                  ? 'Tap to hear word (UK) · 15s timer starts after audio'
+                  ? 'Tap to hear word · 15s timer starts after audio'
                   : wordPhase === 'speaking'
                   ? 'Listening...'
                   : 'Spell the word'}
@@ -1108,8 +1117,7 @@ export function PracticeView({
                 </h1>
                 <div className="text-sm text-light-on-surface-variant space-y-0.5 pt-1">
                   <p>
-                    <strong className="text-light-on-surface">Student:</strong> {firstName}{' '}
-                    {lastName}
+                    <strong className="text-light-on-surface">Student:</strong> {selectedStudent}
                   </p>
                   <p>
                     <strong className="text-light-on-surface">Course:</strong> {course} ·{' '}

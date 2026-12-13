@@ -272,7 +272,7 @@ export function ScienceSocialTab({
                             key={word}
                             type="button"
                             onClick={() => speakUK(word, 0.88)}
-                            title="Listen (UK)"
+                            title="Listen"
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-light-outline-variant text-[11px] font-bold text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors"
                           >
                             <Volume2 className="w-3 h-3 text-light-primary" />

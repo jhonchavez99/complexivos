@@ -180,6 +180,15 @@
   will-change: transform, opacity;
 }
 
+@keyframes live-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.live-dot {
+  animation: live-blink 1.2s ease-in-out infinite;
+}
+
 .doodle-item {
   transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   cursor: default;

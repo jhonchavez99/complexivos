@@ -1,17 +1,13 @@
 /**
  * Cloudflare Worker — Secure Two-Way Notion Bridge for Student Portal (Maslow)
  *
- * WHY A WORKER?
- * GitHub Pages is static HTML/JS and cannot safely store a Notion secret token
- * (and Notion's API blocks direct browser CORS requests). Deploy this single file
- * on Cloudflare Workers (free tier: 100,000 requests/day) with 3 environment secrets:
+ * Deployed at: https://maslow-notion-bridge.jhonchavez99.workers.dev
  *
- *   NOTION_TOKEN               = ntn_... (from https://www.notion.so/profile/integrations)
- *   SPELLING_RESULTS_DB_ID     = 435b8d3c-21c4-815a-9e07-e704ccfac501
- *   CLASS_PROGRESS_DB_ID       = 42bb8d3c-21c4-8066-9a51-c46074dbe16b
- *
- * Then set "notionBridgeUrl": "https://<your-worker>.workers.dev" inside
- * app/public/data/portal-data.json (or NOTION_BRIDGE_URL secret in GitHub Actions).
+ * Environment Variables / Secrets:
+ *   NOTION_TOKEN           = ntn_... (Secret — add in Cloudflare Workers dashboard)
+ *   STUDENTS_DB_ID         = 435b8d3c-21c4-8111-b78d-cc637c9dcf33
+ *   SPELLING_RESULTS_DB_ID = 435b8d3c-21c4-810d-9cf3-d79d6da457c8
+ *   CLASS_PROGRESS_DB_ID   = 42bb8d3c-21c4-8066-9a51-c46074dbe16b
  */
 
 const NOTION_VERSION = '2022-06-28';
@@ -53,9 +49,61 @@ export default {
     }
 
     const url = new URL(request.url);
+    const notionConfigured = Boolean(env.NOTION_TOKEN && env.NOTION_TOKEN.trim());
+
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/health')) {
+      return jsonResponse({
+        ok: true,
+        service: 'maslow-notion-bridge',
+        notionConfigured,
+      });
+    }
+
+    if (!notionConfigured) {
+      if (request.method === 'GET' && url.pathname === '/students') {
+        return jsonResponse({ ok: false, notionConfigured: false, students: [] });
+      }
+      if (request.method === 'GET' && url.pathname === '/spelling-results') {
+        return jsonResponse({ ok: false, notionConfigured: false, entries: [], messages: [] });
+      }
+      return jsonResponse(
+        { ok: false, notionConfigured: false, error: 'NOTION_TOKEN not configured yet' },
+        503
+      );
+    }
 
     try {
-      // 1. POST /spelling-result -> Save student Spelling Bee run into Notion
+      // 1. GET /students -> Read active Maslow students roster from Notion
+      if (request.method === 'GET' && url.pathname === '/students') {
+        const students = [];
+        let startCursor = undefined;
+        do {
+          const body = {
+            page_size: 100,
+            filter: { property: 'Active', checkbox: { equals: true } },
+            sorts: [{ property: 'Student', direction: 'ascending' }],
+            ...(startCursor ? { start_cursor: startCursor } : {}),
+          };
+          const data = await notionApi(env, `/databases/${env.STUDENTS_DB_ID}/query`, {
+            method: 'POST',
+            body: JSON.stringify(body),
+          });
+          for (const page of data.results || []) {
+            const p = page.properties || {};
+            const name = (p.Student?.title || []).map((t) => t.plain_text).join('').trim();
+            const course = p.Course?.select?.name || '7th A';
+            if (name) {
+              students.push({ id: page.id, name, course });
+            }
+          }
+          startCursor = data.has_more ? data.next_cursor : undefined;
+        } while (startCursor);
+
+        students.sort((a, b) => a.name.localeCompare(b.name));
+        return jsonResponse({ ok: true, notionConfigured: true, students });
+      }
+
+      // 2. POST /spelling-result -> Save student Spelling Bee run into Notion
       if (request.method === 'POST' && url.pathname === '/spelling-result') {
         const body = await request.json();
         const studentName = String(body.studentName || 'Student').slice(0, 80);
@@ -90,7 +138,7 @@ export default {
         return jsonResponse({ ok: true });
       }
 
-      // 2. GET /spelling-results -> Read live Hall of Fame & Coordinator progress from Notion
+      // 3. GET /spelling-results -> Read live Hall of Fame & Coordinator progress from Notion
       if (request.method === 'GET' && url.pathname === '/spelling-results') {
         const data = await notionApi(
           env,
@@ -147,10 +195,15 @@ export default {
           }
         }
 
-        return jsonResponse({ entries, messages: messages.slice(0, 12) });
+        return jsonResponse({
+          ok: true,
+          notionConfigured: true,
+          entries,
+          messages: messages.slice(0, 12),
+        });
       }
 
-      // 3. POST /class-progress -> Update a unit status in Notion's Class Planning database
+      // 4. POST /class-progress -> Update a unit status in Notion's Class Planning database
       if (request.method === 'POST' && url.pathname === '/class-progress') {
         const body = await request.json();
         const pageId = String(body.pageId || '').trim();

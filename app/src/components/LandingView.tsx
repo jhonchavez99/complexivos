@@ -4,6 +4,7 @@ import { GiftBoxIcon, NordicRibbonOverlay, WhiteBowIcon } from './FestiveChrome'
 interface LandingViewProps {
   onOpenGrade: (grade: GradeId) => void;
   onOpenCoordinator: () => void;
+  onOpenSchedule: () => void;
 }
 
 const GRADE_CARDS: { grade: GradeId; label: string; img: string; alt: string }[] = [
@@ -27,7 +28,11 @@ const GRADE_CARDS: { grade: GradeId; label: string; img: string; alt: string }[]
   },
 ];
 
-export function LandingView({ onOpenGrade, onOpenCoordinator }: LandingViewProps) {
+export function LandingView({
+  onOpenGrade,
+  onOpenCoordinator,
+  onOpenSchedule,
+}: LandingViewProps) {
   return (
     <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-6 py-12 flex flex-col items-center justify-center gap-8 text-center fade-in">
       <h1 className="font-display text-3xl md:text-4xl font-bold text-light-on-surface">
@@ -60,17 +65,31 @@ export function LandingView({ onOpenGrade, onOpenCoordinator }: LandingViewProps
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenCoordinator}
-        className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary"
-      >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-          fact_check
-        </span>
-        <span>Coordinator Review</span>
-        <WhiteBowIcon className="absolute right-3 w-4 h-4" />
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenCoordinator}
+          className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            fact_check
+          </span>
+          <span>Coordinator Review</span>
+          <WhiteBowIcon className="absolute right-3 w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSchedule}
+          className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            calendar_month
+          </span>
+          <span>Class Schedule</span>
+          <WhiteBowIcon className="absolute right-3 w-4 h-4" />
+        </button>
+      </div>
     </main>
   );
 }

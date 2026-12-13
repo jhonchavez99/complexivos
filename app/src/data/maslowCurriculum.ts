@@ -547,14 +547,14 @@ export const COORDINATOR_SUPERVISION_CHECKLIST: SupervisionCheckItem[] = [
     id: 'm-song',
     period: 'monthly',
     title: 'Song of the Month',
-    detail: 'Snowman (Sia) — YouTube link and interactive UK vocabulary lyrics live on portal.',
+    detail: 'Snowman (Sia) — YouTube link and interactive vocabulary lyrics live on portal.',
     defaultDone: true,
   },
   {
     id: 'm-twister',
     period: 'monthly',
     title: 'Tongue Twister',
-    detail: 'December tongue twister live with click-for-meaning popup and UK audio.',
+    detail: 'December tongue twister live with click-for-meaning popup and audio.',
     defaultDone: true,
   },
   {
@@ -586,3 +586,200 @@ export const COORDINATOR_SUPERVISION_CHECKLIST: SupervisionCheckItem[] = [
     defaultDone: false,
   },
 ];
+
+export type ScheduleSubjectKey = 'english' | 'science' | 'social' | 'exam' | 'workshop' | 'free';
+
+export interface WeeklyCellData {
+  day: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  subject: ScheduleSubjectKey;
+  grade?: GradeId;
+}
+
+export type WeeklyRowData =
+  | {
+      kind: 'class';
+      block: number;
+      time: string;
+      startMin: number;
+      endMin: number;
+      cells: WeeklyCellData[];
+    }
+  | {
+      kind: 'break';
+      time: string;
+      startMin: number;
+      endMin: number;
+      label: string;
+    };
+
+/**
+ * Full Weekly Class Timetable Grid — Unidad Educativa Maslow (2026–2027)
+ * Mon–Fri · 07:30–13:30 (9 Periods + Active Break + Recess)
+ */
+export const MASLOW_WEEKLY_GRID: WeeklyRowData[] = [
+  {
+    kind: 'class',
+    block: 1,
+    time: '07:30 – 08:05',
+    startMin: 450,
+    endMin: 485,
+    cells: [
+      { day: 1, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 2, label: 'Science (6th A)', subject: 'science', grade: '6th' },
+      { day: 3, label: 'Exam Training (7th A)', subject: 'exam', grade: '7th' },
+      { day: 4, label: 'Science (6th B)', subject: 'science', grade: '6th' },
+      { day: 5, label: 'Science (5th A)', subject: 'science', grade: '5th' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 2,
+    time: '08:05 – 08:40',
+    startMin: 485,
+    endMin: 520,
+    cells: [
+      { day: 1, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 2, label: 'Science (6th A)', subject: 'science', grade: '6th' },
+      { day: 3, label: 'Exam Training (7th A)', subject: 'exam', grade: '7th' },
+      { day: 4, label: 'Science (6th B)', subject: 'science', grade: '6th' },
+      { day: 5, label: 'Science (5th A)', subject: 'science', grade: '5th' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 3,
+    time: '08:40 – 09:15',
+    startMin: 520,
+    endMin: 555,
+    cells: [
+      { day: 1, label: 'English (7th B)', subject: 'english', grade: '7th' },
+      { day: 2, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 3, label: 'Social Studies (6th A)', subject: 'social', grade: '6th' },
+      { day: 4, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 5, label: 'Free Period', subject: 'free' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 4,
+    time: '09:15 – 09:50',
+    startMin: 555,
+    endMin: 590,
+    cells: [
+      { day: 1, label: 'English (7th B)', subject: 'english', grade: '7th' },
+      { day: 2, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 3, label: 'Social Studies (6th A)', subject: 'social', grade: '6th' },
+      { day: 4, label: 'English (7th A)', subject: 'english', grade: '7th' },
+      { day: 5, label: 'Social Studies (5th A)', subject: 'social', grade: '5th' },
+    ],
+  },
+  {
+    kind: 'break',
+    time: '09:50 – 10:00',
+    startMin: 590,
+    endMin: 600,
+    label: 'Active Break',
+  },
+  {
+    kind: 'class',
+    block: 5,
+    time: '10:00 – 10:35',
+    startMin: 600,
+    endMin: 635,
+    cells: [
+      { day: 1, label: 'Social Studies (5th A)', subject: 'social', grade: '5th' },
+      { day: 2, label: 'English (7th B)', subject: 'english', grade: '7th' },
+      { day: 3, label: 'Social Studies (7th A)', subject: 'social', grade: '7th' },
+      { day: 4, label: 'Free Period', subject: 'free' },
+      { day: 5, label: 'English (7th A)', subject: 'english', grade: '7th' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 6,
+    time: '10:35 – 11:10',
+    startMin: 635,
+    endMin: 670,
+    cells: [
+      { day: 1, label: 'Social Studies (6th B)', subject: 'social', grade: '6th' },
+      { day: 2, label: 'English (7th B)', subject: 'english', grade: '7th' },
+      { day: 3, label: 'Social Studies (7th A)', subject: 'social', grade: '7th' },
+      { day: 4, label: 'Free Period', subject: 'free' },
+      { day: 5, label: 'English (7th B)', subject: 'english', grade: '7th' },
+    ],
+  },
+  {
+    kind: 'break',
+    time: '11:10 – 11:45',
+    startMin: 670,
+    endMin: 705,
+    label: 'Recess',
+  },
+  {
+    kind: 'class',
+    block: 7,
+    time: '11:45 – 12:20',
+    startMin: 705,
+    endMin: 740,
+    cells: [
+      { day: 1, label: 'Science (7th A)', subject: 'science', grade: '7th' },
+      { day: 2, label: 'Social Studies (7th B)', subject: 'social', grade: '7th' },
+      { day: 3, label: 'Exam Training (TBD)', subject: 'exam', grade: '7th' },
+      { day: 4, label: 'English (7th B)', subject: 'english', grade: '7th' },
+      { day: 5, label: 'English (7th B)', subject: 'english', grade: '7th' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 8,
+    time: '12:20 – 12:55',
+    startMin: 740,
+    endMin: 775,
+    cells: [
+      { day: 1, label: 'Science (7th B)', subject: 'science', grade: '7th' },
+      { day: 2, label: 'Social Studies (6th B)', subject: 'social', grade: '6th' },
+      { day: 3, label: 'No Classes (Free)', subject: 'free' },
+      { day: 4, label: 'No Classes (Free)', subject: 'free' },
+      { day: 5, label: 'Workshop', subject: 'workshop' },
+    ],
+  },
+  {
+    kind: 'class',
+    block: 9,
+    time: '12:55 – 13:30',
+    startMin: 775,
+    endMin: 810,
+    cells: [
+      { day: 1, label: 'Science (7th B)', subject: 'science', grade: '7th' },
+      { day: 2, label: 'Science (7th A)', subject: 'science', grade: '7th' },
+      { day: 3, label: 'No Classes (Free)', subject: 'free' },
+      { day: 4, label: 'No Classes (Free)', subject: 'free' },
+      { day: 5, label: 'Workshop', subject: 'workshop' },
+    ],
+  },
+];
+
+/**
+ * Designated Google Drive Folders & Active Notion Databases for Coordinator Review
+ */
+export const COORDINATOR_LINKS = {
+  monthlyPlanningFolder: 'https://drive.google.com/drive/folders/19-h2h3urtZevvHI5rvEQGZ0XuKAUW5Rm',
+  pudsFolder: 'https://drive.google.com/drive/folders/1xlEwc7QHibGwhZBIKgbJ_EP0grFcWdiT',
+  topicsFolder: 'https://drive.google.com/drive/folders/1GnP7Ti_32UEdw-rbMMvirJ2yJg6UO25K',
+  songsFolder: 'https://drive.google.com/drive/folders/16dY104R54FJCkuWO-BIxCPwg6gtRDBzd',
+  tongueTwisterFolder: 'https://drive.google.com/drive/folders/14WzDLGgw3rmmzcvqr3SMlk7WdlKJxS8J',
+  spellingFolder: 'https://drive.google.com/drive/folders/1KDBWXlf0rHtpVUKqeoCiMpOZMPQvjjSJ',
+  scheduleFolder: 'https://drive.google.com/drive/folders/1j5AKdWqTRt7xGBf5qMBpJTlH7txpda0t',
+  seventhEnglishFolder: 'https://drive.google.com/drive/folders/1l5VRWbi6jXvrHQqWrZThdnAbTRLwPBMB',
+  gradesFolder: 'https://drive.google.com/drive/folders/1sifLaqVDkiZarm7euEljdMxIlneWIjw8',
+  fifthSixthPlansFolder: 'https://drive.google.com/drive/folders/1rV8on7YtqkJi9R_Dy2RLcmq95UyL0LES',
+  fifthSixthExamsFolder: 'https://drive.google.com/drive/folders/1X9bGwM1xCbOxFMye_dXWE-U7RpK_iCQz',
+  scienceFolder: 'https://drive.google.com/drive/folders/1k7LN1hut-HrFtx2uAg7yZwqBJX3PtWKM',
+  socialFolder: 'https://drive.google.com/drive/folders/1OLwRBzw4DTGc02ihWe6wA6N_dLnFQwHQ',
+  notionStudentsDb: 'https://app.notion.com/p/435b8d3c21c48111b78dcc637c9dcf33',
+  notionSpellingResultsDb: 'https://app.notion.com/p/435b8d3c21c4810d9cf3d79d6da457c8',
+  notionSpellingWordsDb: 'https://app.notion.com/p/42bb8d3c21c48142b085c794b1db2e38',
+  notionClassPlanningDb: 'https://app.notion.com/p/42bb8d3c21c480669a51c46074dbe16b',
+  notionSupervisionDb: 'https://app.notion.com/p/42bb8d3c21c481fca8d1d3018dd6eeac',
+} as const;

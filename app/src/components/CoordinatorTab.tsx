@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Calendar,
   CheckCircle2,
-  ChevronDown,
   Circle,
   Clock,
   ExternalLink,
   Flame,
+  FolderOpen,
   Lock,
   LockOpen,
   Music,
@@ -14,11 +14,12 @@ import {
 } from 'lucide-react';
 import type { ClassPlanItem, GradeId, MonthlyRoutine, SpellingBeeWord } from '../types';
 import {
+  COORDINATOR_LINKS,
   COORDINATOR_SUPERVISION_CHECKLIST,
-  MASLOW_SCHEDULES,
 } from '../data/maslowCurriculum';
 import { courseBelongsToGrade, formatCourseLabel } from '../utils/format';
 import { WhiteBowIcon } from './FestiveChrome';
+import { WeeklyScheduleTable } from './WeeklyScheduleTable';
 import {
   fetchNotionSpellingResults,
   loadLeaderboard,
@@ -33,6 +34,7 @@ interface CoordinatorTabProps {
   maslowWords: SpellingBeeWord[];
   notionBridgeUrl?: string;
   onOpenSpellingTrainer: () => void;
+  onOpenSchedule: () => void;
 }
 
 type MonthKey = 'oct' | 'nov' | 'dec';
@@ -64,12 +66,28 @@ function loadPlanStatusOverrides(): Record<string, string> {
   }
 }
 
+function FolderLinkPill({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-background border border-light-outline-variant text-[11px] font-bold text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors"
+    >
+      <FolderOpen className="w-3 h-3 text-light-primary shrink-0" />
+      <span>{label}</span>
+      <ExternalLink className="w-2.5 h-2.5 opacity-75 shrink-0" />
+    </a>
+  );
+}
+
 export function CoordinatorTab({
   classPlans,
   routine,
   maslowWords,
   notionBridgeUrl,
   onOpenSpellingTrainer,
+  onOpenSchedule,
 }: CoordinatorTabProps) {
   const [unlocked, setUnlocked] = useState(false);
   const [passcode, setPasscode] = useState('');
@@ -79,7 +97,6 @@ export function CoordinatorTab({
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [songApproved, setSongApproved] = useState(false);
   const [twisterApproved, setTwisterApproved] = useState(false);
-  const [timetableOpen, setTimetableOpen] = useState(false);
 
   const [checklist, setChecklist] = useState<Record<string, boolean>>(loadChecklistState);
   const [statusOverrides, setStatusOverrides] =
@@ -167,7 +184,7 @@ export function CoordinatorTab({
         twisterQuote: routine?.tongueTwister
           ? `"${routine.tongueTwister}"`
           : '"She sells seashells by the seashore."',
-        twisterFocus: '7th Grade — /s/ and /ʃ/ sounds (UK audio)',
+        twisterFocus: '7th Grade — /s/ and /ʃ/ sounds',
         twisterStatus: 'Active',
       },
     }),
@@ -183,15 +200,6 @@ export function CoordinatorTab({
 
   const monthlyItems = COORDINATOR_SUPERVISION_CHECKLIST.filter((c) => c.period === 'monthly');
   const termItems = COORDINATOR_SUPERVISION_CHECKLIST.filter((c) => c.period === 'term');
-
-  const allTimetableSlots = useMemo(
-    () => [
-      ...MASLOW_SCHEDULES['5th'],
-      ...MASLOW_SCHEDULES['6th'],
-      ...MASLOW_SCHEDULES['7th'],
-    ],
-    []
-  );
 
   const handleSubmitPasscode = (e: FormEvent) => {
     e.preventDefault();
@@ -301,7 +309,7 @@ export function CoordinatorTab({
               Coordinator Review
             </h1>
             <p className="text-xs font-bold text-light-on-surface-variant mt-0.5">
-              English Department · 5th A, 6th A/B &amp; 7th A/B (2026–2027)
+              English Department · Click any section title to open its designated Drive or Notion folder.
             </p>
           </div>
         </div>
@@ -345,16 +353,28 @@ export function CoordinatorTab({
         </div>
       </section>
 
-      {/* 1. Monthly & Term Supervision Checklists */}
+      {/* 1. Monthly & Term Supervision Checklists (with Folder Hyperlinks) */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <article className="saas-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-lg font-bold text-light-on-surface">
-              Monthly Review Checklist
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold tabular-nums">
+            <a
+              href={COORDINATOR_LINKS.monthlyPlanningFolder}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Monthly Planning folder in Google Drive"
+              className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+            >
+              <span>Monthly Review Checklist</span>
+              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+            </a>
+            <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold tabular-nums shrink-0">
               {monthlyItems.filter((i) => checklist[i.id]).length} / {monthlyItems.length}
             </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <FolderLinkPill href={COORDINATOR_LINKS.monthlyPlanningFolder} label="Monthly Folder" />
+            <FolderLinkPill href={COORDINATOR_LINKS.notionSupervisionDb} label="Notion Audit" />
           </div>
 
           <div className="space-y-2">
@@ -390,12 +410,25 @@ export function CoordinatorTab({
 
         <article className="saas-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-lg font-bold text-light-on-surface">
-              Term Supervision Checklist
-            </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold tabular-nums">
+            <a
+              href={COORDINATOR_LINKS.pudsFolder}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open PUDs folder in Google Drive"
+              className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+            >
+              <span>Term Supervision Checklist</span>
+              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+            </a>
+            <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold tabular-nums shrink-0">
               {termItems.filter((i) => checklist[i.id]).length} / {termItems.length}
             </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <FolderLinkPill href={COORDINATOR_LINKS.pudsFolder} label="PUDs Folder" />
+            <FolderLinkPill href={COORDINATOR_LINKS.topicsFolder} label="Topics (Temarios)" />
+            <FolderLinkPill href={COORDINATOR_LINKS.fifthSixthExamsFolder} label="Exams Folder" />
           </div>
 
           <div className="space-y-2">
@@ -430,7 +463,7 @@ export function CoordinatorTab({
         </article>
       </section>
 
-      {/* 2. 7th Grade Song & Tongue Twister */}
+      {/* 2. 7th Grade Song & Tongue Twister (with Drive Folder Hyperlinks) */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-4">
@@ -439,11 +472,18 @@ export function CoordinatorTab({
                 <div className="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
                   <Music className="w-5 h-5" />
                 </div>
-                <h2 className="font-headline text-lg font-bold text-light-on-surface">
-                  Song of the Month
-                </h2>
+                <a
+                  href={COORDINATOR_LINKS.songsFolder}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open SONGS folder in Google Drive"
+                  className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                >
+                  <span>Song of the Month</span>
+                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+                </a>
               </div>
-              <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold">
+              <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold shrink-0">
                 {currentMonth.label}
               </span>
             </div>
@@ -455,17 +495,28 @@ export function CoordinatorTab({
               <p className="font-body text-sm text-light-on-surface-variant">
                 {currentMonth.songFocus}
               </p>
-              {currentMonth.songUrl && (
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {currentMonth.songUrl && (
+                  <a
+                    href={currentMonth.songUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline"
+                  >
+                    <span>YouTube</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
                 <a
-                  href={currentMonth.songUrl}
+                  href={COORDINATOR_LINKS.songsFolder}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline pt-1"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-light-secondary hover:underline"
                 >
-                  <span>YouTube</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span>Songs Folder</span>
                 </a>
-              )}
+              </div>
             </div>
           </div>
 
@@ -497,11 +548,18 @@ export function CoordinatorTab({
                     record_voice_over
                   </span>
                 </div>
-                <h2 className="font-headline text-lg font-bold text-light-on-surface">
-                  Tongue Twister
-                </h2>
+                <a
+                  href={COORDINATOR_LINKS.tongueTwisterFolder}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open TONGUE TWISTER folder in Google Drive"
+                  className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                >
+                  <span>Tongue Twister</span>
+                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+                </a>
               </div>
-              <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold">
+              <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold shrink-0">
                 {currentMonth.label}
               </span>
             </div>
@@ -513,6 +571,17 @@ export function CoordinatorTab({
               <p className="font-body text-sm text-light-on-surface-variant">
                 {currentMonth.twisterFocus}
               </p>
+              <div className="pt-1">
+                <a
+                  href={COORDINATOR_LINKS.tongueTwisterFolder}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-light-secondary hover:underline"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span>Tongue Twister Folder</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -536,16 +605,30 @@ export function CoordinatorTab({
         </article>
       </section>
 
-      {/* 3. Planning & Weekly Tracking (Click status badge to update progress) */}
-      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
+      {/* 3. Planning & Weekly Tracking (with Direct Drive & Notion Links) */}
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="font-headline text-2xl font-bold text-light-on-surface">
-              Planning &amp; Weekly Tracking
-            </h2>
-            <p className="text-xs font-bold text-light-on-surface-variant mt-0.5">
-              Click any status pill to update progress
+          <div className="space-y-1.5">
+            <a
+              href={COORDINATOR_LINKS.notionClassPlanningDb}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Class Planning & Progress in Notion"
+              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+            >
+              <span>Planning &amp; Weekly Tracking</span>
+              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+            </a>
+            <p className="text-xs font-bold text-light-on-surface-variant">
+              Click any status pill to update progress, or open a subject folder below:
             </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <FolderLinkPill href={COORDINATOR_LINKS.seventhEnglishFolder} label="7th English" />
+              <FolderLinkPill href={COORDINATOR_LINKS.fifthSixthPlansFolder} label="5th–6th Plans" />
+              <FolderLinkPill href={COORDINATOR_LINKS.scienceFolder} label="Science 26–27" />
+              <FolderLinkPill href={COORDINATOR_LINKS.socialFolder} label="Social 26–27" />
+              <FolderLinkPill href={COORDINATOR_LINKS.gradesFolder} label="Grades" />
+            </div>
           </div>
 
           <div
@@ -622,16 +705,29 @@ export function CoordinatorTab({
         </div>
       </section>
 
-      {/* 4. Spelling Bee Progress & Official 76-Word List */}
+      {/* 4. Spelling Bee Progress & Official 76-Word List (with Drive & Notion Links) */}
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-2xl font-bold text-light-on-surface">
-              Spelling Bee — Maslow (7th Grade)
-            </h2>
+          <div className="flex flex-col gap-1.5">
+            <a
+              href={COORDINATOR_LINKS.spellingFolder}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open SPELLING folder in Google Drive"
+              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+            >
+              <span>Spelling Bee — Maslow (7th Grade)</span>
+              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+            </a>
             <p className="font-body text-sm text-light-on-surface-variant">
               {maslowWords.length} active words · {spellingProgress.length} recorded student runs
             </p>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <FolderLinkPill href={COORDINATOR_LINKS.spellingFolder} label="Spelling Folder" />
+              <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students DB (Notion)" />
+              <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results DB (Notion)" />
+              <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Word List (Notion)" />
+            </div>
           </div>
 
           <button
@@ -647,9 +743,15 @@ export function CoordinatorTab({
         {/* Recorded Student Spelling Bee Progress */}
         {spellingProgress.length > 0 && (
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
-              Recent Spelling Bee Runs
-            </h3>
+            <a
+              href={COORDINATOR_LINKS.notionSpellingResultsDb}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-light-on-surface-variant hover:text-light-primary hover:underline"
+            >
+              <span>Recent Spelling Bee Runs</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {spellingProgress.slice(0, 8).map((entry) => (
                 <div
@@ -707,47 +809,37 @@ export function CoordinatorTab({
         )}
       </section>
 
-      {/* 5. Collapsible Weekly Timetable Overview */}
-      <section className="saas-card overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setTimetableOpen((v) => !v)}
-          aria-expanded={timetableOpen}
-          className="w-full px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-light-background transition-colors"
-        >
-          <div className="flex items-center gap-2.5">
-            <Calendar className="w-5 h-5 text-light-primary shrink-0" />
-            <span className="font-headline text-base font-bold text-light-on-surface">
-              Weekly Class Schedule (5th A · 6th A/B · 7th A/B)
-            </span>
+      {/* 5. Weekly Class Timetable Grid (with Horarios Drive Link + Live Schedule View Button) */}
+      <section className="saas-card p-6 sm:p-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <a
+              href={COORDINATOR_LINKS.scheduleFolder}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open HORARIOS folder in Google Drive"
+              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+            >
+              <Calendar className="w-5 h-5 text-light-primary shrink-0" />
+              <span>Weekly Class Schedule (Mon – Fri)</span>
+              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+            </a>
+            <p className="text-xs font-bold text-light-on-surface-variant">
+              Unidad Educativa Maslow · 5th A, 6th A/B &amp; 7th A/B (07:30 – 13:30)
+            </p>
           </div>
-          <ChevronDown
-            className={`w-5 h-5 text-light-on-surface-variant transition-transform duration-200 ${
-              timetableOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
 
-        {timetableOpen && (
-          <div className="px-6 pb-6 pt-4 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {allTimetableSlots.map((slot, idx) => (
-              <div
-                key={`${slot.day}-${slot.time}-${slot.course}-${idx}`}
-                className="p-3 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
-              >
-                <div>
-                  <div className="text-xs font-bold text-light-primary">
-                    {slot.day} · {slot.time}
-                  </div>
-                  <div className="text-sm font-bold text-light-on-surface">{slot.subject}</div>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-white border border-light-outline-variant text-[11px] font-bold text-light-on-surface-variant shrink-0">
-                  {slot.course}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={onOpenSchedule}
+            className="btn-action text-xs sm:text-sm shrink-0"
+          >
+            <Clock className="w-4 h-4 text-light-primary" />
+            <span>Open Live Schedule</span>
+          </button>
+        </div>
+
+        <WeeklyScheduleTable showSubjectFilters compact />
       </section>
     </div>
   );

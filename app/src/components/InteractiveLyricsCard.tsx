@@ -151,7 +151,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
               className="btn-orange-primary text-sm"
             >
               <Volume2 className="w-4 h-4" />
-              <span>Listen (UK)</span>
+              <span>Listen</span>
             </button>
             <button
               type="button"
@@ -220,7 +220,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
                   type="button"
                   onClick={() => speakUK(line, 0.88)}
                   aria-label={`Listen to line: ${line}`}
-                  title="Listen in UK English"
+                  title="Listen"
                   className="opacity-60 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-full text-light-on-surface-variant hover:text-light-primary hover:bg-white transition-all shrink-0 mt-0.5"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -291,7 +291,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
                       className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      <span>Listen (UK)</span>
+                      <span>Listen</span>
                     </button>
                     <button
                       type="button"

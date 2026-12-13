@@ -1,4 +1,4 @@
-import type { SpellingBeeWord } from '../../types';
+import type { SpellingBeeWord, StudentRosterItem } from '../../types';
 
 export interface PracticeWordResult {
   word: string;
@@ -215,6 +215,28 @@ export async function fetchNotionSpellingResults(
       entries: Array.isArray(data.entries) ? sortLeaderboard(data.entries) : [],
       messages: Array.isArray(data.messages) ? data.messages.slice(0, 12) : [],
     };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchNotionStudents(
+  notionBridgeUrl: string | undefined
+): Promise<StudentRosterItem[] | null> {
+  if (!notionBridgeUrl) return null;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  if (cleanBase.includes('script.google.com')) return null;
+  try {
+    const res = await fetch(`${cleanBase}/students`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      students?: StudentRosterItem[];
+    };
+    if (Array.isArray(data.students) && data.students.length > 0) {
+      return data.students;
+    }
+    return null;
   } catch {
     return null;
   }

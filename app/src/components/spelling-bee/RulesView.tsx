@@ -44,7 +44,7 @@ export function RulesView() {
             <li>
               <strong className="text-light-on-surface">1.</strong> Each word gives{' '}
               <strong className="text-light-primary">15 seconds</strong> to solve right after the
-              UK audio finishes.
+              audio finishes.
             </li>
             <li>
               <strong className="text-light-on-surface">2.</strong> A practice round helps students
@@ -132,7 +132,7 @@ export function RulesView() {
           <ul className="space-y-2.5 text-sm text-light-on-surface-variant">
             <li>
               <strong className="text-light-on-surface">1.</strong> Pronounce every letter loudly
-              and clearly using British alphabet pronunciation (remember <strong>Z = zed</strong>).
+              and clearly (remember <strong>Z = zed</strong>).
             </li>
             <li>
               <strong className="text-light-on-surface">2.</strong> Pay extra attention to{' '}

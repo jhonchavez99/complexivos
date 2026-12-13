@@ -7,6 +7,7 @@ interface HeaderProps {
   onGoLanding: () => void;
   onSelectGrade: (grade: GradeId) => void;
   onOpenCoordinator: () => void;
+  onOpenSchedule: () => void;
   onBackToGradeOverview: () => void;
 }
 
@@ -17,6 +18,7 @@ export function Header({
   onGoLanding,
   onSelectGrade,
   onOpenCoordinator,
+  onOpenSchedule,
   onBackToGradeOverview,
 }: HeaderProps) {
   const inSubDetail = screenMode === 'grade' && detailView !== 'overview';
@@ -24,11 +26,11 @@ export function Header({
   return (
     <header className="relative z-20 w-full border-b border-light-outline-variant bg-light-surface-container-lowest">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
-        {/* Exact Stitch Left Back Button */}
+        {/* Stitch Left Back Button */}
         <button
           type="button"
           onClick={inSubDetail ? onBackToGradeOverview : onGoLanding}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             arrow_back
@@ -36,8 +38,8 @@ export function Header({
           <span>{inSubDetail ? GRADE_LABELS[activeGrade] : 'All Grades'}</span>
         </button>
 
-        {/* Exact Stitch Centered Segmented Pill Selector: 5th Grade | 6th Grade | 7th Grade | Coordinator */}
-        <nav aria-label="Grade and coordinator navigation" className="sm:mx-auto">
+        {/* Stitch Centered Segmented Pill Selector: 5th Grade | 6th Grade | 7th Grade | Coordinator | Schedule */}
+        <nav aria-label="Grade, coordinator, and schedule navigation" className="sm:mx-auto">
           <div className="inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1">
             {GRADES.map((grade) => {
               const isActive = screenMode === 'grade' && activeGrade === grade;
@@ -47,7 +49,7 @@ export function Header({
                   type="button"
                   onClick={() => onSelectGrade(grade)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`px-3.5 sm:px-5 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                  className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                     isActive
                       ? 'bg-light-primary text-light-on-primary'
                       : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -62,7 +64,7 @@ export function Header({
               type="button"
               onClick={onOpenCoordinator}
               aria-current={screenMode === 'coordinator' ? 'page' : undefined}
-              className={`px-3.5 sm:px-5 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                 screenMode === 'coordinator'
                   ? 'bg-light-primary text-light-on-primary'
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -70,10 +72,23 @@ export function Header({
             >
               Coordinator
             </button>
+
+            <button
+              type="button"
+              onClick={onOpenSchedule}
+              aria-current={screenMode === 'schedule' ? 'page' : undefined}
+              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                screenMode === 'schedule'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Schedule
+            </button>
           </div>
         </nav>
 
-        <div className="hidden sm:block w-28" aria-hidden="true" />
+        <div className="hidden sm:block w-20" aria-hidden="true" />
       </div>
     </header>
   );

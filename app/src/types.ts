@@ -21,7 +21,13 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type ScreenMode = 'landing' | 'grade' | 'coordinator';
+export type ScreenMode = 'landing' | 'grade' | 'coordinator' | 'schedule';
+
+export interface StudentRosterItem {
+  id: string;
+  name: string;
+  course: '5th A' | '6th A' | '6th B' | '7th A' | '7th B' | string;
+}
 
 export type DetailViewId =
   | 'overview'
@@ -124,4 +130,5 @@ export interface PortalData {
   contacto: ContactItem[];
   rutinaMensual: MonthlyRoutine | null;
   spellingBeeMaslow: SpellingBeeWord[];
+  students?: StudentRosterItem[];
 }

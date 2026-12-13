@@ -26,6 +26,7 @@ const CONFIG = {
   maslowBeeDbId: process.env.NOTION_MASLOW_BEE_DB_ID || '432b8d3c-21c4-8134-b50c-f99f9af7150c',
   rutinaDbId: process.env.NOTION_RUTINA_DB_ID || '432b8d3c-21c4-81a5-9b64-c05e15d95d49',
   planificacionDbId: process.env.NOTION_PLANIFICACION_DB_ID || '42bb8d3c-21c4-8066-9a51-c46074dbe16b',
+  studentsDbId: process.env.NOTION_STUDENTS_DB_ID || '435b8d3c-21c4-8111-b78d-cc637c9dcf33',
   spellingBeeUrl: process.env.SPELLING_BEE_URL || 'https://jhonchavez99.github.io/',
 };
 
@@ -220,14 +221,16 @@ async function main() {
 
   const existing = await loadExistingSnapshot();
 
-  const [avisosRaw, recursosRaw, contactoRaw, maslowRaw, rutinaRaw, planRaw] = await Promise.all([
-    queryDatabaseAll(CONFIG.avisosDbId, 'Avisos para Padres'),
-    queryDatabaseAll(CONFIG.recursosDbId, 'Recursos y Material Didáctico'),
-    queryDatabaseAll(CONFIG.contactoDbId, 'Información y Contacto'),
-    queryDatabaseAll(CONFIG.maslowBeeDbId, 'Spelling Bee — Maslow'),
-    queryDatabaseAll(CONFIG.rutinaDbId, 'Rutina del Mes'),
-    queryDatabaseAll(CONFIG.planificacionDbId, 'Planificación y Progreso de Clases'),
-  ]);
+  const [avisosRaw, recursosRaw, contactoRaw, maslowRaw, rutinaRaw, planRaw, studentsRaw] =
+    await Promise.all([
+      queryDatabaseAll(CONFIG.avisosDbId, 'Avisos para Padres'),
+      queryDatabaseAll(CONFIG.recursosDbId, 'Recursos y Material Didáctico'),
+      queryDatabaseAll(CONFIG.contactoDbId, 'Información y Contacto'),
+      queryDatabaseAll(CONFIG.maslowBeeDbId, 'Spelling Bee — Maslow'),
+      queryDatabaseAll(CONFIG.rutinaDbId, 'Rutina del Mes'),
+      queryDatabaseAll(CONFIG.planificacionDbId, 'Planificación y Progreso de Clases'),
+      queryDatabaseAll(CONFIG.studentsDbId, 'Estudiantes — Maslow (2026-2027)'),
+    ]);
 
   const avisos =
     avisosRaw === null
@@ -363,6 +366,19 @@ async function main() {
           }))
           .filter((item) => item.curso && item.tema);
 
+  const students =
+    studentsRaw === null
+      ? existing?.students || []
+      : studentsRaw
+          .filter((page) => readCheckbox(findProp(page.properties, 'Active', 'Activo')))
+          .map((page) => ({
+            id: page.id,
+            name: readTitle(findProp(page.properties, 'Student', 'Estudiante', 'Nombre')),
+            course: readSelect(findProp(page.properties, 'Course', 'Curso')) || '7th A',
+          }))
+          .filter((item) => item.name.length > 0)
+          .sort((a, b) => a.name.localeCompare(b.name));
+
   const output = {
     meta: {
       siteTitle: existing?.meta?.siteTitle || 'Student Portal',
@@ -383,6 +399,7 @@ async function main() {
     contacto,
     rutinaMensual,
     spellingBeeMaslow,
+    students,
   };
 
   await fs.mkdir(path.dirname(OUTPUT_JSON), { recursive: true });

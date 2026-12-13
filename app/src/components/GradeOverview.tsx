@@ -7,9 +7,10 @@ import {
   type NoticeItem,
   type SpellingBeeWord,
 } from '../types';
-import { MASLOW_PARENT_GUIDELINES, MASLOW_SCHEDULES } from '../data/maslowCurriculum';
+import { MASLOW_PARENT_GUIDELINES } from '../data/maslowCurriculum';
 import { formatShortDate } from '../utils/format';
 import { NordicRibbonOverlay, WhiteBowIcon } from './FestiveChrome';
+import { WeeklyScheduleTable } from './WeeklyScheduleTable';
 
 interface GradeOverviewProps {
   grade: GradeId;
@@ -50,7 +51,6 @@ export function GradeOverview({
 }: GradeOverviewProps) {
   const [infoOpen, setInfoOpen] = useState(false);
   const isSeventh = grade === '7th';
-  const schedule = MASLOW_SCHEDULES[grade];
 
   const baseCards: {
     id: DetailViewId;
@@ -190,35 +190,16 @@ export function GradeOverview({
 
         {infoOpen && (
           <div className="px-6 pb-6 pt-3 border-t border-light-outline-variant space-y-6">
-            {/* Weekly Class Schedule */}
+            {/* Weekly Class Timetable */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-light-secondary" />
                 <h3 className="font-headline text-base font-bold text-light-on-surface">
-                  Weekly Class Schedule
+                  Weekly Class Timetable ({GRADE_LABELS[grade]})
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {schedule.map((slot, idx) => (
-                  <div
-                    key={`${slot.day}-${slot.time}-${slot.course}-${idx}`}
-                    className="p-3 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-light-primary">
-                        {slot.day} · {slot.time}
-                      </div>
-                      <div className="text-sm font-bold text-light-on-surface">
-                        {slot.subject}
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-light-outline-variant text-[11px] font-bold text-light-on-surface-variant shrink-0">
-                      {slot.course}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <WeeklyScheduleTable highlightGrade={grade} showSubjectFilters={false} compact />
             </div>
 
             {/* Active Grade Notices */}

@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GRADE_LABELS, type GradeId, type SpellingBeeWord } from '../types';
+import {
+  GRADE_LABELS,
+  type GradeId,
+  type SpellingBeeWord,
+  type StudentRosterItem,
+} from '../types';
 import { MASLOW_7TH_SPELLING_WORDS } from '../data/maslowSpellingBee';
+import { MASLOW_STUDENTS } from '../data/maslowStudents';
 import { LeaderboardView } from './spelling-bee/LeaderboardView';
-import { PracticeView } from './spelling-bee/PracticeView';
+import { PracticeView, type PracticeStage } from './spelling-bee/PracticeView';
 import { RulesView } from './spelling-bee/RulesView';
 import {
   fetchNotionSpellingResults,
+  fetchNotionStudents,
   loadLeaderboard,
   loadPlayerMessages,
   sortLeaderboard,
@@ -15,40 +22,49 @@ import {
 import { VocabularyView } from './spelling-bee/VocabularyView';
 import { WordGuideView } from './spelling-bee/WordGuideView';
 
-type BeeTabId = 'practice' | 'vocabulary' | 'guide' | 'rules' | 'leaderboard';
+type BeeTabId = 'home' | 'vocabulary' | 'guide' | 'rules';
 
 interface SpellingBeeTabProps {
   selectedGrade: GradeId;
   maslowWords: SpellingBeeWord[];
+  students?: StudentRosterItem[];
   sheetsUrl?: string;
   contestDate?: string;
   onBack: () => void;
 }
 
 const BEE_TABS: { id: BeeTabId; label: string }[] = [
-  { id: 'practice', label: 'Practice' },
+  { id: 'home', label: 'Hall of Fame' },
   { id: 'vocabulary', label: 'Vocabulary' },
   { id: 'guide', label: 'Word Guide' },
   { id: 'rules', label: 'Rules' },
-  { id: 'leaderboard', label: 'Hall of Fame' },
 ];
 
 export function SpellingBeeTab({
   selectedGrade,
   maslowWords,
+  students,
   sheetsUrl,
   contestDate,
   onBack,
 }: SpellingBeeTabProps) {
-  const [activeTab, setActiveTab] = useState<BeeTabId>('practice');
+  const [activeTab, setActiveTab] = useState<BeeTabId>('home');
+  const [practiceStage, setPracticeStage] = useState<PracticeStage>('setup');
   const [practiceFocusLocked, setPracticeFocusLocked] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
   const [messages, setMessages] = useState<PlayerWallMessage[]>(() => loadPlayerMessages());
+  const [liveStudents, setLiveStudents] = useState<StudentRosterItem[] | null>(null);
 
   const activeWords = useMemo(
     () => (maslowWords.length > 0 ? maslowWords : MASLOW_7TH_SPELLING_WORDS),
     [maslowWords]
   );
+
+  const activeStudents = useMemo(() => {
+    if (liveStudents && liveStudents.length > 0) return liveStudents;
+    if (students && students.length > 0) return students;
+    return MASLOW_STUDENTS;
+  }, [liveStudents, students]);
 
   const refreshBoard = useCallback(() => {
     const localEntries = loadLeaderboard();
@@ -71,10 +87,24 @@ export function SpellingBeeTab({
     refreshBoard();
   }, [refreshBoard]);
 
+  useEffect(() => {
+    let active = true;
+    if (sheetsUrl && !sheetsUrl.includes('script.google.com')) {
+      fetchNotionStudents(sheetsUrl).then((remote) => {
+        if (active && remote && remote.length > 0) {
+          setLiveStudents(remote);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [sheetsUrl]);
+
   const handleTabChange = (tab: BeeTabId) => {
-    if (practiceFocusLocked && tab !== 'practice') return;
+    if (practiceFocusLocked && tab !== 'home') return;
     setActiveTab(tab);
-    if (tab === 'leaderboard') refreshBoard();
+    if (tab === 'home') refreshBoard();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -103,7 +133,7 @@ export function SpellingBeeTab({
                   <button
                     key={tab.id}
                     type="button"
-                    disabled={practiceFocusLocked && tab.id !== 'practice'}
+                    disabled={practiceFocusLocked && tab.id !== 'home'}
                     onClick={() => handleTabChange(tab.id)}
                     aria-current={isActive ? 'page' : undefined}
                     className={`px-3.5 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
@@ -124,14 +154,28 @@ export function SpellingBeeTab({
       </header>
 
       <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {activeTab === 'practice' && (
-          <PracticeView
-            words={activeWords}
-            leaderboard={leaderboard}
-            sheetsUrl={sheetsUrl}
-            onFocusModeChange={setPracticeFocusLocked}
-            onLeaderboardUpdated={refreshBoard}
-          />
+        {activeTab === 'home' && (
+          <div className="space-y-8">
+            {/* Main Screen: Hall of Fame FIRST when on setup, then Practice Setup right below */}
+            {practiceStage === 'setup' && (
+              <LeaderboardView
+                entries={leaderboard}
+                messages={messages}
+                contestDateIso={contestDate}
+                onRefresh={refreshBoard}
+              />
+            )}
+
+            <PracticeView
+              words={activeWords}
+              students={activeStudents}
+              leaderboard={leaderboard}
+              sheetsUrl={sheetsUrl}
+              onFocusModeChange={setPracticeFocusLocked}
+              onStageChange={setPracticeStage}
+              onLeaderboardUpdated={refreshBoard}
+            />
+          </div>
         )}
 
         {activeTab === 'vocabulary' && <VocabularyView words={activeWords} />}
@@ -139,15 +183,6 @@ export function SpellingBeeTab({
         {activeTab === 'guide' && <WordGuideView words={activeWords} />}
 
         {activeTab === 'rules' && <RulesView />}
-
-        {activeTab === 'leaderboard' && (
-          <LeaderboardView
-            entries={leaderboard}
-            messages={messages}
-            contestDateIso={contestDate}
-            onRefresh={refreshBoard}
-          />
-        )}
       </main>
     </div>
   );

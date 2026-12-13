@@ -178,7 +178,7 @@ export function VocabularyView({ words }: VocabularyViewProps) {
             <div className="pt-4 border-t border-light-outline-variant space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
-                  Phonetic Alphabet Filter (UK)
+                  Phonetic Alphabet Filter
                 </span>
                 {activeLetter && (
                   <button
@@ -266,7 +266,7 @@ export function VocabularyView({ words }: VocabularyViewProps) {
                 Practice Numbers
               </h2>
               <p className="text-xs font-bold text-light-on-surface-variant">
-                Up to 60 digits · UK pronunciation
+                Up to 60 digits · Audio pronunciation
               </p>
             </div>
           </div>
@@ -324,7 +324,7 @@ export function VocabularyView({ words }: VocabularyViewProps) {
               className="btn-action text-sm disabled:opacity-40"
             >
               <Volume2 className="w-4 h-4 text-light-primary" />
-              <span>Listen (UK)</span>
+              <span>Listen</span>
             </button>
           </div>
 
@@ -403,7 +403,7 @@ export function VocabularyView({ words }: VocabularyViewProps) {
                   className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Listen (UK)</span>
+                  <span>Listen</span>
                 </button>
                 <button
                   type="button"
