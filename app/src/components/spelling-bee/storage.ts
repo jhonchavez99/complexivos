@@ -35,6 +35,7 @@ export interface LeaderboardEntry {
   correctCount: number;
   totalWords: number;
   lifelinesUsed: number;
+  wordDetails?: string;
   timestamp: string;
 }
 

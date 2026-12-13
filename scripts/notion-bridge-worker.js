@@ -166,6 +166,7 @@ export default {
           const scoreStr = (p.Score?.rich_text || []).map((t) => t.plain_text).join('');
           const [correctStr, totalStr] = scoreStr.split('/').map((s) => parseInt(s, 10) || 0);
           const msg = (p.Message?.rich_text || []).map((t) => t.plain_text).join('').trim();
+          const wordDetails = (p.Details?.rich_text || []).map((t) => t.plain_text).join('').trim();
           const timestamp = p.Date?.date?.start || page.created_time;
 
           if (!name) continue;
@@ -179,6 +180,7 @@ export default {
             correctCount: correctStr || 0,
             totalWords: totalStr || 0,
             lifelinesUsed,
+            wordDetails,
             timestamp,
           });
 

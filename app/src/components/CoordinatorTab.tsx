@@ -1,25 +1,22 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import {
-  Calendar,
-  CheckCircle2,
-  Circle,
-  Clock,
-  ExternalLink,
-  Flame,
-  FolderOpen,
-  Lock,
-  LockOpen,
-  Music,
-  Target,
-} from 'lucide-react';
-import type { ClassPlanItem, GradeId, MonthlyRoutine, SpellingBeeWord } from '../types';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ExternalLink, Lock, LockOpen } from 'lucide-react';
+import type { ClassPlanItem, MonthlyRoutine, SpellingBeeWord } from '../types';
 import {
   COORDINATOR_LINKS,
   COORDINATOR_SUPERVISION_CHECKLIST,
+  MASLOW_WEEKLY_GRID,
+  type WeeklyCellData,
 } from '../data/maslowCurriculum';
-import { courseBelongsToGrade, formatCourseLabel } from '../utils/format';
-import { WhiteBowIcon } from './FestiveChrome';
-import { WeeklyScheduleTable } from './WeeklyScheduleTable';
+import { speakUK, stopSpeakingUK } from '../data/wordDictionary';
+import { NordicRibbonOverlay } from './FestiveChrome';
+import {
+  computeWordStats,
+  FolderLinkPill,
+  PlanningModal,
+  ScheduleModal,
+  SpellingAnalyticsModal,
+  SupervisionChecklistModal,
+} from './coordinator/CoordinatorModals';
 import {
   fetchNotionSpellingResults,
   loadLeaderboard,
@@ -34,11 +31,27 @@ interface CoordinatorTabProps {
   maslowWords: SpellingBeeWord[];
   notionBridgeUrl?: string;
   onOpenSpellingTrainer: () => void;
-  onOpenSchedule: () => void;
+  onOpenSchedule?: () => void;
 }
 
-type MonthKey = 'oct' | 'nov' | 'dec';
-type GradeFilter = 'all' | GradeId;
+type LiveMode = 'teaching' | 'free' | 'off';
+
+interface LiveStatusState {
+  mode: LiveMode;
+  badge: string;
+  timeLabel: string;
+  title: string;
+  subtitle: string;
+  activeCellKey: string | null;
+}
+
+const DAY_NAMES: Record<number, string> = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+};
 
 const CHECKLIST_STORAGE_KEY = 'maslow_coord_checklist_v1';
 const PLAN_STATUS_STORAGE_KEY = 'maslow_coord_plan_status_v1';
@@ -66,19 +79,64 @@ function loadPlanStatusOverrides(): Record<string, string> {
   }
 }
 
-function FolderLinkPill({ href, label }: { href: string; label: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-background border border-light-outline-variant text-[11px] font-bold text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors"
-    >
-      <FolderOpen className="w-3 h-3 text-light-primary shrink-0" />
-      <span>{label}</span>
-      <ExternalLink className="w-2.5 h-2.5 opacity-75 shrink-0" />
-    </a>
-  );
+function detectLiveScheduleStatus(): LiveStatusState {
+  const now = new Date();
+  const day = now.getDay(); // 1=Mon .. 5=Fri
+  const mins = now.getHours() * 60 + now.getMinutes();
+
+  if (day >= 1 && day <= 5) {
+    for (const row of MASLOW_WEEKLY_GRID) {
+      if (mins >= row.startMin && mins < row.endMin) {
+        if (row.kind === 'break') {
+          return {
+            mode: 'free',
+            badge: 'Free Period',
+            timeLabel: `${DAY_NAMES[day]} · ${row.time}`,
+            title: row.label,
+            subtitle:
+              row.label === 'Recess'
+                ? 'Scheduled school recess between classes.'
+                : 'Short active break between class periods.',
+            activeCellKey: null,
+          };
+        }
+
+        const cell = row.cells.find((c) => c.day === day);
+        if (cell) {
+          const timeLabel = `${DAY_NAMES[day]} · ${row.time}`;
+          const cellKey = `${cell.day}-${row.block}`;
+          if (cell.subject === 'free') {
+            const isNoClasses = cell.label.toLowerCase().includes('no classes');
+            return {
+              mode: isNoClasses ? 'off' : 'free',
+              badge: isNoClasses ? 'Out of Service' : 'Free Period',
+              timeLabel,
+              title: isNoClasses ? 'No Classes' : cell.label,
+              subtitle: 'Detected automatically from the live clock.',
+              activeCellKey: cellKey,
+            };
+          }
+          return {
+            mode: 'teaching',
+            badge: 'Teaching',
+            timeLabel,
+            title: cell.label,
+            subtitle: 'Live class detected automatically from the current time.',
+            activeCellKey: cellKey,
+          };
+        }
+      }
+    }
+  }
+
+  return {
+    mode: 'off',
+    badge: 'Out of Service',
+    timeLabel: 'School Hours: 07:30 – 13:30',
+    title: 'Out of Service',
+    subtitle: 'Open the full schedule popup to inspect or simulate any class period.',
+    activeCellKey: null,
+  };
 }
 
 export function CoordinatorTab({
@@ -87,20 +145,30 @@ export function CoordinatorTab({
   maslowWords,
   notionBridgeUrl,
   onOpenSpellingTrainer,
-  onOpenSchedule,
 }: CoordinatorTabProps) {
+  // Passcode Gate
   const [unlocked, setUnlocked] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [loginError, setLoginError] = useState(false);
 
-  const [activeMonth, setActiveMonth] = useState<MonthKey>('dec');
-  const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
-  const [songApproved, setSongApproved] = useState(false);
-  const [twisterApproved, setTwisterApproved] = useState(false);
+  // Live Status Card state
+  const [liveStatus, setLiveStatus] = useState<LiveStatusState>(() => detectLiveScheduleStatus());
 
+  // 4 Stitch Popups
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [planningModalOpen, setPlanningModalOpen] = useState(false);
+  const [studentsModalOpen, setStudentsModalOpen] = useState(false);
+  const [checklistModalOpen, setChecklistModalOpen] = useState(false);
+
+  // Tongue Twister playback state
+  const [twisterPlaying, setTwisterPlaying] = useState(false);
+
+  // Checklist & Planning Overrides
   const [checklist, setChecklist] = useState<Record<string, boolean>>(loadChecklistState);
   const [statusOverrides, setStatusOverrides] =
     useState<Record<string, string>>(loadPlanStatusOverrides);
+
+  // Live Spelling Bee Results from Notion
   const [spellingProgress, setSpellingProgress] = useState<LeaderboardEntry[]>(() =>
     loadLeaderboard()
   );
@@ -116,6 +184,61 @@ export function CoordinatorTab({
       });
     }
   }, [unlocked, notionBridgeUrl]);
+
+  // Keyboard shortcuts when unlocked: [P] toggles Academic Planning popup, [Escape] closes popups
+  useEffect(() => {
+    if (!unlocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() || '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'p' || e.key === 'P') {
+        setPlanningModalOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setScheduleModalOpen(false);
+        setPlanningModalOpen(false);
+        setStudentsModalOpen(false);
+        setChecklistModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [unlocked]);
+
+  // Stop speech cleanly on unmount
+  useEffect(() => {
+    return () => {
+      stopSpeakingUK();
+    };
+  }, []);
+
+  const handleSimulateCell = useCallback(
+    (cell: WeeklyCellData, block: number, time: string) => {
+      const timeLabel = `${DAY_NAMES[cell.day]} · ${time}`;
+      const cellKey = `${cell.day}-${block}`;
+      if (cell.subject === 'free') {
+        const isNoClasses = cell.label.toLowerCase().includes('no classes');
+        setLiveStatus({
+          mode: isNoClasses ? 'off' : 'free',
+          badge: isNoClasses ? 'Out of Service' : 'Free Period',
+          timeLabel,
+          title: isNoClasses ? 'No Classes' : cell.label,
+          subtitle: 'Simulated view — click "Live Time" to return to the real-time clock.',
+          activeCellKey: cellKey,
+        });
+      } else {
+        setLiveStatus({
+          mode: 'teaching',
+          badge: 'Teaching',
+          timeLabel,
+          title: cell.label,
+          subtitle: 'Simulated view — click "Live Time" to return to the real-time clock.',
+          activeCellKey: cellKey,
+        });
+      }
+      setScheduleModalOpen(false);
+    },
+    []
+  );
 
   const toggleCheckItem = (id: string) => {
     setChecklist((prev) => {
@@ -151,56 +274,6 @@ export function CoordinatorTab({
     await syncClassStatusToNotion(notionBridgeUrl, row.id, nextStatus);
   };
 
-  const monthRecords = useMemo(
-    () => ({
-      oct: {
-        label: 'October',
-        songTitle: 'Autumn Leaves',
-        songFocus: '7th Grade — Vocabulary & rhythm',
-        songStatus: 'Completed',
-        songUrl: null as string | null,
-        twisterQuote: '"Crisp copper crowns crackled quietly in the cool breeze."',
-        twisterFocus: '7th Grade — /kr/ and /kw/ clusters',
-        twisterStatus: 'Completed',
-      },
-      nov: {
-        label: 'November',
-        songTitle: 'Count On Me',
-        songFocus: '7th Grade — Phrasal verbs & vowel clarity',
-        songStatus: 'Completed',
-        songUrl: null as string | null,
-        twisterQuote: '"Three thoughtful thinkers thanked their teacher Thursday."',
-        twisterFocus: '7th Grade — /θ/ vs /t/',
-        twisterStatus: 'Completed',
-      },
-      dec: {
-        label: routine?.mes || 'December',
-        songTitle: routine?.cancion
-          ? `${routine.cancion}${routine.artista ? ` — ${routine.artista}` : ''}`
-          : 'Snowman — Sia',
-        songFocus: '7th Grade — Interactive vocabulary & contractions',
-        songStatus: 'Active',
-        songUrl: routine?.youtubeUrl || null,
-        twisterQuote: routine?.tongueTwister
-          ? `"${routine.tongueTwister}"`
-          : '"She sells seashells by the seashore."',
-        twisterFocus: '7th Grade — /s/ and /ʃ/ sounds',
-        twisterStatus: 'Active',
-      },
-    }),
-    [routine]
-  );
-
-  const currentMonth = monthRecords[activeMonth];
-
-  const filteredPlans = useMemo(() => {
-    if (gradeFilter === 'all') return classPlans;
-    return classPlans.filter((p) => courseBelongsToGrade(p.curso, gradeFilter));
-  }, [classPlans, gradeFilter]);
-
-  const monthlyItems = COORDINATOR_SUPERVISION_CHECKLIST.filter((c) => c.period === 'monthly');
-  const termItems = COORDINATOR_SUPERVISION_CHECKLIST.filter((c) => c.period === 'term');
-
   const handleSubmitPasscode = (e: FormEvent) => {
     e.preventDefault();
     if (passcode.trim() === '12345678') {
@@ -212,25 +285,66 @@ export function CoordinatorTab({
     }
   };
 
-  const getStatusBadge = (estado: string) => {
-    const lower = estado.toLowerCase();
-    if (lower.includes('completado') || lower.includes('completed')) {
-      return {
-        label: 'Completed',
-        className: 'bg-light-secondary-container text-light-on-secondary-container',
-      };
+  const twisterQuote =
+    routine?.tongueTwister ||
+    'She sells seashells by the seashore. The shells she sells are surely seashells.';
+
+  const handleToggleTwisterAudio = () => {
+    if (twisterPlaying) {
+      stopSpeakingUK();
+      setTwisterPlaying(false);
+      return;
     }
-    if (lower.includes('progreso') || lower.includes('progress')) {
-      return {
-        label: 'In Progress',
-        className: 'bg-light-primary-container text-light-on-primary-container',
-      };
-    }
-    return {
-      label: 'Not Started',
-      className: 'bg-light-surface-container text-light-on-surface-variant',
-    };
+    setTwisterPlaying(true);
+    speakUK(twisterQuote, 0.9, () => {
+      setTwisterPlaying(false);
+    });
   };
+
+  const wordStats = useMemo(
+    () => computeWordStats(spellingProgress, maslowWords),
+    [spellingProgress, maslowWords]
+  );
+
+  const mostFailedWords = useMemo(() => {
+    const failed = wordStats.filter((w) => w.fails > 0);
+    return (failed.length > 0 ? failed : wordStats).slice(0, 4);
+  }, [wordStats]);
+
+  const masteredWords = useMemo(() => {
+    const zero = wordStats.filter((w) => w.fails === 0);
+    if (zero.length >= 4) return zero.slice(0, 4);
+    const seen = new Set(zero.map((z) => z.word.toLowerCase()));
+    const extras = maslowWords
+      .filter((w) => !seen.has(w.palabra.toLowerCase()))
+      .slice(0, 4 - zero.length)
+      .map((w, idx) => ({
+        num: w.num ?? idx + 1,
+        word: w.palabra,
+        fails: 0,
+        attempts: 0,
+        accuracy: 100,
+      }));
+    return [...zero, ...extras];
+  }, [wordStats, maslowWords]);
+
+  const completedChecklistCount = COORDINATOR_SUPERVISION_CHECKLIST.filter(
+    (c) => checklist[c.id]
+  ).length;
+
+  const liveImg =
+    liveStatus.mode === 'teaching'
+      ? { src: './images/stitch/schedule-7.png', alt: 'Teaching in progress' }
+      : liveStatus.mode === 'free'
+      ? { src: './images/stitch/schedule-8.png', alt: 'Free period' }
+      : { src: './images/stitch/schedule-9.png', alt: 'Out of service' };
+
+  const liveBadgeCls =
+    liveStatus.mode === 'teaching'
+      ? 'bg-light-primary-container text-light-on-primary-container'
+      : liveStatus.mode === 'free'
+      ? 'bg-light-secondary-container text-light-on-secondary-container'
+      : 'bg-light-surface-container text-light-on-surface-variant';
 
   // Passcode Gate — ZERO hints
   if (!unlocked) {
@@ -278,13 +392,7 @@ export function CoordinatorTab({
               type="submit"
               className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-base font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
             >
-              <span
-                className="nordic-ribbon pointer-events-none absolute inset-0"
-                aria-hidden="true"
-              >
-                <span className="absolute top-0 bottom-0 right-6 w-2 bg-light-surface-container-lowest" />
-                <span className="absolute top-1/2 -translate-y-1/2 right-0 w-10 h-1.5 bg-light-surface-container-lowest" />
-              </span>
+              <NordicRibbonOverlay />
               <LockOpen className="w-4 h-4 relative z-10" />
               <span className="relative z-10">Unlock</span>
             </button>
@@ -296,56 +404,62 @@ export function CoordinatorTab({
 
   return (
     <div className="flex flex-col gap-8 fade-in">
-      {/* Header */}
+      {/* Stitch Top Title Row + Planning [P] + Checklists + Lock */}
       <section className="flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <img
-            src="./images/stitch/coordinator-2.png"
-            alt="Coordinator Review"
+            src="./images/stitch/schedule-1.png"
+            alt="Coordinator Dashboard"
             className="comic-bw w-20 h-20 object-contain shrink-0"
           />
-          <div>
+          <div className="flex flex-col gap-1">
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-light-on-surface">
-              Coordinator Review
+              Coordinator Review 2026–2027
             </h1>
-            <p className="text-xs font-bold text-light-on-surface-variant mt-0.5">
-              English Department · Click any section title to open its designated Drive or Notion folder.
+            <p className="font-body text-sm sm:text-base text-light-on-surface-variant">
+              Unidad Educativa Maslow · Live Coordinator Dashboard.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div
-            className="flex items-center gap-1 p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant"
-            role="group"
-            aria-label="Select month"
+        <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={planningModalOpen}
+            onClick={() => setPlanningModalOpen(true)}
+            className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-4 pr-8 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
           >
-            {(
-              [
-                ['oct', 'Oct'],
-                ['nov', 'Nov'],
-                ['dec', 'Dec'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveMonth(key)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-sm font-bold transition-colors ${
-                  activeMonth === key
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'text-light-on-surface-variant hover:text-light-on-surface'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            <NordicRibbonOverlay compact />
+            <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+              menu_book
+            </span>
+            <span className="relative z-10">Planning</span>
+            <kbd className="relative z-10 px-1.5 py-0.5 rounded-sm bg-light-background border border-light-outline-variant text-light-on-surface-variant font-label text-[11px] font-bold group-hover:bg-white/20 group-hover:text-light-on-primary group-hover:border-white/40">
+              P
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={checklistModalOpen}
+            onClick={() => setChecklistModalOpen(true)}
+            className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-4 pr-8 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+          >
+            <NordicRibbonOverlay compact />
+            <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+              fact_check
+            </span>
+            <span className="relative z-10">
+              Checklists ({completedChecklistCount}/{COORDINATOR_SUPERVISION_CHECKLIST.length})
+            </span>
+          </button>
 
           <button
             type="button"
             onClick={() => setUnlocked(false)}
-            aria-label="Lock"
+            aria-label="Lock Coordinator Review"
             className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors"
           >
             <Lock className="w-4 h-4" />
@@ -353,196 +467,85 @@ export function CoordinatorTab({
         </div>
       </section>
 
-      {/* 1. Monthly & Term Supervision Checklists (with Folder Hyperlinks) */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-        <article className="saas-card p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <a
-              href={COORDINATOR_LINKS.monthlyPlanningFolder}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Monthly Planning folder in Google Drive"
-              className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
-            >
-              <span>Monthly Review Checklist</span>
-              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
-            </a>
-            <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold tabular-nums shrink-0">
-              {monthlyItems.filter((i) => checklist[i.id]).length} / {monthlyItems.length}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <FolderLinkPill href={COORDINATOR_LINKS.monthlyPlanningFolder} label="Monthly Folder" />
-            <FolderLinkPill href={COORDINATOR_LINKS.notionSupervisionDb} label="Notion Audit" />
-          </div>
-
-          <div className="space-y-2">
-            {monthlyItems.map((item) => {
-              const checked = Boolean(checklist[item.id]);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => toggleCheckItem(item.id)}
-                  className="w-full p-3 rounded-md bg-light-background border border-light-outline-variant hover:border-light-primary text-left flex items-start gap-2.5 transition-colors"
+      {/* EXACT STITCH 12-COLUMN BENTO GRID */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+        {/* ROW 1 (12 cols): Live Status + "View Full Schedule" Popup Trigger */}
+        <article className="md:col-span-12 bg-light-surface-container-lowest border border-light-primary rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+            <img
+              src={liveImg.src}
+              alt={liveImg.alt}
+              className="comic-bw w-28 h-28 object-contain rounded-md shrink-0"
+            />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-xs font-bold ${liveBadgeCls}`}
                 >
-                  {checked ? (
-                    <CheckCircle2 className="w-4 h-4 text-light-secondary shrink-0 mt-0.5" />
-                  ) : (
-                    <Circle className="w-4 h-4 text-light-on-surface-variant shrink-0 mt-0.5" />
+                  {liveStatus.mode === 'teaching' && (
+                    <span
+                      className="live-dot w-2 h-2 rounded-full bg-light-primary shrink-0"
+                      aria-hidden="true"
+                    />
                   )}
-                  <div className="min-w-0">
-                    <div
-                      className={`text-sm font-bold ${
-                        checked ? 'text-light-secondary' : 'text-light-on-surface'
-                      }`}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="text-xs text-light-on-surface-variant">{item.detail}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </article>
-
-        <article className="saas-card p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <a
-              href={COORDINATOR_LINKS.pudsFolder}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open PUDs folder in Google Drive"
-              className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
-            >
-              <span>Term Supervision Checklist</span>
-              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
-            </a>
-            <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold tabular-nums shrink-0">
-              {termItems.filter((i) => checklist[i.id]).length} / {termItems.length}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <FolderLinkPill href={COORDINATOR_LINKS.pudsFolder} label="PUDs Folder" />
-            <FolderLinkPill href={COORDINATOR_LINKS.topicsFolder} label="Topics (Temarios)" />
-            <FolderLinkPill href={COORDINATOR_LINKS.fifthSixthExamsFolder} label="Exams Folder" />
-          </div>
-
-          <div className="space-y-2">
-            {termItems.map((item) => {
-              const checked = Boolean(checklist[item.id]);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => toggleCheckItem(item.id)}
-                  className="w-full p-3 rounded-md bg-light-background border border-light-outline-variant hover:border-light-primary text-left flex items-start gap-2.5 transition-colors"
-                >
-                  {checked ? (
-                    <CheckCircle2 className="w-4 h-4 text-light-secondary shrink-0 mt-0.5" />
-                  ) : (
-                    <Circle className="w-4 h-4 text-light-on-surface-variant shrink-0 mt-0.5" />
-                  )}
-                  <div className="min-w-0">
-                    <div
-                      className={`text-sm font-bold ${
-                        checked ? 'text-light-secondary' : 'text-light-on-surface'
-                      }`}
-                    >
-                      {item.title}
-                    </div>
-                    <div className="text-xs text-light-on-surface-variant">{item.detail}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </article>
-      </section>
-
-      {/* 2. 7th Grade Song & Tongue Twister (with Drive Folder Hyperlinks) */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
-                  <Music className="w-5 h-5" />
-                </div>
-                <a
-                  href={COORDINATOR_LINKS.songsFolder}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open SONGS folder in Google Drive"
-                  className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
-                >
-                  <span>Song of the Month</span>
-                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
-                </a>
+                  <span>{liveStatus.badge}</span>
+                </span>
+                <span className="font-label text-sm font-bold text-light-on-surface-variant tabular-nums">
+                  {liveStatus.timeLabel}
+                </span>
               </div>
-              <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold shrink-0">
-                {currentMonth.label}
-              </span>
-            </div>
 
-            <div className="flex flex-col gap-1">
-              <p className="font-headline text-xl font-bold text-light-on-surface">
-                {currentMonth.songTitle}
-              </p>
+              <a
+                href={COORDINATOR_LINKS.scheduleFolder}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open Horarios folder in Google Drive"
+                className="inline-flex items-center justify-center sm:justify-start gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+              >
+                <span>{liveStatus.title}</span>
+                <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+              </a>
+
               <p className="font-body text-sm text-light-on-surface-variant">
-                {currentMonth.songFocus}
+                {liveStatus.subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {currentMonth.songUrl && (
-                  <a
-                    href={currentMonth.songUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline"
-                  >
-                    <span>YouTube</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
-                <a
-                  href={COORDINATOR_LINKS.songsFolder}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-light-secondary hover:underline"
-                >
-                  <FolderOpen className="w-3.5 h-3.5" />
-                  <span>Songs Folder</span>
-                </a>
-              </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-light-outline-variant">
-            <span className="font-label text-sm font-bold text-light-secondary">
-              {currentMonth.songStatus}
-            </span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSongApproved((v) => !v)}
-              className={`group gift-btn relative inline-flex items-center justify-center gap-1 px-5 py-2 pr-8 rounded-full border font-label text-sm font-bold transition-colors ${
-                songApproved
-                  ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
-                  : 'bg-light-surface-container-lowest border-light-primary text-light-primary hover:bg-light-primary hover:text-light-on-primary'
-              }`}
+              aria-haspopup="dialog"
+              aria-expanded={scheduleModalOpen}
+              onClick={() => setScheduleModalOpen(true)}
+              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
             >
-              <span>{songApproved ? 'Approved' : 'Approve'}</span>
-              <WhiteBowIcon className="absolute right-2.5 w-4 h-4" />
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                calendar_month
+              </span>
+              <span className="relative z-10">View Full Schedule</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLiveStatus(detectLiveScheduleStatus())}
+              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 pr-9 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+            >
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                schedule
+              </span>
+              <span className="relative z-10">Live Time</span>
             </button>
           </div>
         </article>
 
-        <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
+        {/* ROW 2 LEFT (6 cols): Tongue Twister of the Month + Audio Playback */}
+        <article className="md:col-span-6 h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                     record_voice_over
@@ -555,292 +558,309 @@ export function CoordinatorTab({
                   title="Open TONGUE TWISTER folder in Google Drive"
                   className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
                 >
-                  <span>Tongue Twister</span>
-                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+                  <span>Tongue Twister of the Month</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-light-primary shrink-0" />
                 </a>
               </div>
-              <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold shrink-0">
-                {currentMonth.label}
-              </span>
+              <img
+                src="./images/stitch/schedule-3.png"
+                alt="Tongue Twister"
+                className="comic-bw w-14 h-14 object-contain shrink-0"
+              />
             </div>
 
-            <div className="flex flex-col gap-1">
-              <p className="font-headline text-lg font-bold text-light-on-surface leading-snug">
-                {currentMonth.twisterQuote}
-              </p>
-              <p className="font-body text-sm text-light-on-surface-variant">
-                {currentMonth.twisterFocus}
-              </p>
-              <div className="pt-1">
-                <a
-                  href={COORDINATOR_LINKS.tongueTwisterFolder}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-light-secondary hover:underline"
-                >
-                  <FolderOpen className="w-3.5 h-3.5" />
-                  <span>Tongue Twister Folder</span>
-                </a>
-              </div>
-            </div>
+            <blockquote className="p-4 rounded-md bg-light-background border border-light-outline-variant font-body text-sm sm:text-base font-bold text-light-on-surface leading-relaxed">
+              “{twisterQuote}”
+            </blockquote>
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-4 border-t border-light-outline-variant">
-            <span className="font-label text-sm font-bold text-light-on-surface-variant">
-              {currentMonth.twisterStatus}
+            <span className="font-label text-xs font-bold text-light-secondary">
+              {routine?.mes || 'December'} · 7th Grade Fluency
             </span>
             <button
               type="button"
-              onClick={() => setTwisterApproved((v) => !v)}
-              className={`group gift-btn relative inline-flex items-center justify-center gap-1 px-5 py-2 pr-8 rounded-full border font-label text-sm font-bold transition-colors ${
-                twisterApproved
-                  ? 'bg-light-secondary text-light-on-secondary border-light-secondary'
-                  : 'bg-light-surface-container-lowest border-light-primary text-light-primary hover:bg-light-primary hover:text-light-on-primary'
-              }`}
+              onClick={handleToggleTwisterAudio}
+              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 pr-9 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
             >
-              <span>{twisterApproved ? 'Approved' : 'Approve'}</span>
-              <WhiteBowIcon className="absolute right-2.5 w-4 h-4" />
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                {twisterPlaying ? 'stop_circle' : 'volume_up'}
+              </span>
+              <span className="relative z-10">{twisterPlaying ? 'Stop' : 'Play'}</span>
             </button>
           </div>
         </article>
-      </section>
 
-      {/* 3. Planning & Weekly Tracking (with Direct Drive & Notion Links) */}
-      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1.5">
-            <a
-              href={COORDINATOR_LINKS.notionClassPlanningDb}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Class Planning & Progress in Notion"
-              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
-            >
-              <span>Planning &amp; Weekly Tracking</span>
-              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
-            </a>
-            <p className="text-xs font-bold text-light-on-surface-variant">
-              Click any status pill to update progress, or open a subject folder below:
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              <FolderLinkPill href={COORDINATOR_LINKS.seventhEnglishFolder} label="7th English" />
-              <FolderLinkPill href={COORDINATOR_LINKS.fifthSixthPlansFolder} label="5th–6th Plans" />
-              <FolderLinkPill href={COORDINATOR_LINKS.scienceFolder} label="Science 26–27" />
-              <FolderLinkPill href={COORDINATOR_LINKS.socialFolder} label="Social 26–27" />
-              <FolderLinkPill href={COORDINATOR_LINKS.gradesFolder} label="Grades" />
+        {/* ROW 2 RIGHT (6 cols): Song of the Month */}
+        <article className="md:col-span-6 h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    music_note
+                  </span>
+                </div>
+                <a
+                  href={COORDINATOR_LINKS.songsFolder}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open SONGS folder in Google Drive"
+                  className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                >
+                  <span>Song of the Month</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-light-primary shrink-0" />
+                </a>
+              </div>
+              <img
+                src="./images/stitch/schedule-4.png"
+                alt="Song of the Month"
+                className="comic-bw w-14 h-14 object-contain shrink-0"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <p className="font-headline text-2xl font-bold text-light-on-surface">
+                {routine?.cancion || 'Snowman'} — {routine?.artista || 'Sia'}
+              </p>
+              <p className="font-body text-sm text-light-on-surface-variant leading-relaxed">
+                Monthly pronunciation, rhythm, and interactive holiday vocabulary practice for 7th Grade.
+              </p>
             </div>
           </div>
 
-          <div
-            className="flex items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant self-start sm:self-auto"
-            role="group"
-            aria-label="Filter planning by grade"
-          >
-            {(
-              [
-                ['all', 'All'],
-                ['5th', '5th'],
-                ['6th', '6th'],
-                ['7th', '7th'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setGradeFilter(key)}
-                className={`px-3 py-1.5 rounded-full font-label text-xs font-bold transition-colors ${
-                  gradeFilter === key
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'text-light-on-surface-variant hover:text-light-on-surface'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
-                <th className="py-3 pr-4">Course</th>
-                <th className="py-3 pr-4">Subject</th>
-                <th className="py-3 pr-4">Unit</th>
-                <th className="py-3 pr-4">Reference</th>
-                <th className="py-3 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-outline-variant font-body text-sm">
-              {filteredPlans.map((row) => {
-                const effectiveStatus = statusOverrides[row.id] || row.estado;
-                const badge = getStatusBadge(effectiveStatus);
-                return (
-                  <tr key={row.id}>
-                    <td className="py-3.5 pr-4 font-bold text-light-on-surface whitespace-nowrap">
-                      {formatCourseLabel(row.curso)}
-                    </td>
-                    <td className="py-3.5 pr-4 text-light-on-surface whitespace-nowrap">
-                      {row.materia}
-                    </td>
-                    <td className="py-3.5 pr-4 text-light-on-surface-variant">{row.tema}</td>
-                    <td className="py-3.5 pr-4 text-light-on-surface-variant whitespace-nowrap">
-                      {row.libro || '—'}
-                    </td>
-                    <td className="py-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => cyclePlanStatus(row)}
-                        title="Click to cycle status"
-                        className={`inline-flex px-3 py-1 rounded-full font-label text-xs font-bold transition-opacity hover:opacity-80 ${badge.className}`}
-                      >
-                        {badge.label}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 4. Spelling Bee Progress & Official 76-Word List (with Drive & Notion Links) */}
-      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
+          <div className="pt-4 border-t border-light-outline-variant">
             <a
-              href={COORDINATOR_LINKS.spellingFolder}
+              href={routine?.youtubeUrl || 'https://www.youtube.com/watch?v=gset79KMmt0'}
               target="_blank"
               rel="noopener noreferrer"
-              title="Open SPELLING folder in Google Drive"
-              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+              className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
             >
-              <span>Spelling Bee — Maslow (7th Grade)</span>
-              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                play_circle
+              </span>
+              <span className="relative z-10">Go to Song</span>
             </a>
-            <p className="font-body text-sm text-light-on-surface-variant">
-              {maslowWords.length} active words · {spellingProgress.length} recorded student runs
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              <FolderLinkPill href={COORDINATOR_LINKS.spellingFolder} label="Spelling Folder" />
-              <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students DB (Notion)" />
-              <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results DB (Notion)" />
-              <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Word List (Notion)" />
+          </div>
+        </article>
+
+        {/* ROW 3 (12 cols): Spelling Bee Participation Report + Top 5 + Most/Least Failed Words */}
+        <section className="md:col-span-12 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="./images/stitch/schedule-5.png"
+                alt="Spelling Bee Report"
+                className="comic-bw w-16 h-16 object-contain shrink-0"
+              />
+              <div className="flex flex-col gap-1">
+                <a
+                  href={COORDINATOR_LINKS.spellingFolder}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open SPELLING folder in Google Drive"
+                  className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                >
+                  <span>Spelling Bee Report — Maslow (7th Grade)</span>
+                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+                </a>
+                <p className="font-body text-sm text-light-on-surface-variant tabular-nums">
+                  {maslowWords.length} active words · {spellingProgress.length} recorded students · Top 5, streak, speed, and word breakdown.
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students DB" />
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results DB" />
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Word List" />
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenSpellingTrainer}
+              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors shrink-0"
+            >
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                spellcheck
+              </span>
+              <span className="relative z-10">Open Trainer</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenSpellingTrainer}
-            className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-base font-bold transition-colors hover:opacity-95 shrink-0"
-          >
-            <span>Open Spelling Trainer</span>
-            <WhiteBowIcon className="absolute right-3 w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Recorded Student Spelling Bee Progress */}
-        {spellingProgress.length > 0 && (
-          <div className="space-y-2.5">
+          {/* Top 5 Participants Table */}
+          <div className="flex flex-col gap-3">
             <a
               href={COORDINATOR_LINKS.notionSpellingResultsDb}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-light-on-surface-variant hover:text-light-primary hover:underline"
+              className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-on-surface-variant hover:text-light-primary hover:underline self-start"
             >
-              <span>Recent Spelling Bee Runs</span>
-              <ExternalLink className="w-3 h-3" />
+              <span>Top 5 Participants</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {spellingProgress.slice(0, 8).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="p-3.5 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="font-headline text-sm font-bold text-light-on-surface truncate">
-                      {entry.name}{' '}
-                      <span className="text-xs text-light-primary font-bold">
-                        ({entry.course})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs font-bold text-light-on-surface-variant mt-0.5">
-                      <span className="inline-flex items-center gap-1">
-                        <Target className="w-3 h-3 text-light-secondary" />
-                        {entry.accuracy}%
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-light-tertiary" />
-                        {entry.avgTime.toFixed(1)}s
-                      </span>
-                    </div>
-                  </div>
-                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold shrink-0">
-                    <Flame className="w-3.5 h-3.5" />
-                    <span>{entry.streak}</span>
-                  </div>
-                </div>
-              ))}
+
+            {spellingProgress.length === 0 ? (
+              <div className="p-6 rounded-md bg-light-background border border-light-outline-variant text-center text-sm text-light-on-surface-variant">
+                No student practice runs recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
+                      <th className="py-2.5 pr-3">#</th>
+                      <th className="py-2.5 pr-4">Student</th>
+                      <th className="py-2.5 pr-4">Words</th>
+                      <th className="py-2.5 pr-4">Accuracy</th>
+                      <th className="py-2.5 pr-4">Streak</th>
+                      <th className="py-2.5 text-right">Speed</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant font-body text-sm">
+                    {spellingProgress.slice(0, 5).map((entry, idx) => (
+                      <tr key={entry.id}>
+                        <td className="py-3 pr-3 font-label text-sm font-bold text-light-primary tabular-nums">
+                          {idx + 1}
+                        </td>
+                        <td className="py-3 pr-4 font-label text-sm font-bold text-light-on-surface">
+                          {entry.name}{' '}
+                          <span className="text-light-on-surface-variant font-normal">
+                            ({entry.course})
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4 text-light-on-surface-variant tabular-nums">
+                          {entry.correctCount} / {entry.totalWords || maslowWords.length}
+                        </td>
+                        <td className="py-3 pr-4 text-light-secondary font-label text-sm font-bold tabular-nums">
+                          {entry.accuracy}%
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold tabular-nums">
+                            {entry.streak}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right text-light-on-surface tabular-nums">
+                          {entry.avgTime.toFixed(1)}s
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={studentsModalOpen}
+                onClick={() => setStudentsModalOpen(true)}
+                className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+              >
+                <NordicRibbonOverlay compact />
+                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                  bar_chart
+                </span>
+                <span className="relative z-10">View All Students &amp; Charts</span>
+              </button>
             </div>
           </div>
-        )}
 
-        {maslowWords.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
-            {maslowWords.map((w) => (
-              <div
-                key={w.id}
-                className="px-3.5 py-2.5 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-1.5"
+          {/* Most Challenging & Mastered Words */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-light-outline-variant">
+            <div className="flex flex-col gap-2.5">
+              <a
+                href={COORDINATOR_LINKS.notionSpellingWordsDb}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-primary hover:underline self-start"
               >
-                <span className="font-label text-sm font-bold text-light-on-surface truncate">
-                  {w.palabra}
-                </span>
-                <span
-                  className="material-symbols-outlined text-[18px] text-light-secondary shrink-0"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
-                >
-                  check_circle
-                </span>
-              </div>
-            ))}
+                <span>Most Challenging Words</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <ul className="flex flex-col gap-1.5">
+                {mostFailedWords.map((w) => (
+                  <li
+                    key={`fail-${w.num}-${w.word}`}
+                    className="px-3.5 py-2 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
+                  >
+                    <span className="font-body text-sm text-light-on-surface tabular-nums">
+                      #{w.num} · {w.word}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold tabular-nums">
+                      {w.fails} {w.fails === 1 ? 'miss' : 'misses'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <a
+                href={COORDINATOR_LINKS.notionSpellingWordsDb}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-secondary hover:underline self-start"
+              >
+                <span>Mastered Words (0 Misses)</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <ul className="flex flex-col gap-1.5">
+                {masteredWords.map((w) => (
+                  <li
+                    key={`ok-${w.num}-${w.word}`}
+                    className="px-3.5 py-2 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
+                  >
+                    <span className="font-body text-sm text-light-on-surface tabular-nums">
+                      #{w.num} · {w.word}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold tabular-nums">
+                      0 misses
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-        )}
-      </section>
+        </section>
+      </div>
 
-      {/* 5. Weekly Class Timetable Grid (with Horarios Drive Link + Live Schedule View Button) */}
-      <section className="saas-card p-6 sm:p-8 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <a
-              href={COORDINATOR_LINKS.scheduleFolder}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open HORARIOS folder in Google Drive"
-              className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
-            >
-              <Calendar className="w-5 h-5 text-light-primary shrink-0" />
-              <span>Weekly Class Schedule (Mon – Fri)</span>
-              <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
-            </a>
-            <p className="text-xs font-bold text-light-on-surface-variant">
-              Unidad Educativa Maslow · 5th A, 6th A/B &amp; 7th A/B (07:30 – 13:30)
-            </p>
-          </div>
+      {/* POPUP 1: Full Weekly Schedule Modal */}
+      <ScheduleModal
+        open={scheduleModalOpen}
+        activeCellKey={liveStatus.activeCellKey}
+        onSelectCell={handleSimulateCell}
+        onClose={() => setScheduleModalOpen(false)}
+      />
 
-          <button
-            type="button"
-            onClick={onOpenSchedule}
-            className="btn-action text-xs sm:text-sm shrink-0"
-          >
-            <Clock className="w-4 h-4 text-light-primary" />
-            <span>Open Live Schedule</span>
-          </button>
-        </div>
+      {/* POPUP 2: Academic Planning Modal (shortcut [P]) */}
+      <PlanningModal
+        open={planningModalOpen}
+        classPlans={classPlans}
+        statusOverrides={statusOverrides}
+        onCyclePlanStatus={cyclePlanStatus}
+        onClose={() => setPlanningModalOpen(false)}
+      />
 
-        <WeeklyScheduleTable showSubjectFilters compact />
-      </section>
+      {/* POPUP 3: Spelling Bee Students & Words Analytics Modal */}
+      <SpellingAnalyticsModal
+        open={studentsModalOpen}
+        entries={spellingProgress}
+        wordStats={wordStats}
+        totalWordCount={maslowWords.length}
+        onClose={() => setStudentsModalOpen(false)}
+      />
+
+      {/* POPUP 4: Supervision Checklists Modal */}
+      <SupervisionChecklistModal
+        open={checklistModalOpen}
+        checklist={checklist}
+        onToggleCheck={toggleCheckItem}
+        onClose={() => setChecklistModalOpen(false)}
+      />
     </div>
   );
 }
