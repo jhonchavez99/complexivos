@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
+  ChevronDown,
   ExternalLink,
   FlaskConical,
   Globe2,
   Printer,
+  Volume2,
 } from 'lucide-react';
 import {
   GRADE_LABELS,
@@ -13,6 +15,13 @@ import {
   type GradeId,
   type ResourceItem,
 } from '../types';
+import {
+  MASLOW_SCIENCE_BOOKS,
+  MASLOW_SCIENCE_UNITS,
+  MASLOW_SOCIAL_CEFR,
+  MASLOW_SOCIAL_UNITS,
+} from '../data/maslowCurriculum';
+import { speakUK } from '../data/wordDictionary';
 import {
   courseBelongsToGrade,
   formatCourseLabel,
@@ -39,6 +48,7 @@ export function ScienceSocialTab({
   initialArea = 'All',
 }: ScienceSocialTabProps) {
   const [areaFilter, setAreaFilter] = useState<AreaFilter>(initialArea);
+  const [syllabusOpen, setSyllabusOpen] = useState(false);
 
   const filteredPlans = useMemo(() => {
     return classPlans.filter((plan) => {
@@ -59,6 +69,9 @@ export function ScienceSocialTab({
   }, [resources, areaFilter, selectedGrade]);
 
   const heading = areaFilter === 'All' ? 'Science & Social Studies' : areaFilter;
+  const scienceUnits = MASLOW_SCIENCE_UNITS[selectedGrade];
+  const socialUnits = MASLOW_SOCIAL_UNITS[selectedGrade];
+  const socialMeta = MASLOW_SOCIAL_CEFR[selectedGrade];
 
   return (
     <div className="space-y-8 fade-in">
@@ -161,9 +174,11 @@ export function ScienceSocialTab({
         )}
       </section>
 
-      {/* Class Topics */}
+      {/* Active Class Topics */}
       <section className="space-y-4">
-        <h2 className="font-headline text-2xl font-bold text-light-on-surface">Class Topics</h2>
+        <h2 className="font-headline text-2xl font-bold text-light-on-surface">
+          Current Class Topics
+        </h2>
 
         {filteredPlans.length === 0 ? (
           <div className="saas-card p-6 text-center text-sm text-light-on-surface-variant">
@@ -196,6 +211,122 @@ export function ScienceSocialTab({
                 )}
               </div>
             ))}
+          </div>
+        )}
+      </section>
+
+      {/* Expandable Full Year Curriculum Map */}
+      <section className="saas-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setSyllabusOpen((v) => !v)}
+          aria-expanded={syllabusOpen}
+          className="w-full px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-light-background transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="w-5 h-5 text-light-primary shrink-0" />
+            <span className="font-headline text-base font-bold text-light-on-surface">
+              Full Year Syllabus &amp; Vocabulary ({GRADE_LABELS[selectedGrade]})
+            </span>
+          </div>
+          <ChevronDown
+            className={`w-5 h-5 text-light-on-surface-variant transition-transform duration-200 ${
+              syllabusOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {syllabusOpen && (
+          <div className="px-6 pb-6 pt-4 border-t border-light-outline-variant space-y-6">
+            {/* Science Syllabus */}
+            {(areaFilter === 'All' || areaFilter === 'Science') && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-headline text-lg font-bold text-light-on-surface">
+                    Science — {MASLOW_SCIENCE_BOOKS[selectedGrade]}
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-xs font-bold">
+                    {scienceUnits.length} units
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {scienceUnits.map((u) => (
+                    <div
+                      key={`sci-u-${u.unit}`}
+                      className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-2.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[11px] font-bold">
+                          Unit {u.unit}
+                        </span>
+                        <h4 className="text-sm font-bold text-light-on-surface">{u.title}</h4>
+                      </div>
+                      <p className="text-xs text-light-on-surface-variant">{u.topics}</p>
+                      <p className="text-xs font-bold text-light-on-surface">
+                        Project: <span className="font-normal text-light-on-surface-variant">{u.project}</span>
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {u.keyVocab.map((word) => (
+                          <button
+                            key={word}
+                            type="button"
+                            onClick={() => speakUK(word, 0.88)}
+                            title="Listen (UK)"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-light-outline-variant text-[11px] font-bold text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors"
+                          >
+                            <Volume2 className="w-3 h-3 text-light-primary" />
+                            <span>{word}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Social Studies Scope & Sequence */}
+            {(areaFilter === 'All' || areaFilter === 'Social Studies') && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-headline text-lg font-bold text-light-on-surface">
+                    Social Studies — Scope &amp; Sequence
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-xs font-bold">
+                    CEFR {socialMeta.cefr}
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-light-on-surface-variant">
+                  {socialMeta.outcome}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {socialUnits.map((u) => (
+                    <div
+                      key={`ss-u-${u.unit}`}
+                      className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-[11px] font-bold">
+                          Term {u.term} · Unit {u.unit}
+                        </span>
+                        <span className="text-[11px] font-bold text-light-on-surface-variant">
+                          {u.strand}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-light-on-surface">{u.title}</h4>
+                      <p className="text-xs text-light-on-surface-variant">
+                        {u.essentialKnowledge}
+                      </p>
+                      <p className="text-xs font-bold text-light-secondary">
+                        Evidence: {u.evidence}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>

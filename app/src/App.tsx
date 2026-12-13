@@ -107,7 +107,7 @@ export function App() {
         <SpellingBeeTab
           selectedGrade={activeGrade}
           maslowWords={data.spellingBeeMaslow}
-          sheetsUrl={data.meta.spellingBeeSheetsUrl}
+          sheetsUrl={data.meta.notionBridgeUrl || data.meta.spellingBeeSheetsUrl}
           contestDate={data.meta.contestDate}
           onBack={() => handleOpenDetail('overview')}
         />
@@ -131,6 +131,7 @@ export function App() {
                 classPlans={data.planificacion}
                 routine={data.rutinaMensual}
                 maslowWords={data.spellingBeeMaslow}
+                notionBridgeUrl={data.meta.notionBridgeUrl}
                 onOpenSpellingTrainer={() => {
                   setActiveGrade('7th');
                   setScreenMode('grade');
@@ -143,6 +144,7 @@ export function App() {
               <GradeOverview
                 grade={activeGrade}
                 maslowWords={data.spellingBeeMaslow}
+                notices={gradeNotices}
                 onOpenDetail={handleOpenDetail}
               />
             ) : detailView === 'science' ? (

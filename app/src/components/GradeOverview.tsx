@@ -1,14 +1,20 @@
+import { useState } from 'react';
+import { Calendar, ChevronDown, Clock, ExternalLink, Info } from 'lucide-react';
 import {
   GRADE_LABELS,
   type DetailViewId,
   type GradeId,
+  type NoticeItem,
   type SpellingBeeWord,
 } from '../types';
+import { MASLOW_PARENT_GUIDELINES, MASLOW_SCHEDULES } from '../data/maslowCurriculum';
+import { formatShortDate } from '../utils/format';
 import { NordicRibbonOverlay, WhiteBowIcon } from './FestiveChrome';
 
 interface GradeOverviewProps {
   grade: GradeId;
   maslowWords: SpellingBeeWord[];
+  notices: NoticeItem[];
   onOpenDetail: (view: DetailViewId) => void;
 }
 
@@ -33,14 +39,18 @@ const SOCIAL_IMG: Record<GradeId, string> = {
 /**
  * Exact Stitch Grade Resources View:
  * - 5th & 6th Grade: Science & Social Studies only (no Song of the Month, no Tongue Twister).
- * - 7th Grade: Science, Social Studies, English (Song & Twister), Flyers A1 + Spelling Bee Trainer.
+ * - 7th Grade: Science, Social Studies, English (Song & Twister), Flyers A1/A2 + Spelling Bee Trainer.
+ * - Optional collapsible Schedule & Parent Updates drawer keeps overview minimal until opened.
  */
 export function GradeOverview({
   grade,
   maslowWords,
+  notices,
   onOpenDetail,
 }: GradeOverviewProps) {
+  const [infoOpen, setInfoOpen] = useState(false);
   const isSeventh = grade === '7th';
+  const schedule = MASLOW_SCHEDULES[grade];
 
   const baseCards: {
     id: DetailViewId;
@@ -51,13 +61,13 @@ export function GradeOverview({
     {
       id: 'science',
       title: 'Science',
-      subtitle: 'Topics & links',
+      subtitle: 'Topics, syllabus & links',
       img: SCIENCE_IMG[grade],
     },
     {
       id: 'social',
       title: 'Social Studies',
-      subtitle: 'Topics & links',
+      subtitle: 'Topics, syllabus & links',
       img: SOCIAL_IMG[grade],
     },
   ];
@@ -76,7 +86,7 @@ export function GradeOverview({
     },
     {
       id: 'flyers',
-      title: 'Flyers A1',
+      title: 'Flyers A1 / A2',
       subtitle: 'Exam prep & printables',
       img: './images/stitch/class-resources-8.png',
     },
@@ -139,7 +149,7 @@ export function GradeOverview({
               <p className="font-body text-sm text-light-on-surface-variant">
                 {maslowWords.length === 0
                   ? 'Maslow word list — coming soon'
-                  : `${maslowWords.length} active words`}
+                  : `${maslowWords.length} active words · 15s / word`}
               </p>
             </header>
           </div>
@@ -156,6 +166,129 @@ export function GradeOverview({
           </footer>
         </article>
       )}
+
+      {/* Minimalist Collapsible Schedule & Parent Updates */}
+      <section className="saas-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setInfoOpen((v) => !v)}
+          aria-expanded={infoOpen}
+          className="w-full px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-light-background transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <Calendar className="w-5 h-5 text-light-primary shrink-0" />
+            <span className="font-headline text-base font-bold text-light-on-surface">
+              Schedule &amp; Parent Updates ({GRADE_LABELS[grade]})
+            </span>
+          </div>
+          <ChevronDown
+            className={`w-5 h-5 text-light-on-surface-variant transition-transform duration-200 ${
+              infoOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {infoOpen && (
+          <div className="px-6 pb-6 pt-3 border-t border-light-outline-variant space-y-6">
+            {/* Weekly Class Schedule */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-light-secondary" />
+                <h3 className="font-headline text-base font-bold text-light-on-surface">
+                  Weekly Class Schedule
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {schedule.map((slot, idx) => (
+                  <div
+                    key={`${slot.day}-${slot.time}-${slot.course}-${idx}`}
+                    className="p-3 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="text-xs font-bold text-light-primary">
+                        {slot.day} · {slot.time}
+                      </div>
+                      <div className="text-sm font-bold text-light-on-surface">
+                        {slot.subject}
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-light-outline-variant text-[11px] font-bold text-light-on-surface-variant shrink-0">
+                      {slot.course}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Active Grade Notices */}
+            {notices.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="font-headline text-base font-bold text-light-on-surface">
+                  Notices &amp; Homework
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {notices.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-[11px] font-bold">
+                          {n.fecha ? formatShortDate(n.fecha) : 'Update'}
+                        </span>
+                        {n.enlace && (
+                          <a
+                            href={n.enlace}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-light-primary hover:underline"
+                          >
+                            <span>Open</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <h4 className="text-sm font-bold text-light-on-surface">{n.titulo}</h4>
+                      <p className="text-xs text-light-on-surface-variant leading-relaxed">
+                        {n.resumen}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Key Term Guidelines */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Info className="w-4 h-4 text-light-primary" />
+                <h3 className="font-headline text-base font-bold text-light-on-surface">
+                  School Guidelines &amp; Key Dates
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {MASLOW_PARENT_GUIDELINES.map((g) => (
+                  <div
+                    key={g.id}
+                    className="p-3.5 rounded-md bg-light-background border border-light-outline-variant space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-light-on-surface">{g.title}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[10px] font-bold shrink-0">
+                        {g.badge}
+                      </span>
+                    </div>
+                    <p className="text-xs text-light-on-surface-variant leading-relaxed">
+                      {g.details}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

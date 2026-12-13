@@ -4,74 +4,256 @@
     "siteAccent": "EGB",
     "subtitle": "5th, 6th & 7th Grade",
     "spellingBeeUrl": "https://jhonchavez99.github.io/",
-    "lastSyncedAt": "2026-12-13T01:10:33.401Z",
+    "notionBridgeUrl": "",
+    "lastSyncedAt": "2026-12-13T01:20:00.000Z",
     "source": "obsidian+notion",
     "contestDate": "2027-02-02T00:00:00"
   },
   "avisos": [
     {
-      "id": "432b8d3c-21c4-812b-a3fb-c19702a58dd8",
-      "titulo": "Song of the Month — Snowman (Sia)",
-      "cursos": [
-        "7mo A",
-        "7mo B"
-      ],
-      "categoria": "General",
-      "fecha": "2026-12-11",
-      "resumen": "Click any word in the lyrics or tongue twister to hear UK pronunciation and see its meaning.",
-      "enlace": "https://www.youtube.com/watch?v=gset79KMmt0",
+      "id": "maslow-aviso-christmas",
+      "titulo": "Christmas Schedule — 18 & 22 December 2026",
+      "cursos": ["Todos"],
+      "categoria": "Evento",
+      "fecha": "2026-12-18",
+      "resumen": "Fri 18 Dec: Shared Christmas (mandatory attendance, normal hours, no backpack). Tue 22 Dec (17:30): Christmas Programme for 5th–7th Grade. No daytime classes Mon 21 & Tue 22 Dec.",
+      "enlace": null,
       "fijado": true
+    },
+    {
+      "id": "maslow-aviso-7th-homework",
+      "titulo": "7th Grade Speaking & Social Studies Homework",
+      "cursos": ["7mo A", "7mo B"],
+      "categoria": "Tarea / Recordatorio",
+      "fecha": "2026-12-08",
+      "resumen": "English Speaking: send a calm-paced audio describing at least 8 detailed daily routine activities. Social Studies: draw a map of Ecuador showing each region’s productive sectors.",
+      "enlace": null,
+      "fijado": true
+    },
+    {
+      "id": "maslow-aviso-6th-ecosystems",
+      "titulo": "6th Grade Science — Unit 2 Ecosystems (pp. 28–29)",
+      "cursos": ["6to A", "6to B"],
+      "categoria": "Tarea / Recordatorio",
+      "fecha": "2026-12-08",
+      "resumen": "Science Path 5: Page 28 Exercise 3 (in notebook) and Page 29 complete. Review slides available in Canva.",
+      "enlace": "https://www.canva.com/design/DAHdHBqKfNY/4hqq1PSq51uKd8jY8DSuxg/edit",
+      "fijado": true
+    },
+    {
+      "id": "maslow-aviso-guidelines",
+      "titulo": "Term 2 Parent Guidelines & Workshop Deadline",
+      "cursos": ["Todos"],
+      "categoria": "Importante",
+      "fecha": "2026-12-07",
+      "resumen": "Parent messages answered until 18:00 (urgent phone calls only after 6:00 p.m.). Daily homework signed in School Diary. Workshop change requests due Fri 19 Dec 2026.",
+      "enlace": null,
+      "fijado": false
     }
   ],
-  "recursos": [],
+  "recursos": [
+    {
+      "id": "maslow-res-6th-ecosystems",
+      "titulo": "Unit 2: Ecosystems — Interactive Slides (Canva)",
+      "cursos": ["6to A", "6to B"],
+      "materia": "Science",
+      "tipo": "Material Didactico",
+      "archivoUrl": null,
+      "archivoNombre": null,
+      "enlaceExterno": "https://www.canva.com/design/DAHdHBqKfNY/4hqq1PSq51uKd8jY8DSuxg/edit",
+      "descripcion": "Science Path 5 · Unit 2 Ecosystems presentation and review visuals.",
+      "fecha": "2026-12-08",
+      "esLocal": false
+    },
+    {
+      "id": "maslow-res-ss5",
+      "titulo": "Social Studies 5th Grade — Official Textbook",
+      "cursos": ["5to A"],
+      "materia": "Social Studies",
+      "tipo": "Material Didactico",
+      "archivoUrl": null,
+      "archivoNombre": null,
+      "enlaceExterno": "https://recursosecuador.com/estudios-sociales-5/",
+      "descripcion": "Official Ministry of Education reference textbook aligned with Scope & Sequence.",
+      "fecha": "2026-12-06",
+      "esLocal": false
+    },
+    {
+      "id": "maslow-res-ss6",
+      "titulo": "Social Studies 6th Grade — Official Textbook",
+      "cursos": ["6to A", "6to B"],
+      "materia": "Social Studies",
+      "tipo": "Material Didactico",
+      "archivoUrl": null,
+      "archivoNombre": null,
+      "enlaceExterno": "https://recursosecuador.com/estudios-sociales-6/",
+      "descripcion": "Official Ministry of Education reference textbook aligned with Scope & Sequence.",
+      "fecha": "2026-12-06",
+      "esLocal": false
+    },
+    {
+      "id": "maslow-res-ss7",
+      "titulo": "Social Studies 7th Grade — Official Textbook",
+      "cursos": ["7mo A", "7mo B"],
+      "materia": "Social Studies",
+      "tipo": "Material Didactico",
+      "archivoUrl": null,
+      "archivoNombre": null,
+      "enlaceExterno": "https://recursosecuador.com/estudios-sociales-7/",
+      "descripcion": "Official Ministry of Education reference textbook aligned with Scope & Sequence.",
+      "fecha": "2026-12-06",
+      "esLocal": false
+    },
+    {
+      "id": "maslow-res-flyers-cambridge",
+      "titulo": "Cambridge A2 Flyers — Official Exam Preparation",
+      "cursos": ["7mo A", "7mo B"],
+      "materia": "Flyers A1",
+      "tipo": "Simulacro",
+      "archivoUrl": null,
+      "archivoNombre": null,
+      "enlaceExterno": "https://www.cambridgeenglish.org/exams-and-tests/flyers/preparation/",
+      "descripcion": "Official Cambridge sample papers, word lists, and Listening/Reading/Speaking practice.",
+      "fecha": "2026-12-06",
+      "esLocal": false
+    }
+  ],
   "planificacion": [
     {
-      "id": "42bb8d3c-21c4-80ca-9d0a-ce99e9b783ff",
+      "id": "plan-5a-sci-u1",
       "curso": "5to A",
-      "materia": "English",
-      "tema": "Unit 1: Everyday Routines & Present Simple",
-      "estado": "Completado",
-      "libro": "Cambridge English Level 5"
-    },
-    {
-      "id": "42bb8d3c-21c4-80cb-92af-f80599cc6fe9",
-      "curso": "5to B",
       "materia": "Science",
-      "tema": "Unit 1: Living Things & Habitats",
-      "estado": "En progreso",
-      "libro": "Science Explorer 5"
+      "tema": "Unit 1: How do our body systems work? (Respiration & circulation)",
+      "estado": "Completado",
+      "libro": "Science Path 4"
     },
     {
-      "id": "42bb8d3c-21c4-80e3-834e-d43eca03a5ee",
+      "id": "plan-5a-sci-u2",
+      "curso": "5to A",
+      "materia": "Science",
+      "tema": "Unit 2: How are you feeling? (Healthy habits & first aid)",
+      "estado": "En progreso",
+      "libro": "Science Path 4"
+    },
+    {
+      "id": "plan-5a-ss-u1",
+      "curso": "5to A",
+      "materia": "Social Studies",
+      "tema": "Term 1 · Units 1–2: Ecuador Territory & Aboriginal Peoples",
+      "estado": "Completado",
+      "libro": "Social Studies Scope & Sequence (A1)"
+    },
+    {
+      "id": "plan-5a-ss-u3",
+      "curso": "5to A",
+      "materia": "Social Studies",
+      "tema": "Term 2 · Unit 3: Ecuador's Population: Identity and Diversity",
+      "estado": "En progreso",
+      "libro": "Social Studies Scope & Sequence (A1)"
+    },
+    {
+      "id": "plan-6a-sci-u1",
+      "curso": "6to A",
+      "materia": "Science",
+      "tema": "Unit 1: Living things (Cells, tissues & five kingdoms)",
+      "estado": "Completado",
+      "libro": "Science Path 5"
+    },
+    {
+      "id": "plan-6a-sci-u2",
+      "curso": "6to A",
+      "materia": "Science",
+      "tema": "Unit 2: Ecosystems (pp. 28–29 & Canva review)",
+      "estado": "En progreso",
+      "libro": "Science Path 5"
+    },
+    {
+      "id": "plan-6b-sci-u2",
+      "curso": "6to B",
+      "materia": "Science",
+      "tema": "Unit 2: Ecosystems (Grassland, forest, desert & aquatic)",
+      "estado": "En progreso",
+      "libro": "Science Path 5"
+    },
+    {
+      "id": "plan-6a-ss-u3",
       "curso": "6to A",
       "materia": "Social Studies",
-      "tema": "Unit 1: Ecuador: Our Territory (CS.3.2)",
+      "tema": "Term 2 · Unit 3: Building the New Republic (1830)",
       "estado": "En progreso",
-      "libro": "Social Studies 6"
+      "libro": "Social Studies Scope & Sequence (A1+)"
     },
     {
-      "id": "42bb8d3c-21c4-8083-b5dd-da966e51042f",
+      "id": "plan-6b-ss-u3",
       "curso": "6to B",
-      "materia": "Spelling Bee",
-      "tema": "Spelling Bee Practice List (Words 1-25)",
-      "estado": "Sin empezar",
-      "libro": "Official Word List"
-    },
-    {
-      "id": "42bb8d3c-21c4-8035-9e34-ee722f33ea40",
-      "curso": "7mo A",
       "materia": "Social Studies",
-      "tema": "Unit 1: Geology, Ecosystems and Risk in Ecuador",
+      "tema": "Term 2 · Unit 3: Building the New Republic (1830)",
       "estado": "En progreso",
-      "libro": "Social Studies 7"
+      "libro": "Social Studies Scope & Sequence (A1+)"
     },
     {
-      "id": "42bb8d3c-21c4-80bd-a172-f2f8ea34e38d",
+      "id": "plan-7a-eng-u2",
+      "curso": "7mo A",
+      "materia": "English",
+      "tema": "Unit 2: Future will vs. be going to · Unit 3: Present Simple vs. Continuous",
+      "estado": "En progreso",
+      "libro": "Cambridge A2 Flyers (7th)"
+    },
+    {
+      "id": "plan-7b-eng-u2",
+      "curso": "7mo B",
+      "materia": "English",
+      "tema": "Unit 2: Future will vs. be going to · Speaking Daily Routine Audio",
+      "estado": "En progreso",
+      "libro": "Cambridge A2 Flyers (7th)"
+    },
+    {
+      "id": "plan-7a-exam",
+      "curso": "7mo A",
+      "materia": "Exam Prep",
+      "tema": "A2 Flyers Exam Folder (Listening Parts 2–3 · Reading & Writing Parts 2, 4, 6, 7)",
+      "estado": "En progreso",
+      "libro": "Cambridge A2 Flyers (pp. 88–95)"
+    },
+    {
+      "id": "plan-7b-exam",
       "curso": "7mo B",
       "materia": "Exam Prep",
-      "tema": "Term 1 End-of-Term Review Session",
-      "estado": "Sin empezar",
-      "libro": "Term 1 Review Guide"
+      "tema": "A2 Flyers Exam Folder (Speaking Parts 3–4 & Writing 20–30 words)",
+      "estado": "En progreso",
+      "libro": "Cambridge A2 Flyers (pp. 88–95)"
+    },
+    {
+      "id": "plan-7a-sci-u2",
+      "curso": "7mo A",
+      "materia": "Science",
+      "tema": "Unit 2: Nutrition, Digestive, Circulatory, Respiratory & Excretory Systems",
+      "estado": "En progreso",
+      "libro": "CLIL Science 7th"
+    },
+    {
+      "id": "plan-7b-sci-u2",
+      "curso": "7mo B",
+      "materia": "Science",
+      "tema": "Unit 2: Body Systems & First Aid · Unit 3: Five Kingdoms & Sustainability",
+      "estado": "En progreso",
+      "libro": "CLIL Science 7th"
+    },
+    {
+      "id": "plan-7a-ss-u3",
+      "curso": "7mo A",
+      "materia": "Social Studies",
+      "tema": "Term 2 · Ecuadorian Population, Productive Sectors & Banana Era",
+      "estado": "En progreso",
+      "libro": "Social Studies Scope & Sequence (A2)"
+    },
+    {
+      "id": "plan-7b-ss-u3",
+      "curso": "7mo B",
+      "materia": "Social Studies",
+      "tema": "Term 2 · Ecuadorian Population & Regional Productive Sectors Map",
+      "estado": "En progreso",
+      "libro": "Social Studies Scope & Sequence (A2)"
     }
   ],
   "contacto": [],

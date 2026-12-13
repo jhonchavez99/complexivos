@@ -365,12 +365,14 @@ async function main() {
 
   const output = {
     meta: {
-      siteTitle: existing?.meta?.siteTitle || 'Portal Académico',
+      siteTitle: existing?.meta?.siteTitle || 'Student Portal',
       siteAccent: existing?.meta?.siteAccent || 'EGB',
-      subtitle: existing?.meta?.subtitle || '5to a 7mo EGB · Portal para Padres y Estudiantes',
+      subtitle: existing?.meta?.subtitle || '5th, 6th & 7th Grade',
       spellingBeeUrl: CONFIG.spellingBeeUrl,
+      notionBridgeUrl: process.env.NOTION_BRIDGE_URL || existing?.meta?.notionBridgeUrl || '',
+      contestDate: existing?.meta?.contestDate || '2027-02-02T00:00:00',
       lastSyncedAt: new Date().toISOString(),
-      source: 'notion',
+      source: 'obsidian+notion',
     },
     avisos,
     recursos,

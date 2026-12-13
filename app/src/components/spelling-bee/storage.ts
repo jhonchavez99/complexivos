@@ -157,12 +157,16 @@ export function savePlayerMessage(msg: PlayerWallMessage): PlayerWallMessage[] {
 }
 
 export async function postResultToOptionalSheets(
-  sheetsUrl: string | undefined,
+  endpointUrl: string | undefined,
   entry: LeaderboardEntry,
   wallMessage: PlayerWallMessage | null,
   results: PracticeWordResult[]
 ): Promise<boolean> {
-  if (!sheetsUrl) return false;
+  if (!endpointUrl) return false;
+  const cleanBase = endpointUrl.replace(/\/+$/, '');
+  const isNotionBridge = !cleanBase.includes('script.google.com');
+  const targetUrl = isNotionBridge ? `${cleanBase}/spelling-result` : cleanBase;
+
   try {
     const payload = {
       studentName: entry.name,
@@ -180,12 +184,54 @@ export async function postResultToOptionalSheets(
         .map((r, i) => `${i + 1}. ${r.word}: ${r.isCorrect ? 'OK' : 'X'} (${r.timeSpent}s)`)
         .join(', '),
     };
-    const res = await fetch(sheetsUrl, {
+    const res = await fetch(targetUrl, {
       method: 'POST',
       redirect: 'follow',
       cache: 'no-cache',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: {
+        'Content-Type': isNotionBridge ? 'application/json' : 'text/plain;charset=utf-8',
+      },
       body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchNotionSpellingResults(
+  notionBridgeUrl: string | undefined
+): Promise<{ entries: LeaderboardEntry[]; messages: PlayerWallMessage[] } | null> {
+  if (!notionBridgeUrl) return null;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${cleanBase}/spelling-results`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      entries?: LeaderboardEntry[];
+      messages?: PlayerWallMessage[];
+    };
+    return {
+      entries: Array.isArray(data.entries) ? sortLeaderboard(data.entries) : [],
+      messages: Array.isArray(data.messages) ? data.messages.slice(0, 12) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function syncClassStatusToNotion(
+  notionBridgeUrl: string | undefined,
+  pageId: string,
+  statusEs: 'Completado' | 'En progreso' | 'Sin empezar'
+): Promise<boolean> {
+  if (!notionBridgeUrl || !pageId || pageId.startsWith('plan-')) return false;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${cleanBase}/class-progress`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pageId, status: statusEs }),
     });
     return res.ok;
   } catch {

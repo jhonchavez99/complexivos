@@ -110,6 +110,7 @@ export interface PortalMeta {
   subtitle: string;
   spellingBeeUrl: string;
   spellingBeeSheetsUrl?: string;
+  notionBridgeUrl?: string;
   contestDate?: string;
   lastSyncedAt: string;
   source: 'notion' | 'snapshot' | 'obsidian+notion';

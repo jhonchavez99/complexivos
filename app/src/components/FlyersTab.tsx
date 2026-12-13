@@ -21,6 +21,7 @@ import {
   printResource,
 } from '../utils/format';
 import { speakUK } from '../data/wordDictionary';
+import { FLYERS_EXAM_STRATEGIES } from '../data/maslowCurriculum';
 
 interface FlyersTabProps {
   selectedGrade: GradeId;
@@ -172,6 +173,24 @@ export function FlyersTab({ selectedGrade, resources }: FlyersTabProps) {
             </div>
           );
         })}
+      </section>
+
+      {/* Real Cambridge A2 Flyers Exam Folder Strategies */}
+      <section className="saas-card p-6 sm:p-8 space-y-4">
+        <h2 className="font-headline text-2xl font-bold text-light-on-surface">
+          Exam Training Guide (A2 Flyers)
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {FLYERS_EXAM_STRATEGIES.map((item) => (
+            <div
+              key={item.section}
+              className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-1"
+            >
+              <h3 className="text-sm font-bold text-light-primary">{item.section}</h3>
+              <p className="text-xs text-light-on-surface-variant leading-relaxed">{item.tips}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Interactive Vocabulary (UK Audio) */}

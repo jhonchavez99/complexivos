@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ExternalLink } from 'lucide-react';
+import { BookOpen, ChevronDown, ExternalLink } from 'lucide-react';
 import {
   GRADE_LABELS,
   type ClassPlanItem,
@@ -8,6 +8,7 @@ import {
   type NoticeItem,
   type ResourceItem,
 } from '../types';
+import { MASLOW_ENGLISH_7TH_UNITS } from '../data/maslowCurriculum';
 import { FlyersTab } from './FlyersTab';
 import { InteractiveLyricsCard } from './InteractiveLyricsCard';
 import { ResourcesTab } from './ResourcesTab';
@@ -26,6 +27,7 @@ export function EnglishDetailView({
   classPlans,
   notices,
 }: EnglishDetailProps) {
+  const [bookMapOpen, setBookMapOpen] = useState(false);
   const getStatusBadge = (estado: string) => {
     const lower = estado.toLowerCase();
     if (lower.includes('completado') || lower.includes('completed')) {
@@ -127,6 +129,49 @@ export function EnglishDetailView({
               </div>
             ))}
           </div>
+        </section>
+      )}
+      {/* Collapsible Full 7th Grade Book Syllabus */}
+      {grade === '7th' && (
+        <section className="saas-card overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setBookMapOpen((v) => !v)}
+            aria-expanded={bookMapOpen}
+            className="w-full px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-light-background transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <BookOpen className="w-5 h-5 text-light-primary shrink-0" />
+              <span className="font-headline text-base font-bold text-light-on-surface">
+                7th Grade Book Syllabus (Intro – Unit 8)
+              </span>
+            </div>
+            <ChevronDown
+              className={`w-5 h-5 text-light-on-surface-variant transition-transform duration-200 ${
+                bookMapOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {bookMapOpen && (
+            <div className="px-6 pb-6 pt-4 border-t border-light-outline-variant grid grid-cols-1 md:grid-cols-2 gap-3">
+              {MASLOW_ENGLISH_7TH_UNITS.map((u) => (
+                <div
+                  key={u.unit}
+                  className="p-4 rounded-md bg-light-background border border-light-outline-variant space-y-1.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container text-[11px] font-bold">
+                      {u.unit}
+                    </span>
+                    <h3 className="text-sm font-bold text-light-on-surface">{u.title}</h3>
+                  </div>
+                  <p className="text-xs font-bold text-light-secondary">{u.grammar}</p>
+                  <p className="text-xs text-light-on-surface-variant">{u.vocabulary}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
     </div>

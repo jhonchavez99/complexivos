@@ -1,12 +1,14 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GRADE_LABELS, type GradeId, type SpellingBeeWord } from '../types';
 import { MASLOW_7TH_SPELLING_WORDS } from '../data/maslowSpellingBee';
 import { LeaderboardView } from './spelling-bee/LeaderboardView';
 import { PracticeView } from './spelling-bee/PracticeView';
 import { RulesView } from './spelling-bee/RulesView';
 import {
+  fetchNotionSpellingResults,
   loadLeaderboard,
   loadPlayerMessages,
+  sortLeaderboard,
   type LeaderboardEntry,
   type PlayerWallMessage,
 } from './spelling-bee/storage';
@@ -49,9 +51,25 @@ export function SpellingBeeTab({
   );
 
   const refreshBoard = useCallback(() => {
-    setLeaderboard(loadLeaderboard());
-    setMessages(loadPlayerMessages());
-  }, []);
+    const localEntries = loadLeaderboard();
+    const localMsgs = loadPlayerMessages();
+    setLeaderboard(localEntries);
+    setMessages(localMsgs);
+
+    if (sheetsUrl && !sheetsUrl.includes('script.google.com')) {
+      fetchNotionSpellingResults(sheetsUrl).then((remote) => {
+        if (!remote) return;
+        setLeaderboard(sortLeaderboard([...localEntries, ...remote.entries]));
+        if (remote.messages.length > 0) {
+          setMessages([...remote.messages, ...localMsgs].slice(0, 12));
+        }
+      });
+    }
+  }, [sheetsUrl]);
+
+  useEffect(() => {
+    refreshBoard();
+  }, [refreshBoard]);
 
   const handleTabChange = (tab: BeeTabId) => {
     if (practiceFocusLocked && tab !== 'practice') return;
