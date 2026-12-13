@@ -108,6 +108,7 @@ export interface SpellingBeeWord {
   ejemplo: string;
   ejemploOculto?: string;
   variantesAceptadas?: string[];
+  active?: boolean;
 }
 
 export interface PortalMeta {

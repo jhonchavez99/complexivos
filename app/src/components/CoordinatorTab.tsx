@@ -30,7 +30,7 @@ interface CoordinatorTabProps {
   routine: MonthlyRoutine | null;
   maslowWords: SpellingBeeWord[];
   notionBridgeUrl?: string;
-  onOpenSpellingTrainer: () => void;
+  onToggleWordActive?: (wordId: string, nextActive: boolean) => Promise<void>;
   onOpenSchedule?: () => void;
 }
 
@@ -144,7 +144,7 @@ export function CoordinatorTab({
   routine,
   maslowWords,
   notionBridgeUrl,
-  onOpenSpellingTrainer,
+  onToggleWordActive,
 }: CoordinatorTabProps) {
   // Passcode Gate
   const [unlocked, setUnlocked] = useState(false);
@@ -158,7 +158,9 @@ export function CoordinatorTab({
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [planningModalOpen, setPlanningModalOpen] = useState(false);
   const [studentsModalOpen, setStudentsModalOpen] = useState(false);
+  const [analyticsInitialTab, setAnalyticsInitialTab] = useState<'students' | 'words'>('students');
   const [checklistModalOpen, setChecklistModalOpen] = useState(false);
+  const [togglingWordId, setTogglingWordId] = useState<string | null>(null);
 
   // Tongue Twister playback state
   const [twisterPlaying, setTwisterPlaying] = useState(false);
@@ -306,27 +308,30 @@ export function CoordinatorTab({
     [spellingProgress, maslowWords]
   );
 
+  const handleToggleWord = async (wordId: string, nextActive: boolean) => {
+    if (!onToggleWordActive) return;
+    setTogglingWordId(wordId);
+    try {
+      await onToggleWordActive(wordId, nextActive);
+    } finally {
+      setTogglingWordId(null);
+    }
+  };
+
+  const activeWordCount = useMemo(
+    () => wordStats.filter((w) => w.active).length,
+    [wordStats]
+  );
+
   const mostFailedWords = useMemo(() => {
     const failed = wordStats.filter((w) => w.fails > 0);
     return (failed.length > 0 ? failed : wordStats).slice(0, 4);
   }, [wordStats]);
 
   const masteredWords = useMemo(() => {
-    const zero = wordStats.filter((w) => w.fails === 0);
-    if (zero.length >= 4) return zero.slice(0, 4);
-    const seen = new Set(zero.map((z) => z.word.toLowerCase()));
-    const extras = maslowWords
-      .filter((w) => !seen.has(w.palabra.toLowerCase()))
-      .slice(0, 4 - zero.length)
-      .map((w, idx) => ({
-        num: w.num ?? idx + 1,
-        word: w.palabra,
-        fails: 0,
-        attempts: 0,
-        accuracy: 100,
-      }));
-    return [...zero, ...extras];
-  }, [wordStats, maslowWords]);
+    const zero = wordStats.filter((w) => w.fails === 0 && w.active);
+    return zero.slice(0, 4);
+  }, [wordStats]);
 
   const completedChecklistCount = COORDINATOR_SUPERVISION_CHECKLIST.filter(
     (c) => checklist[c.id]
@@ -667,27 +672,15 @@ export function CoordinatorTab({
                   <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
                 </a>
                 <p className="font-body text-sm text-light-on-surface-variant tabular-nums">
-                  {maslowWords.length} active words · {spellingProgress.length} recorded students · Top 5, streak, speed, and word breakdown.
+                  {activeWordCount} / {wordStats.length} active words · {spellingProgress.length} recorded students · Top 5, streak, speed, and word breakdown.
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students DB" />
                   <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results DB" />
-                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Word List" />
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Edit Words in Notion" />
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={onOpenSpellingTrainer}
-              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors shrink-0"
-            >
-              <NordicRibbonOverlay compact />
-              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
-                spellcheck
-              </span>
-              <span className="relative z-10">Open Trainer</span>
-            </button>
           </div>
 
           {/* Top 5 Participants Table */}
@@ -752,12 +745,15 @@ export function CoordinatorTab({
               </div>
             )}
 
-            <div className="flex justify-center pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <button
                 type="button"
                 aria-haspopup="dialog"
-                aria-expanded={studentsModalOpen}
-                onClick={() => setStudentsModalOpen(true)}
+                aria-expanded={studentsModalOpen && analyticsInitialTab === 'students'}
+                onClick={() => {
+                  setAnalyticsInitialTab('students');
+                  setStudentsModalOpen(true);
+                }}
                 className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
               >
                 <NordicRibbonOverlay compact />
@@ -765,6 +761,23 @@ export function CoordinatorTab({
                   bar_chart
                 </span>
                 <span className="relative z-10">View All Students &amp; Charts</span>
+              </button>
+
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={studentsModalOpen && analyticsInitialTab === 'words'}
+                onClick={() => {
+                  setAnalyticsInitialTab('words');
+                  setStudentsModalOpen(true);
+                }}
+                className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+              >
+                <NordicRibbonOverlay compact />
+                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                  tune
+                </span>
+                <span className="relative z-10">Manage Practice Words ({activeWordCount})</span>
               </button>
             </div>
           </div>
@@ -848,9 +861,12 @@ export function CoordinatorTab({
       {/* POPUP 3: Spelling Bee Students & Words Analytics Modal */}
       <SpellingAnalyticsModal
         open={studentsModalOpen}
+        initialTab={analyticsInitialTab}
         entries={spellingProgress}
         wordStats={wordStats}
-        totalWordCount={maslowWords.length}
+        totalWordCount={activeWordCount}
+        togglingWordId={togglingWordId}
+        onToggleWordActive={handleToggleWord}
         onClose={() => setStudentsModalOpen(false)}
       />
 

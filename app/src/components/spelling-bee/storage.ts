@@ -253,6 +253,48 @@ export async function fetchNotionStudents(
   }
 }
 
+export async function fetchNotionSpellingWords(
+  notionBridgeUrl: string | undefined
+): Promise<SpellingBeeWord[] | null> {
+  if (!notionBridgeUrl) return null;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  if (cleanBase.includes('script.google.com')) return null;
+  try {
+    const res = await fetch(`${cleanBase}/spelling-words`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      words?: SpellingBeeWord[];
+    };
+    if (data.ok && Array.isArray(data.words) && data.words.length > 0) {
+      return data.words;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function toggleNotionSpellingWord(
+  notionBridgeUrl: string | undefined,
+  pageId: string,
+  active: boolean
+): Promise<boolean> {
+  if (!notionBridgeUrl || !pageId || pageId.startsWith('maslow-')) return false;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  if (cleanBase.includes('script.google.com')) return false;
+  try {
+    const res = await fetch(`${cleanBase}/spelling-word-update`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pageId, active }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function syncClassStatusToNotion(
   notionBridgeUrl: string | undefined,
   pageId: string,

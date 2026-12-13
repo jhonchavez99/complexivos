@@ -10,6 +10,10 @@ import { SpellingBeeTab } from './components/SpellingBeeTab';
 import { EnglishDetailView, FlyersAndResourcesView } from './components/SubjectDetailView';
 import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
 import { MASLOW_STUDENTS } from './data/maslowStudents';
+import {
+  fetchNotionSpellingWords,
+  toggleNotionSpellingWord,
+} from './components/spelling-bee/storage';
 import type { DetailViewId, GradeId, PortalData, ScreenMode } from './types';
 import { courseBelongsToGrade, filterNoticesForGrade } from './utils/format';
 
@@ -35,28 +39,72 @@ export function App() {
     fetch('./data/portal-data.json', { cache: 'no-cache' })
       .then((res) => (res.ok ? res.json() : null))
       .then((json: PortalData | null) => {
+        const bridgeUrl =
+          json?.meta?.notionBridgeUrl || FALLBACK_PORTAL_DATA.meta.notionBridgeUrl;
+
         if (active && json && json.meta) {
-          setData({
+          setData((prev) => ({
             ...FALLBACK_PORTAL_DATA,
             ...json,
             spellingBeeMaslow:
-              Array.isArray(json.spellingBeeMaslow) && json.spellingBeeMaslow.length > 0
+              prev.spellingBeeMaslow.some((w) => !w.id.startsWith('maslow-'))
+                ? prev.spellingBeeMaslow
+                : Array.isArray(json.spellingBeeMaslow) && json.spellingBeeMaslow.length > 0
                 ? json.spellingBeeMaslow
                 : FALLBACK_PORTAL_DATA.spellingBeeMaslow,
             students:
               Array.isArray(json.students) && json.students.length > 0
                 ? json.students
                 : MASLOW_STUDENTS,
+          }));
+        }
+
+        if (bridgeUrl) {
+          fetchNotionSpellingWords(bridgeUrl).then((liveWords) => {
+            if (active && liveWords && liveWords.length > 0) {
+              setData((prev) => ({ ...prev, spellingBeeMaslow: liveWords }));
+            }
           });
         }
       })
       .catch(() => {
-        // Keep bundled fallback snapshot silently
+        const bridgeUrl = FALLBACK_PORTAL_DATA.meta.notionBridgeUrl;
+        if (bridgeUrl) {
+          fetchNotionSpellingWords(bridgeUrl).then((liveWords) => {
+            if (active && liveWords && liveWords.length > 0) {
+              setData((prev) => ({ ...prev, spellingBeeMaslow: liveWords }));
+            }
+          });
+        }
       });
     return () => {
       active = false;
     };
   }, []);
+
+  const handleToggleWordActive = async (wordId: string, nextActive: boolean) => {
+    setData((prev) => ({
+      ...prev,
+      spellingBeeMaslow: prev.spellingBeeMaslow.map((w) =>
+        w.id === wordId ? { ...w, active: nextActive } : w
+      ),
+    }));
+    const ok = await toggleNotionSpellingWord(data.meta.notionBridgeUrl, wordId, nextActive);
+    if (!ok) {
+      // Revert if Notion write failed
+      setData((prev) => ({
+        ...prev,
+        spellingBeeMaslow: prev.spellingBeeMaslow.map((w) =>
+          w.id === wordId ? { ...w, active: !nextActive } : w
+        ),
+      }));
+    }
+  };
+
+  const activePracticeWords = useMemo(
+    () => data.spellingBeeMaslow.filter((w) => w.active !== false),
+    [data.spellingBeeMaslow]
+  );
 
   const handleGoLanding = () => {
     setScreenMode('landing');
@@ -121,7 +169,7 @@ export function App() {
         /* Screen 3: Holiday Spelling Bee Trainer (Hall of Fame First + Student Dropdown) */
         <SpellingBeeTab
           selectedGrade={activeGrade}
-          maslowWords={data.spellingBeeMaslow}
+          maslowWords={activePracticeWords}
           students={data.students || MASLOW_STUDENTS}
           sheetsUrl={data.meta.notionBridgeUrl || data.meta.spellingBeeSheetsUrl}
           contestDate={data.meta.contestDate}
@@ -155,19 +203,14 @@ export function App() {
                 routine={data.rutinaMensual}
                 maslowWords={data.spellingBeeMaslow}
                 notionBridgeUrl={data.meta.notionBridgeUrl}
+                onToggleWordActive={handleToggleWordActive}
                 onOpenSchedule={handleOpenSchedule}
-                onOpenSpellingTrainer={() => {
-                  setActiveGrade('7th');
-                  setScreenMode('grade');
-                  setDetailView('spelling-bee');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
               />
             ) : detailView === 'overview' ? (
               /* Screen 2: Stitch Grade Subject Cards + Spelling Bee Banner */
               <GradeOverview
                 grade={activeGrade}
-                maslowWords={data.spellingBeeMaslow}
+                maslowWords={activePracticeWords}
                 notices={gradeNotices}
                 onOpenDetail={handleOpenDetail}
               />

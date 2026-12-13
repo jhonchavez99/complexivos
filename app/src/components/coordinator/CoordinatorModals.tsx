@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Circle, ExternalLink, FolderOpen, X } from 'lucide-react';
 import {
@@ -20,8 +20,11 @@ import { WeeklyScheduleTable } from '../WeeklyScheduleTable';
 import type { LeaderboardEntry } from '../spelling-bee/storage';
 
 export interface WordAnalyticsItem {
+  id: string;
   num: number;
   word: string;
+  category?: string;
+  active: boolean;
   fails: number;
   attempts: number;
   accuracy: number;
@@ -46,11 +49,25 @@ export function computeWordStats(
   entries: LeaderboardEntry[],
   maslowWords: SpellingBeeWord[]
 ): WordAnalyticsItem[] {
-  const byWord = new Map<string, { num: number; word: string; ok: number; fail: number }>();
+  const byWord = new Map<
+    string,
+    { id: string; num: number; word: string; category?: string; active: boolean; ok: number; fail: number }
+  >();
 
   maslowWords.forEach((w, idx) => {
     const key = w.palabra.trim().toLowerCase();
-    byWord.set(key, { num: w.num ?? idx + 1, word: w.palabra, ok: 0, fail: 0 });
+    // Keep the first (active) entry if a duplicate exists in Notion
+    if (!byWord.has(key) || (w.active !== false && byWord.get(key)?.active === false)) {
+      byWord.set(key, {
+        id: w.id,
+        num: w.num ?? idx + 1,
+        word: w.palabra,
+        category: w.categoria,
+        active: w.active !== false,
+        ok: 0,
+        fail: 0,
+      });
+    }
   });
 
   const detailRegex = /\d+\.\s*([^:,]+?):\s*(OK|X)\b/gi;
@@ -62,38 +79,28 @@ export function computeWordStats(
       const rawWord = m[1].trim();
       const status = m[2].toUpperCase();
       const key = rawWord.toLowerCase();
-      const existing = byWord.get(key) || { num: 0, word: rawWord, ok: 0, fail: 0 };
+      const existing = byWord.get(key);
+      if (!existing) continue;
       if (status === 'OK') existing.ok += 1;
       else existing.fail += 1;
-      byWord.set(key, existing);
     }
   }
 
-  const practiced = Array.from(byWord.values())
-    .filter((item) => item.ok + item.fail > 0 && item.num > 0)
+  return Array.from(byWord.values())
     .map((item) => {
       const attempts = item.ok + item.fail;
       return {
+        id: item.id,
         num: item.num,
         word: item.word,
+        category: item.category,
+        active: item.active,
         fails: item.fail,
         attempts,
-        accuracy: Math.round((item.ok / attempts) * 100),
+        accuracy: attempts > 0 ? Math.round((item.ok / attempts) * 100) : 100,
       };
-    });
-
-  if (practiced.length > 0) {
-    return practiced.sort((a, b) => b.fails - a.fails || a.num - b.num);
-  }
-
-  // Fallback if no runs have wordDetails yet
-  return maslowWords.slice(0, 12).map((w, idx) => ({
-    num: w.num ?? idx + 1,
-    word: w.palabra,
-    fails: 0,
-    attempts: 0,
-    accuracy: 100,
-  }));
+    })
+    .sort((a, b) => a.num - b.num);
 }
 
 export function FolderLinkPill({ href, label }: { href: string; label: string }) {
@@ -612,28 +619,41 @@ function describeArcSlice(cx: number, cy: number, r: number, startAngle: number,
 
 interface SpellingAnalyticsModalProps {
   open: boolean;
+  initialTab?: 'students' | 'words';
   entries: LeaderboardEntry[];
   wordStats: WordAnalyticsItem[];
   totalWordCount: number;
+  togglingWordId?: string | null;
+  onToggleWordActive?: (wordId: string, nextActive: boolean) => void;
   onClose: () => void;
 }
 
 export function SpellingAnalyticsModal({
   open,
+  initialTab = 'students',
   entries,
   wordStats,
   totalWordCount,
+  togglingWordId,
+  onToggleWordActive,
   onClose,
 }: SpellingAnalyticsModalProps) {
-  const [tab, setTab] = useState<'students' | 'words'>('students');
+  const [tab, setTab] = useState<'students' | 'words'>(initialTab);
   const [chartType, setChartType] = useState<'bar' | 'pie'>('bar');
   const [courseFilter, setCourseFilter] = useState<'all' | '7th A' | '7th B'>('all');
   const [metric, setMetric] = useState<'accuracy' | 'streak' | 'avgTime' | 'totalWords'>('accuracy');
-  const [wordFilter, setWordFilter] = useState<'all' | 'failed' | 'mastered'>('all');
-  const [wordSort, setWordSort] = useState<'fails' | 'num'>('fails');
+  const [wordFilter, setWordFilter] = useState<'all' | 'active' | 'excluded' | 'failed' | 'mastered'>('all');
+  const [wordSort, setWordSort] = useState<'num' | 'fails'>('num');
+  const [wordSearch, setWordSearch] = useState('');
   const [tooltipText, setTooltipText] = useState(
     'Hover or click any bar or slice to see details.'
   );
+
+  useEffect(() => {
+    if (open) {
+      setTab(initialTab);
+    }
+  }, [open, initialTab]);
 
   const filteredStudents = useMemo(() => {
     return entries
@@ -646,15 +666,19 @@ export function SpellingAnalyticsModal({
   }, [entries, courseFilter, metric]);
 
   const filteredWords = useMemo(() => {
+    const q = wordSearch.trim().toLowerCase();
     return wordStats
       .filter((w) => {
-        if (wordFilter === 'failed') return w.fails > 0;
-        if (wordFilter === 'mastered') return w.fails === 0;
+        if (wordFilter === 'active' && !w.active) return false;
+        if (wordFilter === 'excluded' && w.active) return false;
+        if (wordFilter === 'failed' && w.fails === 0) return false;
+        if (wordFilter === 'mastered' && w.fails > 0) return false;
+        if (q && !w.word.toLowerCase().includes(q) && !String(w.num).includes(q)) return false;
         return true;
       })
       .slice()
       .sort((a, b) => (wordSort === 'num' ? a.num - b.num : b.fails - a.fails || a.num - b.num));
-  }, [wordStats, wordFilter, wordSort]);
+  }, [wordStats, wordFilter, wordSort, wordSearch]);
 
   const chartModel = useMemo(() => {
     if (tab === 'students') {
@@ -874,57 +898,70 @@ export function SpellingAnalyticsModal({
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter words">
-              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                Filter:
-              </span>
-              {(
-                [
-                  ['all', 'All'],
-                  ['failed', 'With Misses'],
-                  ['mastered', '0 Misses'],
-                ] as const
-              ).map(([fKey, fLabel]) => (
-                <button
-                  key={fKey}
-                  type="button"
-                  onClick={() => setWordFilter(fKey)}
-                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                    wordFilter === fKey
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {fLabel}
-                </button>
-              ))}
+          <div className="flex flex-col gap-3 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter words">
+                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                  Filter:
+                </span>
+                {(
+                  [
+                    ['all', 'All'],
+                    ['active', 'In Practice'],
+                    ['excluded', 'Excluded'],
+                    ['failed', 'With Misses'],
+                    ['mastered', '0 Misses'],
+                  ] as const
+                ).map(([fKey, fLabel]) => (
+                  <button
+                    key={fKey}
+                    type="button"
+                    onClick={() => setWordFilter(fKey)}
+                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      wordFilter === fKey
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {fLabel}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort words">
+                <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                  Sort:
+                </span>
+                {(
+                  [
+                    ['num', 'Word #'],
+                    ['fails', 'Most Misses'],
+                  ] as const
+                ).map(([sKey, sLabel]) => (
+                  <button
+                    key={sKey}
+                    type="button"
+                    onClick={() => setWordSort(sKey)}
+                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      wordSort === sKey
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {sLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort words">
-              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
-                Sort:
-              </span>
-              {(
-                [
-                  ['fails', 'Most Misses'],
-                  ['num', 'Word #'],
-                ] as const
-              ).map(([sKey, sLabel]) => (
-                <button
-                  key={sKey}
-                  type="button"
-                  onClick={() => setWordSort(sKey)}
-                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
-                    wordSort === sKey
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {sLabel}
-                </button>
-              ))}
-            </div>
+            <input
+              type="search"
+              value={wordSearch}
+              onChange={(e) => setWordSearch(e.target.value)}
+              placeholder="Search word or number..."
+              aria-label="Search practice words"
+              className="saas-input w-full px-3.5 py-2 text-xs font-bold text-light-on-surface placeholder:text-light-on-surface-variant"
+            />
           </div>
         )}
 
@@ -1139,32 +1176,59 @@ export function SpellingAnalyticsModal({
                     <th className="py-2 pr-3">#</th>
                     <th className="py-2 pr-3">Word</th>
                     <th className="py-2 pr-3">Misses</th>
-                    <th className="py-2 text-right">Accuracy</th>
+                    <th className="py-2 pr-3">Accuracy</th>
+                    <th className="py-2 text-right">Practice</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant font-body text-sm">
-                  {filteredWords.map((w) => (
-                    <tr key={`${w.num}-${w.word}`}>
-                      <td className="py-2.5 pr-3 font-bold text-light-primary tabular-nums">
-                        #{w.num}
-                      </td>
-                      <td className="py-2.5 pr-3 font-bold text-light-on-surface">{w.word}</td>
-                      <td className="py-2.5 pr-3">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full font-label text-xs font-bold tabular-nums ${
-                            w.fails > 0
-                              ? 'bg-light-primary-container text-light-on-primary-container'
-                              : 'bg-light-secondary-container text-light-on-secondary-container'
-                          }`}
-                        >
-                          {w.fails} {w.fails === 1 ? 'miss' : 'misses'}
-                        </span>
-                      </td>
-                      <td className="py-2.5 text-right text-light-secondary font-bold tabular-nums">
-                        {w.accuracy}%
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredWords.map((w) => {
+                    const isSaving = togglingWordId === w.id;
+                    return (
+                      <tr key={`${w.id}-${w.num}`} className={w.active ? '' : 'opacity-65'}>
+                        <td className="py-2.5 pr-3 font-bold text-light-primary tabular-nums">
+                          #{w.num}
+                        </td>
+                        <td className="py-2.5 pr-3 font-bold text-light-on-surface">
+                          <span className={w.active ? '' : 'line-through'}>{w.word}</span>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full font-label text-xs font-bold tabular-nums ${
+                              w.fails > 0
+                                ? 'bg-light-primary-container text-light-on-primary-container'
+                                : 'bg-light-secondary-container text-light-on-secondary-container'
+                            }`}
+                          >
+                            {w.fails} {w.fails === 1 ? 'miss' : 'misses'}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-3 text-light-secondary font-bold tabular-nums">
+                          {w.accuracy}%
+                        </td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          {onToggleWordActive && (
+                            <button
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => onToggleWordActive(w.id, !w.active)}
+                              title={
+                                w.active
+                                  ? 'Click to remove from Spelling Bee practice'
+                                  : 'Click to include in Spelling Bee practice'
+                              }
+                              className={`px-3 py-1 rounded-full font-label text-xs font-bold border transition-colors disabled:opacity-50 ${
+                                w.active
+                                  ? 'bg-light-secondary-container text-light-on-secondary-container border-light-secondary/40 hover:bg-light-primary-container hover:text-light-on-primary-container hover:border-light-primary/40'
+                                  : 'bg-light-surface-container text-light-on-surface-variant border-light-outline-variant hover:bg-light-secondary-container hover:text-light-on-secondary-container'
+                              }`}
+                            >
+                              {isSaving ? 'Saving...' : w.active ? 'In Practice' : 'Excluded'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
