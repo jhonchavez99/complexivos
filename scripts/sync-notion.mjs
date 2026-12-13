@@ -369,7 +369,10 @@ async function main() {
       siteAccent: existing?.meta?.siteAccent || 'EGB',
       subtitle: existing?.meta?.subtitle || '5th, 6th & 7th Grade',
       spellingBeeUrl: CONFIG.spellingBeeUrl,
-      notionBridgeUrl: process.env.NOTION_BRIDGE_URL || existing?.meta?.notionBridgeUrl || '',
+      notionBridgeUrl:
+        process.env.NOTION_BRIDGE_URL ||
+        existing?.meta?.notionBridgeUrl ||
+        'https://maslow-notion-bridge.jhonchavez99.workers.dev',
       contestDate: existing?.meta?.contestDate || '2027-02-02T00:00:00',
       lastSyncedAt: new Date().toISOString(),
       source: 'obsidian+notion',
