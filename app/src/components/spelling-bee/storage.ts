@@ -201,17 +201,27 @@ export async function postResultToOptionalSheets(
 
 export async function fetchNotionSpellingResults(
   notionBridgeUrl: string | undefined
-): Promise<{ entries: LeaderboardEntry[]; messages: PlayerWallMessage[] } | null> {
+): Promise<{
+  ok: boolean;
+  notionConfigured?: boolean;
+  entries: LeaderboardEntry[];
+  messages: PlayerWallMessage[];
+} | null> {
   if (!notionBridgeUrl) return null;
   const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
   try {
     const res = await fetch(`${cleanBase}/spelling-results`, { cache: 'no-cache' });
     if (!res.ok) return null;
     const data = (await res.json()) as {
+      ok?: boolean;
+      notionConfigured?: boolean;
       entries?: LeaderboardEntry[];
       messages?: PlayerWallMessage[];
     };
+    if (data.ok === false || data.notionConfigured === false) return null;
     return {
+      ok: true,
+      notionConfigured: true,
       entries: Array.isArray(data.entries) ? sortLeaderboard(data.entries) : [],
       messages: Array.isArray(data.messages) ? data.messages.slice(0, 12) : [],
     };

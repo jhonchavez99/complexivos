@@ -110,8 +110,8 @@ export function CoordinatorTab({
     setSpellingProgress(loadLeaderboard());
     if (notionBridgeUrl) {
       fetchNotionSpellingResults(notionBridgeUrl).then((remote) => {
-        if (remote && remote.entries.length > 0) {
-          setSpellingProgress((local) => sortLeaderboard([...local, ...remote.entries]));
+        if (remote) {
+          setSpellingProgress(sortLeaderboard(remote.entries));
         }
       });
     }

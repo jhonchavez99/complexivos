@@ -234,26 +234,7 @@ export function PracticeView({
       setPlayerEmoji('');
       setStage('report');
     },
-    [stopAllTimers, onFocusModeChange]
-  );
-
-  const resetForNextWord = useCallback(
-    (nextIndex: number, list: SpellingBeeWord[]) => {
-      stopTimer();
-      submitLockRef.current = false;
-      setPracticeIndex(nextIndex);
-      setTypedSpelling('');
-      setLifelinesThisWord([]);
-      setTicksLeft(WORD_TIME_TICKS);
-      ticksLeftRef.current = WORD_TIME_TICKS;
-      setFeedbackOverlay(null);
-      setLifelineOverlay(null);
-      setWordPhase('awaiting_audio');
-      if (nextIndex >= list.length) {
-        finishToReport(results, false);
-      }
-    },
-    [stopTimer, finishToReport, results]
+    [stopAllTimers, onFocusModeChange, setStage]
   );
 
   const handleSubmission = useCallback(
@@ -651,10 +632,26 @@ export function PracticeView({
     stopAllTimers();
     clearCheckpoint();
     onFocusModeChange(false);
-    setStage('setup');
+    submitLockRef.current = false;
     setShowMistakeEndBanner(false);
     setSaveState('idle');
-    resetForNextWord(0, []);
+    setPracticeList([]);
+    setPracticeIndex(0);
+    setStreak(0);
+    setBestStreak(0);
+    setCorrectCount(0);
+    setMistakeCount(0);
+    setResults([]);
+    setTypedSpelling('');
+    setLifelinesThisWord([]);
+    setTicksLeft(WORD_TIME_TICKS);
+    ticksLeftRef.current = WORD_TIME_TICKS;
+    setFeedbackOverlay(null);
+    setLifelineOverlay(null);
+    setWordPhase('awaiting_audio');
+    setStage('setup');
+    onLeaderboardUpdated();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // --- Timer display helpers ---

@@ -75,9 +75,14 @@ export function SpellingBeeTab({
     if (sheetsUrl && !sheetsUrl.includes('script.google.com')) {
       fetchNotionSpellingResults(sheetsUrl).then((remote) => {
         if (!remote) return;
-        setLeaderboard(sortLeaderboard([...localEntries, ...remote.entries]));
-        if (remote.messages.length > 0) {
-          setMessages([...remote.messages, ...localMsgs].slice(0, 12));
+        const sorted = sortLeaderboard(remote.entries);
+        setLeaderboard(sorted);
+        setMessages(remote.messages.slice(0, 12));
+        try {
+          localStorage.setItem('maslow_bee_leaderboard_v1', JSON.stringify(sorted));
+          localStorage.setItem('maslow_bee_messages_v1', JSON.stringify(remote.messages.slice(0, 12)));
+        } catch {
+          // ignore
         }
       });
     }
