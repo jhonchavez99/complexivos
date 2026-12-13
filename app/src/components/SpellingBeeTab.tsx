@@ -1,252 +1,135 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowRight, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { GRADE_LABELS, type GradeId, type SpellingBeeWord } from '../types';
-import { speakUK } from '../data/wordDictionary';
-import { GiftBoxIcon } from './FestiveChrome';
+import { MASLOW_7TH_SPELLING_WORDS } from '../data/maslowSpellingBee';
+import { LeaderboardView } from './spelling-bee/LeaderboardView';
+import { PracticeView } from './spelling-bee/PracticeView';
+import { RulesView } from './spelling-bee/RulesView';
+import {
+  loadLeaderboard,
+  loadPlayerMessages,
+  type LeaderboardEntry,
+  type PlayerWallMessage,
+} from './spelling-bee/storage';
+import { VocabularyView } from './spelling-bee/VocabularyView';
+import { WordGuideView } from './spelling-bee/WordGuideView';
+
+type BeeTabId = 'practice' | 'vocabulary' | 'guide' | 'rules' | 'leaderboard';
 
 interface SpellingBeeTabProps {
   selectedGrade: GradeId;
   maslowWords: SpellingBeeWord[];
-  externalPlatformUrl: string;
+  sheetsUrl?: string;
+  contestDate?: string;
   onBack: () => void;
 }
+
+const BEE_TABS: { id: BeeTabId; label: string }[] = [
+  { id: 'practice', label: 'Practice' },
+  { id: 'vocabulary', label: 'Vocabulary' },
+  { id: 'guide', label: 'Word Guide' },
+  { id: 'rules', label: 'Rules' },
+  { id: 'leaderboard', label: 'Hall of Fame' },
+];
 
 export function SpellingBeeTab({
   selectedGrade,
   maslowWords,
-  externalPlatformUrl,
+  sheetsUrl,
+  contestDate,
   onBack,
 }: SpellingBeeTabProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [inputValue, setInputValue] = useState('');
-  const [feedback, setFeedback] = useState<{
-    text: string;
-    tone: 'neutral' | 'correct' | 'error';
-  } | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [activeTab, setActiveTab] = useState<BeeTabId>('practice');
+  const [practiceFocusLocked, setPracticeFocusLocked] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
+  const [messages, setMessages] = useState<PlayerWallMessage[]>(() => loadPlayerMessages());
 
-  const total = maslowWords.length;
-  const currentWord = total > 0 ? maslowWords[currentIndex % total] : null;
-  const progressPercent = total > 0 ? Math.round((((currentIndex % total) + 1) / total) * 100) : 0;
+  const activeWords = useMemo(
+    () => (maslowWords.length > 0 ? maslowWords : MASLOW_7TH_SPELLING_WORDS),
+    [maslowWords]
+  );
 
-  const handleCheck = (e: FormEvent) => {
-    e.preventDefault();
-    if (!currentWord) return;
-    const value = inputValue.trim().toLowerCase();
-    const target = currentWord.palabra.trim().toLowerCase();
+  const refreshBoard = useCallback(() => {
+    setLeaderboard(loadLeaderboard());
+    setMessages(loadPlayerMessages());
+  }, []);
 
-    if (!value) {
-      setFeedback({ text: 'Listen and type the word.', tone: 'neutral' });
-      return;
-    }
-
-    if (value === target) {
-      setCorrectCount((c) => c + 1);
-      setFeedback({ text: `Correct — "${currentWord.palabra}".`, tone: 'correct' });
-    } else {
-      setFeedback({
-        text: `Not quite — try Slow Speed. ("${currentWord.palabra}")`,
-        tone: 'error',
-      });
-    }
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((i) => (i + 1) % Math.max(total, 1));
-    setInputValue('');
-    setFeedback(null);
-  };
-
-  const handleReset = () => {
-    setCurrentIndex(0);
-    setInputValue('');
-    setFeedback(null);
-    setCorrectCount(0);
+  const handleTabChange = (tab: BeeTabId) => {
+    if (practiceFocusLocked && tab !== 'practice') return;
+    setActiveTab(tab);
+    if (tab === 'leaderboard') refreshBoard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div className="min-h-screen flex flex-col relative z-10 fade-in">
-      <header className="w-full max-w-xl mx-auto px-6 pt-8 pb-4 flex flex-col gap-6">
-        <div className="flex items-center justify-between">
+      {/* Stitch Holiday Header Bar for Spelling Bee Trainer */}
+      <header className="relative z-20 w-full border-b border-light-outline-variant bg-light-surface-container-lowest no-print">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
           <button
             type="button"
+            disabled={practiceFocusLocked}
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 py-2 -ml-4 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:text-light-on-surface hover:bg-light-surface-container disabled:opacity-40 disabled:cursor-not-allowed self-start md:self-auto"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               arrow_back
             </span>
-            <span>Back to {GRADE_LABELS[selectedGrade]}</span>
+            <span>{GRADE_LABELS[selectedGrade]}</span>
           </button>
 
-          {total > 0 && (
-            <button
-              type="button"
-              onClick={handleReset}
-              title="Reset"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-light-on-surface-variant hover:text-light-primary"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Score: {correctCount}</span>
-            </button>
-          )}
-        </div>
+          <nav aria-label="Spelling Bee sections" className="md:mx-auto">
+            <div className="inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1">
+              {BEE_TABS.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={practiceFocusLocked && tab.id !== 'practice'}
+                    onClick={() => handleTabChange(tab.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`px-3.5 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isActive
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="font-headline text-base font-bold text-light-on-surface">
-              Spelling Bee Trainer — Maslow
-            </span>
-            <span className="font-label text-sm font-bold text-light-on-surface-variant tabular-nums">
-              {total > 0 ? `Word ${(currentIndex % total) + 1} of ${total}` : '0 words'}
-            </span>
-          </div>
-          <div
-            className="w-full h-2 rounded-full bg-light-surface-container overflow-hidden"
-            role="progressbar"
-            aria-valuenow={total > 0 ? (currentIndex % total) + 1 : 0}
-            aria-valuemin={0}
-            aria-valuemax={total}
-          >
-            <div
-              className="h-full rounded-full bg-light-primary transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+          <div className="hidden md:block w-28" aria-hidden="true" />
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-xl mx-auto px-6 pb-12 flex flex-col items-center justify-center gap-6">
-        <article className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-8 sm:p-10 flex flex-col items-center gap-6">
-          <img
-            src="./images/stitch/spelling-bee-1.png"
-            alt="Spelling Bee"
-            className="comic-bw w-28 h-28 object-contain rounded-md"
+      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        {activeTab === 'practice' && (
+          <PracticeView
+            words={activeWords}
+            leaderboard={leaderboard}
+            sheetsUrl={sheetsUrl}
+            onFocusModeChange={setPracticeFocusLocked}
+            onLeaderboardUpdated={refreshBoard}
           />
+        )}
 
-          {total === 0 || !currentWord ? (
-            <div className="text-center space-y-4 w-full">
-              <div className="space-y-1">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-light-on-surface">
-                  Maslow Word List
-                </h1>
-                <p className="font-body text-sm text-light-on-surface-variant">
-                  Words coming soon.
-                </p>
-              </div>
+        {activeTab === 'vocabulary' && <VocabularyView words={activeWords} />}
 
-              {externalPlatformUrl && (
-                <a
-                  href={externalPlatformUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
-                >
-                  <span>External Practice</span>
-                  <ArrowUpRight className="w-4 h-4 text-light-primary" />
-                </a>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-col items-center gap-6 w-full">
-                <div className="flex flex-col items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => speakUK(currentWord.palabra, 0.92)}
-                    aria-label="Listen to Word (UK)"
-                    className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-light-primary text-light-on-primary transition-transform hover:scale-105"
-                  >
-                    <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
-                      graphic_eq
-                    </span>
-                  </button>
-                  <span className="font-label text-base font-bold text-light-on-surface">
-                    Listen (UK)
-                  </span>
-                </div>
+        {activeTab === 'guide' && <WordGuideView words={activeWords} />}
 
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => speakUK(currentWord.palabra, 0.58)}
-                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
-                  >
-                    Slow Speed
-                  </button>
+        {activeTab === 'rules' && <RulesView />}
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      speakUK(
-                        currentWord.ejemplo || `The word is ${currentWord.palabra}.`,
-                        0.9
-                      )
-                    }
-                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:bg-light-primary-container transition-colors"
-                  >
-                    Hear in a Sentence
-                  </button>
-                </div>
-              </div>
-
-              <form onSubmit={handleCheck} className="w-full flex flex-col gap-5" noValidate>
-                <label className="w-full">
-                  <span className="sr-only">Type the word</span>
-                  <input
-                    type="text"
-                    value={inputValue}
-                    onChange={(e) => {
-                      setInputValue(e.target.value);
-                      if (feedback) setFeedback(null);
-                    }}
-                    placeholder="Type the word here..."
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    className="w-full px-6 py-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant font-headline text-xl font-bold text-center tracking-wider focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary-container transition-colors"
-                  />
-                </label>
-
-                {feedback && (
-                  <p
-                    className={`font-body text-sm font-bold text-center ${
-                      feedback.tone === 'correct'
-                        ? 'text-light-secondary'
-                        : feedback.tone === 'error'
-                        ? 'text-light-error'
-                        : 'text-light-on-surface-variant'
-                    }`}
-                  >
-                    {feedback.text}
-                  </p>
-                )}
-
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    type="submit"
-                    className="gift-btn flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-light-primary text-light-on-primary font-label text-base font-bold hover:opacity-95"
-                  >
-                    <GiftBoxIcon className="w-5 h-5" />
-                    <span>Check Spelling</span>
-                  </button>
-
-                  {total > 1 && (
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary transition-colors"
-                    >
-                      <span>Next</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </form>
-            </>
-          )}
-        </article>
+        {activeTab === 'leaderboard' && (
+          <LeaderboardView
+            entries={leaderboard}
+            messages={messages}
+            contestDateIso={contestDate}
+            onRefresh={refreshBoard}
+          />
+        )}
       </main>
     </div>
   );

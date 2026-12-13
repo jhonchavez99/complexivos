@@ -10,7 +10,11 @@ export interface WordEntry {
 declare global {
   interface Window {
     responsiveVoice?: {
-      speak: (text: string, voice: string, params?: { rate?: number; pitch?: number }) => void;
+      speak: (
+        text: string,
+        voice: string,
+        params?: { rate?: number; pitch?: number; volume?: number; onend?: () => void }
+      ) => void;
       cancel: () => void;
       voiceSupport?: () => boolean;
     };
@@ -669,13 +673,36 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.addEventListener?.('voiceschanged', refreshUKVoiceCache);
 }
 
+let activeUtteranceRef: SpeechSynthesisUtterance | null = null;
+
 /**
  * Forces British English (UK) pronunciation across all devices.
  * Primary: ResponsiveVoice ("UK English Female").
  * Fallback: Web Speech API strictly locked to en-GB voice.
+ * Optional onEnd callback fires once when speech ends (with safety timeout so UI never freezes).
  */
-export function speakUK(text: string, rate = 0.92): void {
-  if (typeof window === 'undefined' || !text.trim()) return;
+export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
+  if (typeof window === 'undefined' || !text.trim()) {
+    onEnd?.();
+    return;
+  }
+
+  let settled = false;
+  let safetyTimer: number | null = null;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    if (safetyTimer !== null) {
+      window.clearTimeout(safetyTimer);
+      safetyTimer = null;
+    }
+    onEnd?.();
+  };
+
+  if (onEnd) {
+    const estimatedMs = Math.max(2400, Math.min(8000, text.length * 140 + 1200));
+    safetyTimer = window.setTimeout(finish, estimatedMs);
+  }
 
   // 1. Guaranteed UK English via ResponsiveVoice
   if (
@@ -685,7 +712,12 @@ export function speakUK(text: string, rate = 0.92): void {
   ) {
     try {
       window.responsiveVoice.cancel();
-      window.responsiveVoice.speak(text, 'UK English Female', { rate, pitch: 1 });
+      window.responsiveVoice.speak(text, 'UK English Female', {
+        rate,
+        pitch: 1,
+        volume: 1,
+        ...(onEnd ? { onend: finish } : {}),
+      });
       return;
     } catch {
       // Fall through to Web Speech API
@@ -698,6 +730,7 @@ export function speakUK(text: string, rate = 0.92): void {
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
+        activeUtteranceRef = utterance;
         utterance.lang = 'en-GB';
         utterance.rate = rate;
         const ukVoice = refreshUKVoiceCache();
@@ -705,9 +738,19 @@ export function speakUK(text: string, rate = 0.92): void {
           utterance.voice = ukVoice;
           utterance.lang = ukVoice.lang || 'en-GB';
         }
+        if (onEnd) {
+          utterance.onend = () => {
+            if (activeUtteranceRef === utterance) activeUtteranceRef = null;
+            finish();
+          };
+          utterance.onerror = () => {
+            if (activeUtteranceRef === utterance) activeUtteranceRef = null;
+            finish();
+          };
+        }
         window.speechSynthesis.speak(utterance);
       } catch {
-        // Speech unavailable
+        finish();
       }
     };
 
@@ -723,6 +766,25 @@ export function speakUK(text: string, rate = 0.92): void {
     } else {
       speakWithUK();
     }
+    return;
+  }
+
+  finish();
+}
+
+export function stopSpeakingUK(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.responsiveVoice?.cancel();
+  } catch {
+    // ignore
+  }
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // ignore
   }
 }
 

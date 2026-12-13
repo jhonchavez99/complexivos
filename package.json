@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "sync": "node scripts/sync-notion.mjs",
+    "sync:obsidian": "node scripts/sync-obsidian.mjs",
+    "sync:all": "node scripts/sync-notion.mjs && node scripts/sync-obsidian.mjs",
     "build": "tsc --noEmit && node scripts/clean-build.mjs && vite build",
     "preview": "vite preview --outDir ."
   },

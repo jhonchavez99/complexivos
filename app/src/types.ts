@@ -92,11 +92,16 @@ export interface MonthlyRoutine {
 
 export interface SpellingBeeWord {
   id: string;
+  num?: number;
   palabra: string;
   cursos: CourseFilter[];
   nivel: 'Basico' | 'Intermedio' | 'Avanzado' | string;
+  categoria?: string;
+  emoji?: string;
   significado: string;
   ejemplo: string;
+  ejemploOculto?: string;
+  variantesAceptadas?: string[];
 }
 
 export interface PortalMeta {
@@ -104,8 +109,10 @@ export interface PortalMeta {
   siteAccent: string;
   subtitle: string;
   spellingBeeUrl: string;
+  spellingBeeSheetsUrl?: string;
+  contestDate?: string;
   lastSyncedAt: string;
-  source: 'notion' | 'snapshot';
+  source: 'notion' | 'snapshot' | 'obsidian+notion';
 }
 
 export interface PortalData {

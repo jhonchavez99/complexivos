@@ -1,4 +1,5 @@
 import type { PortalData } from '../types';
+import { MASLOW_7TH_SPELLING_WORDS } from './maslowSpellingBee';
 
 export const FALLBACK_PORTAL_DATA: PortalData = {
   meta: {
@@ -6,8 +7,9 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
     siteAccent: 'EGB',
     subtitle: '5th, 6th & 7th Grade',
     spellingBeeUrl: 'https://jhonchavez99.github.io/',
-    lastSyncedAt: '2026-12-11T23:55:00-05:00',
-    source: 'snapshot',
+    contestDate: '2027-02-02T00:00:00',
+    lastSyncedAt: '2026-12-12T20:10:00-05:00',
+    source: 'obsidian+notion',
   },
   avisos: [
     {
@@ -84,5 +86,5 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
     letra:
       "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun",
   },
-  spellingBeeMaslow: [],
+  spellingBeeMaslow: MASLOW_7TH_SPELLING_WORDS,
 };

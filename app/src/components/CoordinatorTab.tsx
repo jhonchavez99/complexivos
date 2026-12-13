@@ -423,7 +423,7 @@ export function CoordinatorTab({
         </div>
 
         {maslowWords.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
             {maslowWords.map((w) => (
               <div
                 key={w.id}

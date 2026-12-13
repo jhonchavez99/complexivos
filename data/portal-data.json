@@ -4,14 +4,18 @@
     "siteAccent": "EGB",
     "subtitle": "5th, 6th & 7th Grade",
     "spellingBeeUrl": "https://jhonchavez99.github.io/",
-    "lastSyncedAt": "2026-12-11T23:55:00-05:00",
-    "source": "notion"
+    "lastSyncedAt": "2026-12-13T01:10:33.401Z",
+    "source": "obsidian+notion",
+    "contestDate": "2027-02-02T00:00:00"
   },
   "avisos": [
     {
       "id": "432b8d3c-21c4-812b-a3fb-c19702a58dd8",
       "titulo": "Song of the Month — Snowman (Sia)",
-      "cursos": ["7mo A", "7mo B"],
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
       "categoria": "General",
       "fecha": "2026-12-11",
       "resumen": "Click any word in the lyrics or tongue twister to hear UK pronunciation and see its meaning.",
@@ -79,5 +83,1165 @@
     "tongueTwister": "She sells seashells by the seashore. The shells she sells are surely seashells.",
     "letra": "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun"
   },
-  "spellingBeeMaslow": []
+  "spellingBeeMaslow": [
+    {
+      "id": "maslow-01",
+      "num": 1,
+      "palabra": "smartphone",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "📱",
+      "significado": "A mobile phone that connects to the internet and runs apps.",
+      "ejemplo": "She checked the weather forecast on her smartphone.",
+      "ejemploOculto": "She checked the weather forecast on her ***."
+    },
+    {
+      "id": "maslow-02",
+      "num": 2,
+      "palabra": "headphones",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "🎧",
+      "significado": "A pair of small speakers worn over the ears to listen to audio.",
+      "ejemplo": "He put on his headphones to practise listening.",
+      "ejemploOculto": "He put on his *** to practise listening."
+    },
+    {
+      "id": "maslow-03",
+      "num": 3,
+      "palabra": "download",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "⬇️",
+      "significado": "To copy a file or programme from the internet onto your device.",
+      "ejemplo": "You can download the study sheet from the portal.",
+      "ejemploOculto": "You can *** the study sheet from the portal."
+    },
+    {
+      "id": "maslow-04",
+      "num": 4,
+      "palabra": "upload",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "⬆️",
+      "significado": "To send a file or photo from your device to the internet.",
+      "ejemplo": "Please upload your finished project before Friday.",
+      "ejemploOculto": "Please *** your finished project before Friday."
+    },
+    {
+      "id": "maslow-05",
+      "num": 5,
+      "palabra": "file",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "📄",
+      "significado": "A document, picture, or set of data stored on a computer.",
+      "ejemplo": "Save the file with your name before closing the laptop.",
+      "ejemploOculto": "Save the *** with your name before closing the laptop."
+    },
+    {
+      "id": "maslow-06",
+      "num": 6,
+      "palabra": "blog",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "📝",
+      "significado": "A website where someone writes regular posts or stories online.",
+      "ejemplo": "Our class writes a weekly blog about science experiments.",
+      "ejemploOculto": "Our class writes a weekly *** about science experiments."
+    },
+    {
+      "id": "maslow-07",
+      "num": 7,
+      "palabra": "competition",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Technology",
+      "emoji": "🏆",
+      "significado": "An organised event where people try to win a prize or title.",
+      "ejemplo": "She practised every evening for the spelling competition.",
+      "ejemploOculto": "She practised every evening for the spelling ***."
+    },
+    {
+      "id": "maslow-08",
+      "num": 8,
+      "palabra": "citizen",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Technology",
+      "emoji": "🪪",
+      "significado": "A person who legally belongs to a country or behaves responsibly in a community.",
+      "ejemplo": "A good digital citizen stays kind and safe online.",
+      "ejemploOculto": "A good digital *** stays kind and safe online."
+    },
+    {
+      "id": "maslow-09",
+      "num": 9,
+      "palabra": "silly",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "🤪",
+      "significado": "Playful, funny, or lacking serious thought.",
+      "ejemplo": "Everyone laughed at the silly cartoon video.",
+      "ejemploOculto": "Everyone laughed at the *** cartoon video."
+    },
+    {
+      "id": "maslow-10",
+      "num": 10,
+      "palabra": "chat",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "💬",
+      "significado": "To talk in a friendly, informal way, in person or by messaging.",
+      "ejemplo": "We had a quick chat about the homework after class.",
+      "ejemploOculto": "We had a quick *** about the homework after class."
+    },
+    {
+      "id": "maslow-11",
+      "num": 11,
+      "palabra": "app",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "📲",
+      "significado": "A small software programme designed for a phone, tablet, or computer.",
+      "ejemplo": "This dictionary app helps me learn new English words.",
+      "ejemploOculto": "This dictionary *** helps me learn new English words."
+    },
+    {
+      "id": "maslow-12",
+      "num": 12,
+      "palabra": "videogames",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "🎮",
+      "significado": "Interactive electronic games played on a screen.",
+      "ejemplo": "He plays videogames only after finishing his homework.",
+      "ejemploOculto": "He plays *** only after finishing his homework.",
+      "variantesAceptadas": [
+        "video games"
+      ]
+    },
+    {
+      "id": "maslow-13",
+      "num": 13,
+      "palabra": "smart speaker",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Technology",
+      "emoji": "🔊",
+      "significado": "A wireless speaker controlled by voice commands via the internet.",
+      "ejemplo": "We asked the smart speaker to play our favourite song.",
+      "ejemploOculto": "We asked the *** to play our favourite song."
+    },
+    {
+      "id": "maslow-14",
+      "num": 14,
+      "palabra": "laptop",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "💻",
+      "significado": "A portable personal computer that folds shut for easy carrying.",
+      "ejemplo": "She typed her science report on a lightweight laptop.",
+      "ejemploOculto": "She typed her science report on a lightweight ***."
+    },
+    {
+      "id": "maslow-15",
+      "num": 15,
+      "palabra": "online",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Technology",
+      "emoji": "🌐",
+      "significado": "Connected to or available through the internet.",
+      "ejemplo": "Students can practise spelling online from home.",
+      "ejemploOculto": "Students can practise spelling *** from home."
+    },
+    {
+      "id": "maslow-16",
+      "num": 16,
+      "palabra": "turn on/off",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Technology",
+      "emoji": "🔌",
+      "significado": "To start or stop a machine, light, or electronic device.",
+      "ejemplo": "Remember to turn on/off the computer using the power button.",
+      "ejemploOculto": "Remember to *** the computer using the power button.",
+      "variantesAceptadas": [
+        "turn on",
+        "turn off",
+        "turn on / off"
+      ]
+    },
+    {
+      "id": "maslow-17",
+      "num": 17,
+      "palabra": "myths",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Myths & Creatures",
+      "emoji": "📜",
+      "significado": "Ancient traditional stories about heroes, gods, and magical creatures.",
+      "ejemplo": "Greek myths are full of brave heroes and strange beasts.",
+      "ejemploOculto": "Greek *** are full of brave heroes and strange beasts."
+    },
+    {
+      "id": "maslow-18",
+      "num": 18,
+      "palabra": "beast",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦁",
+      "significado": "A large, wild, or imaginary creature in a story.",
+      "ejemplo": "The legend described a giant beast guarding the mountain.",
+      "ejemploOculto": "The legend described a giant *** guarding the mountain."
+    },
+    {
+      "id": "maslow-19",
+      "num": 19,
+      "palabra": "centaur",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Myths & Creatures",
+      "emoji": "🏹",
+      "significado": "A mythical creature with the upper body of a human and the lower body of a horse.",
+      "ejemplo": "The wise centaur taught the young hero how to ride.",
+      "ejemploOculto": "The wise *** taught the young hero how to ride."
+    },
+    {
+      "id": "maslow-20",
+      "num": 20,
+      "palabra": "claws",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🐾",
+      "significado": "Sharp, curved nails on the feet of birds, cats, or mythical creatures.",
+      "ejemplo": "An eagle uses its strong claws to grip branches.",
+      "ejemploOculto": "An eagle uses its strong *** to grip branches."
+    },
+    {
+      "id": "maslow-21",
+      "num": 21,
+      "palabra": "dragon",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🐉",
+      "significado": "A huge mythical reptile with wings and the power to breathe fire.",
+      "ejemplo": "The golden dragon soared high above the castle towers.",
+      "ejemploOculto": "The golden *** soared high above the castle towers."
+    },
+    {
+      "id": "maslow-22",
+      "num": 22,
+      "palabra": "eagle",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦅",
+      "significado": "A large, powerful bird of prey with very keen eyesight.",
+      "ejemplo": "We spotted an eagle gliding silently across the valley.",
+      "ejemploOculto": "We spotted an *** gliding silently across the valley."
+    },
+    {
+      "id": "maslow-23",
+      "num": 23,
+      "palabra": "feathers",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Myths & Creatures",
+      "emoji": "🪶",
+      "significado": "Light, soft structures covering a bird’s body and wings.",
+      "ejemplo": "The bird spread its colourful feathers before flying away.",
+      "ejemploOculto": "The bird spread its colourful *** before flying away."
+    },
+    {
+      "id": "maslow-24",
+      "num": 24,
+      "palabra": "fur",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🐻",
+      "significado": "Thick, soft hair covering the body of many mammals.",
+      "ejemplo": "Polar bears have thick white fur to keep warm.",
+      "ejemploOculto": "Polar bears have thick white *** to keep warm."
+    },
+    {
+      "id": "maslow-25",
+      "num": 25,
+      "palabra": "griffin",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦅",
+      "significado": "A mythical creature with the head and wings of an eagle and the body of a lion.",
+      "ejemplo": "A stone griffin stood at the entrance to the palace.",
+      "ejemploOculto": "A stone *** stood at the entrance to the palace."
+    },
+    {
+      "id": "maslow-26",
+      "num": 26,
+      "palabra": "harpy",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Myths & Creatures",
+      "emoji": "🪶",
+      "significado": "A winged creature from Greek mythology (plural: harpies).",
+      "ejemplo": "In ancient stories, a harpy flew faster than the wind.",
+      "ejemploOculto": "In ancient stories, a *** flew faster than the wind.",
+      "variantesAceptadas": [
+        "harpies",
+        "harpy (harpies)"
+      ]
+    },
+    {
+      "id": "maslow-27",
+      "num": 27,
+      "palabra": "hero",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦸",
+      "significado": "A brave person admired for noble actions (plural: heroes).",
+      "ejemplo": "Every good story has a courageous hero who helps others.",
+      "ejemploOculto": "Every good story has a courageous *** who helps others.",
+      "variantesAceptadas": [
+        "heroes",
+        "hero (heroes)"
+      ]
+    },
+    {
+      "id": "maslow-28",
+      "num": 28,
+      "palabra": "horn",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦄",
+      "significado": "A hard, pointed growth on the head of some animals or mythical creatures.",
+      "ejemplo": "The unicorn had a shimmering silver horn on its forehead.",
+      "ejemploOculto": "The unicorn had a shimmering silver *** on its forehead."
+    },
+    {
+      "id": "maslow-29",
+      "num": 29,
+      "palabra": "mermaid",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Myths & Creatures",
+      "emoji": "🧜‍♀️",
+      "significado": "A mythical sea creature with a human upper body and a fish tail.",
+      "ejemplo": "Sailors told legends about seeing a mermaid near the reef.",
+      "ejemploOculto": "Sailors told legends about seeing a *** near the reef."
+    },
+    {
+      "id": "maslow-30",
+      "num": 30,
+      "palabra": "nest",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🪺",
+      "significado": "A shelter built by birds or creatures to lay eggs and raise young.",
+      "ejemplo": "The eagle built a huge nest on the rocky cliff.",
+      "ejemploOculto": "The eagle built a huge *** on the rocky cliff."
+    },
+    {
+      "id": "maslow-31",
+      "num": 31,
+      "palabra": "phoenix",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Myths & Creatures",
+      "emoji": "🔥",
+      "significado": "A magical bird in legends that rises again from its own ashes.",
+      "ejemplo": "The bright phoenix glowed with red and gold feathers.",
+      "ejemploOculto": "The bright *** glowed with red and gold feathers."
+    },
+    {
+      "id": "maslow-32",
+      "num": 32,
+      "palabra": "scales",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🐟",
+      "significado": "Small, flat, overlapping plates covering the skin of fish or reptiles.",
+      "ejemplo": "The dragon’s green scales shone brightly in the sunlight.",
+      "ejemploOculto": "The dragon’s green *** shone brightly in the sunlight."
+    },
+    {
+      "id": "maslow-33",
+      "num": 33,
+      "palabra": "siren",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Myths & Creatures",
+      "emoji": "🎶",
+      "significado": "A mythical sea creature known for enchanting singing, or a loud warning sound.",
+      "ejemplo": "In the old myth, sailors heard the song of a siren from afar.",
+      "ejemploOculto": "In the old myth, sailors heard the song of a *** from afar."
+    },
+    {
+      "id": "maslow-34",
+      "num": 34,
+      "palabra": "unicorn",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Myths & Creatures",
+      "emoji": "🦄",
+      "significado": "A mythical white horse with a single spiral horn on its head.",
+      "ejemplo": "She drew a graceful unicorn running through a forest.",
+      "ejemploOculto": "She drew a graceful *** running through a forest."
+    },
+    {
+      "id": "maslow-35",
+      "num": 35,
+      "palabra": "worried",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Myths & Creatures",
+      "emoji": "😟",
+      "significado": "Feeling anxious or uneasy about something that might happen.",
+      "ejemplo": "He felt worried before the test, but he did wonderfully.",
+      "ejemploOculto": "He felt *** before the test, but he did wonderfully."
+    },
+    {
+      "id": "maslow-37",
+      "num": 37,
+      "palabra": "clue",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Mystery & History",
+      "emoji": "🔍",
+      "significado": "A piece of information or evidence that helps solve a mystery.",
+      "ejemplo": "The detective discovered an important clue near the door.",
+      "ejemploOculto": "The detective discovered an important *** near the door."
+    },
+    {
+      "id": "maslow-38",
+      "num": 38,
+      "palabra": "detective",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Mystery & History",
+      "emoji": "🕵️",
+      "significado": "A person whose job is to investigate and solve mysteries or crimes.",
+      "ejemplo": "The clever detective followed every footprint in the garden.",
+      "ejemploOculto": "The clever *** followed every footprint in the garden."
+    },
+    {
+      "id": "maslow-39",
+      "num": 39,
+      "palabra": "murder",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Mystery & History",
+      "emoji": "📖",
+      "significado": "A serious crime often featured as the puzzle in classic mystery novels.",
+      "ejemplo": "Agatha Christie wrote many famous murder mystery books.",
+      "ejemploOculto": "Agatha Christie wrote many famous *** mystery books."
+    },
+    {
+      "id": "maslow-40",
+      "num": 40,
+      "palabra": "weapon",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Mystery & History",
+      "emoji": "🛡️",
+      "significado": "An object such as a sword or shield used in battles or history stories.",
+      "ejemplo": "The museum displays an ancient iron weapon from Rome.",
+      "ejemploOculto": "The museum displays an ancient iron *** from Rome."
+    },
+    {
+      "id": "maslow-41",
+      "num": 41,
+      "palabra": "board-game",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Mystery & History",
+      "emoji": "🎲",
+      "significado": "A game played by moving pieces across a printed board.",
+      "ejemplo": "Our family played a fun board-game on Sunday evening.",
+      "ejemploOculto": "Our family played a fun *** on Sunday evening.",
+      "variantesAceptadas": [
+        "board game"
+      ]
+    },
+    {
+      "id": "maslow-42",
+      "num": 42,
+      "palabra": "entertainment",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Mystery & History",
+      "emoji": "🎭",
+      "significado": "Shows, films, music, or games that amuse and interest people.",
+      "ejemplo": "The theatre provides wonderful entertainment for families.",
+      "ejemploOculto": "The theatre provides wonderful *** for families."
+    },
+    {
+      "id": "maslow-43",
+      "num": 43,
+      "palabra": "cartoon",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Mystery & History",
+      "emoji": "🎬",
+      "significado": "An animated film or humorous drawing created by artists.",
+      "ejemplo": "Saturday mornings are my favourite time to watch a cartoon.",
+      "ejemploOculto": "Saturday mornings are my favourite time to watch a ***."
+    },
+    {
+      "id": "maslow-44",
+      "num": 44,
+      "palabra": "wood",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Mystery & History",
+      "emoji": "🪵",
+      "significado": "The hard natural material that forms the trunks and branches of trees.",
+      "ejemplo": "The carpenter carved a smooth chess piece from wood.",
+      "ejemploOculto": "The carpenter carved a smooth chess piece from ***."
+    },
+    {
+      "id": "maslow-45",
+      "num": 45,
+      "palabra": "ancient",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Mystery & History",
+      "emoji": "🏛️",
+      "significado": "Belonging to the very distant past, thousands of years ago.",
+      "ejemplo": "Archaeologists studied the ruins of an ancient temple.",
+      "ejemploOculto": "Archaeologists studied the ruins of an *** temple."
+    },
+    {
+      "id": "maslow-46",
+      "num": 46,
+      "palabra": "spots",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Mystery & History",
+      "emoji": "🐆",
+      "significado": "Small round marks or dots of a different colour on a surface.",
+      "ejemplo": "A leopard is easy to recognise by its dark spots.",
+      "ejemploOculto": "A leopard is easy to recognise by its dark ***."
+    },
+    {
+      "id": "maslow-47",
+      "num": 47,
+      "palabra": "air",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "💨",
+      "significado": "The invisible mixture of gases surrounding Earth that we breathe.",
+      "ejemplo": "Fresh mountain air feels crisp and cool in the morning.",
+      "ejemploOculto": "Fresh mountain *** feels crisp and cool in the morning."
+    },
+    {
+      "id": "maslow-48",
+      "num": 48,
+      "palabra": "astronaut",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Space & Transport",
+      "emoji": "👩‍🚀",
+      "significado": "A person trained to travel and work in outer space.",
+      "ejemplo": "The astronaut floated gently inside the space station.",
+      "ejemploOculto": "The *** floated gently inside the space station."
+    },
+    {
+      "id": "maslow-49",
+      "num": 49,
+      "palabra": "business",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Space & Transport",
+      "emoji": "💼",
+      "significado": "Work related to making, buying, or selling goods and services.",
+      "ejemplo": "Her aunt opened a small eco-friendly travel business.",
+      "ejemploOculto": "Her aunt opened a small eco-friendly travel ***."
+    },
+    {
+      "id": "maslow-50",
+      "num": 50,
+      "palabra": "Earth",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🌍",
+      "significado": "The third planet from the Sun and our home in the solar system.",
+      "ejemplo": "From space, planet Earth looks like a bright blue marble.",
+      "ejemploOculto": "From space, planet *** looks like a bright blue marble."
+    },
+    {
+      "id": "maslow-51",
+      "num": 51,
+      "palabra": "Mars",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🔴",
+      "significado": "The fourth planet from the Sun, known as the Red Planet.",
+      "ejemplo": "Scientists send robotic rovers to explore the surface of Mars.",
+      "ejemploOculto": "Scientists send robotic rovers to explore the surface of ***."
+    },
+    {
+      "id": "maslow-52",
+      "num": 52,
+      "palabra": "engineer",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Space & Transport",
+      "emoji": "🛠️",
+      "significado": "A specialist who designs, builds, or maintains machines and structures.",
+      "ejemplo": "The aerospace engineer tested the new rocket engine.",
+      "ejemploOculto": "The aerospace *** tested the new rocket engine."
+    },
+    {
+      "id": "maslow-53",
+      "num": 53,
+      "palabra": "float",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🎈",
+      "significado": "To stay lightly suspended in air or on the surface of water.",
+      "ejemplo": "Without gravity, pencils float freely across the cabin.",
+      "ejemploOculto": "Without gravity, pencils *** freely across the cabin."
+    },
+    {
+      "id": "maslow-54",
+      "num": 54,
+      "palabra": "moon",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🌙",
+      "significado": "The natural satellite that orbits Earth and shines at night.",
+      "ejemplo": "The full moon lit up the snowy rooftops tonight.",
+      "ejemploOculto": "The full *** lit up the snowy rooftops tonight."
+    },
+    {
+      "id": "maslow-55",
+      "num": 55,
+      "palabra": "rocket",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🚀",
+      "significado": "A tall cylindrical spacecraft launched into space by powerful engines.",
+      "ejemplo": "Everyone counted down as the rocket lifted off.",
+      "ejemploOculto": "Everyone counted down as the *** lifted off."
+    },
+    {
+      "id": "maslow-56",
+      "num": 56,
+      "palabra": "spaceships",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Space & Transport",
+      "emoji": "🛸",
+      "significado": "Vehicles designed to carry travellers through outer space.",
+      "ejemplo": "In the future, spaceships might visit distant planets.",
+      "ejemploOculto": "In the future, *** might visit distant planets."
+    },
+    {
+      "id": "maslow-57",
+      "num": 57,
+      "palabra": "tourist",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Space & Transport",
+      "emoji": "📸",
+      "significado": "A person who travels to visit new places for holiday and pleasure.",
+      "ejemplo": "Every tourist loves taking photos of the historic square.",
+      "ejemploOculto": "Every *** loves taking photos of the historic square."
+    },
+    {
+      "id": "maslow-58",
+      "num": 58,
+      "palabra": "transportation",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Space & Transport",
+      "emoji": "🚆",
+      "significado": "Systems and vehicles used to move people or goods from place to place.",
+      "ejemplo": "Electric trains are a clean form of public transportation.",
+      "ejemploOculto": "Electric trains are a clean form of public ***."
+    },
+    {
+      "id": "maslow-59",
+      "num": 59,
+      "palabra": "travel",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "✈️",
+      "significado": "To journey from one place or country to another.",
+      "ejemplo": "I would love to travel around the world one day.",
+      "ejemploOculto": "I would love to *** around the world one day."
+    },
+    {
+      "id": "maslow-60",
+      "num": 60,
+      "palabra": "space",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🌌",
+      "significado": "The vast area beyond Earth’s atmosphere containing stars and planets.",
+      "ejemplo": "Satellites orbit Earth high above in outer space.",
+      "ejemploOculto": "Satellites orbit Earth high above in outer ***."
+    },
+    {
+      "id": "maslow-61",
+      "num": 61,
+      "palabra": "carplane",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Space & Transport",
+      "emoji": "🛩️",
+      "significado": "A futuristic vehicle that can both drive on roads and fly like a plane.",
+      "ejemplo": "I think we will commute to school in a carplane one day.",
+      "ejemploOculto": "I think we will commute to school in a *** one day."
+    },
+    {
+      "id": "maslow-62",
+      "num": 62,
+      "palabra": "robot",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🤖",
+      "significado": "A programmable machine capable of carrying out complex tasks.",
+      "ejemplo": "Our science club built a small robot that follows a line.",
+      "ejemploOculto": "Our science club built a small *** that follows a line."
+    },
+    {
+      "id": "maslow-63",
+      "num": 63,
+      "palabra": "population",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Space & Transport",
+      "emoji": "🏙️",
+      "significado": "The total number of people living in a city, country, or region.",
+      "ejemplo": "The city’s population has grown steadily over ten years.",
+      "ejemploOculto": "The city’s *** has grown steadily over ten years."
+    },
+    {
+      "id": "maslow-64",
+      "num": 64,
+      "palabra": "star",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "⭐",
+      "significado": "A huge ball of glowing gas that shines brightly in the night sky.",
+      "ejemplo": "The Sun is the closest star to our planet.",
+      "ejemploOculto": "The Sun is the closest *** to our planet."
+    },
+    {
+      "id": "maslow-65",
+      "num": 65,
+      "palabra": "pilot",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Space & Transport",
+      "emoji": "🧑‍✈️",
+      "significado": "A trained person who flies an aeroplane or spacecraft.",
+      "ejemplo": "The pilot welcomed passengers before take-off.",
+      "ejemploOculto": "The *** welcomed passengers before take-off."
+    },
+    {
+      "id": "maslow-66",
+      "num": 66,
+      "palabra": "cushions",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "🛋️",
+      "significado": "Soft pads or cartilage structures that protect and absorb shock.",
+      "ejemplo": "Soft cartilage cushions the bones in your joints.",
+      "ejemploOculto": "Soft cartilage *** the bones in your joints."
+    },
+    {
+      "id": "maslow-67",
+      "num": 67,
+      "palabra": "muscles",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "💪",
+      "significado": "Tissues in the body that contract to produce movement and strength.",
+      "ejemplo": "Swimming exercises almost all the muscles in your body.",
+      "ejemploOculto": "Swimming exercises almost all the *** in your body."
+    },
+    {
+      "id": "maslow-68",
+      "num": 68,
+      "palabra": "smooth",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Body & Health",
+      "emoji": "✨",
+      "significado": "Having an even surface without lumps or rough edges; a type of involuntary muscle.",
+      "ejemplo": "Smooth muscles work automatically inside the stomach.",
+      "ejemploOculto": "*** muscles work automatically inside the stomach."
+    },
+    {
+      "id": "maslow-69",
+      "num": 69,
+      "palabra": "spinal cord",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Body & Health",
+      "emoji": "🦴",
+      "significado": "The bundle of nerves running down the spine connecting the brain to the body.",
+      "ejemplo": "The spinal cord carries fast nerve signals to your muscles.",
+      "ejemploOculto": "The *** carries fast nerve signals to your muscles."
+    },
+    {
+      "id": "maslow-70",
+      "num": 70,
+      "palabra": "reflex",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "⚡",
+      "significado": "A quick, automatic body reaction that happens without thinking.",
+      "ejemplo": "Pulling your hand away from something hot is a reflex.",
+      "ejemploOculto": "Pulling your hand away from something hot is a ***."
+    },
+    {
+      "id": "maslow-71",
+      "num": 71,
+      "palabra": "substances",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Body & Health",
+      "emoji": "🧪",
+      "significado": "Particular kinds of matter or chemical materials with distinct properties.",
+      "ejemplo": "Plants absorb water and mineral substances from the soil.",
+      "ejemploOculto": "Plants absorb water and mineral *** from the soil."
+    },
+    {
+      "id": "maslow-72",
+      "num": 72,
+      "palabra": "transform",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "🔄",
+      "significado": "To change something completely in form, appearance, or function.",
+      "ejemplo": "Our digestive system helps transform food into energy.",
+      "ejemploOculto": "Our digestive system helps *** food into energy."
+    },
+    {
+      "id": "maslow-73",
+      "num": 73,
+      "palabra": "excrete",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Body & Health",
+      "emoji": "💧",
+      "significado": "To remove waste substances naturally from a living organism.",
+      "ejemplo": "Kidneys filter the blood and help excrete waste.",
+      "ejemploOculto": "Kidneys filter the blood and help *** waste."
+    },
+    {
+      "id": "maslow-74",
+      "num": 74,
+      "palabra": "oxygen",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "🫁",
+      "significado": "The vital gas in the air that living creatures breathe to survive.",
+      "ejemplo": "Green trees release fresh oxygen into the atmosphere.",
+      "ejemploOculto": "Green trees release fresh *** into the atmosphere."
+    },
+    {
+      "id": "maslow-75",
+      "num": 75,
+      "palabra": "healthy",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Basico",
+      "categoria": "Body & Health",
+      "emoji": "🥗",
+      "significado": "In good physical condition; helping to keep your body strong and well.",
+      "ejemplo": "Eating fruit and sleeping well keeps you healthy.",
+      "ejemploOculto": "Eating fruit and sleeping well keeps you ***."
+    },
+    {
+      "id": "maslow-76",
+      "num": 76,
+      "palabra": "nutrition",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Avanzado",
+      "categoria": "Body & Health",
+      "emoji": "🍎",
+      "significado": "The process of taking in nourishing food needed for growth and health.",
+      "ejemplo": "Good nutrition gives students energy to focus in class.",
+      "ejemploOculto": "Good *** gives students energy to focus in class."
+    },
+    {
+      "id": "maslow-77",
+      "num": 77,
+      "palabra": "harmful",
+      "cursos": [
+        "7mo A",
+        "7mo B"
+      ],
+      "nivel": "Intermedio",
+      "categoria": "Body & Health",
+      "emoji": "⚠️",
+      "significado": "Causing or likely to cause damage, injury, or illness.",
+      "ejemplo": "Too much air pollution can be harmful to our lungs.",
+      "ejemploOculto": "Too much air pollution can be *** to our lungs."
+    }
+  ]
 }

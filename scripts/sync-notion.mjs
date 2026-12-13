@@ -303,9 +303,9 @@ async function main() {
           }))
           .sort((a, b) => a.orden - b.orden);
 
-  const spellingBeeMaslow =
+  const notionMaslowWords =
     maslowRaw === null
-      ? existing?.spellingBeeMaslow || []
+      ? []
       : maslowRaw
           .filter((page) => readCheckbox(findProp(page.properties, 'Publicado')))
           .map((page) => {
@@ -313,13 +313,26 @@ async function main() {
             return {
               id: page.id,
               palabra: readTitle(findProp(page.properties, 'Palabra', 'Word', 'Titulo')),
-              cursos: cursos.length ? cursos : ['Todos'],
-              nivel: readSelect(findProp(page.properties, 'Nivel')) || 'Basico',
+              cursos: cursos.length ? cursos : ['7mo A', '7mo B'],
+              nivel: readSelect(findProp(page.properties, 'Nivel')) || 'Intermedio',
               significado: readRichText(findProp(page.properties, 'Significado', 'Meaning')),
               ejemplo: readRichText(findProp(page.properties, 'Ejemplo', 'Example')),
             };
           })
           .filter((item) => item.palabra.length > 0);
+
+  // Preserve Obsidian-synced Maslow words and merge any additional Notion rows cleanly
+  const existingObsidianWords = (existing?.spellingBeeMaslow || []).filter((w) =>
+    String(w?.id || '').startsWith('maslow-')
+  );
+  const existingKeys = new Set(existingObsidianWords.map((w) => w.palabra.toLowerCase()));
+  const spellingBeeMaslow =
+    maslowRaw === null
+      ? existing?.spellingBeeMaslow || []
+      : [
+          ...existingObsidianWords,
+          ...notionMaslowWords.filter((w) => !existingKeys.has(w.palabra.toLowerCase())),
+        ];
 
   let rutinaMensual = existing?.rutinaMensual || null;
   if (rutinaRaw !== null) {

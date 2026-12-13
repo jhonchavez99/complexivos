@@ -1,0 +1,194 @@
+import type { SpellingBeeWord } from '../../types';
+
+export interface PracticeWordResult {
+  word: string;
+  typed: string;
+  isCorrect: boolean;
+  timeSpent: string;
+  lifelines: string;
+}
+
+export interface PracticeCheckpoint {
+  studentName: string;
+  studentSurname: string;
+  course: string;
+  category: string;
+  practiceList: SpellingBeeWord[];
+  practiceIndex: number;
+  streak: number;
+  bestStreak: number;
+  correctCount: number;
+  mistakeCount: number;
+  results: PracticeWordResult[];
+  usedLifelines: { replay: boolean; example: boolean; def: boolean };
+  attemptDate: string;
+  refreshCount: number;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  course: string;
+  streak: number;
+  accuracy: number;
+  avgTime: number;
+  correctCount: number;
+  totalWords: number;
+  lifelinesUsed: number;
+  timestamp: string;
+}
+
+export interface PlayerWallMessage {
+  id: string;
+  name: string;
+  course: string;
+  accuracy: number;
+  content: string;
+  kind: 'message' | 'emoji';
+  timestamp: string;
+}
+
+export const CHECKPOINT_KEY = 'maslow_bee_checkpoint_v1';
+export const LEADERBOARD_KEY = 'maslow_bee_leaderboard_v1';
+export const MESSAGES_KEY = 'maslow_bee_messages_v1';
+
+export const WALL_EMOJIS = ['🎉', '🔥', '👏', '⭐', '💪', '🏆', '😊', '❄️'] as const;
+
+export function loadCheckpoint(): PracticeCheckpoint | null {
+  try {
+    const raw = localStorage.getItem(CHECKPOINT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PracticeCheckpoint;
+    if (!parsed || !Array.isArray(parsed.practiceList) || parsed.practiceList.length === 0) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCheckpoint(data: PracticeCheckpoint): void {
+  try {
+    localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(data));
+  } catch {
+    // Storage full or unavailable
+  }
+}
+
+export function clearCheckpoint(): void {
+  try {
+    localStorage.removeItem(CHECKPOINT_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function sortLeaderboard(entries: LeaderboardEntry[]): LeaderboardEntry[] {
+  const bestByStudent = new Map<string, LeaderboardEntry>();
+  for (const item of entries) {
+    if (!item || !item.name) continue;
+    const key = `${item.name.trim().toLowerCase()}__${(item.course || '').trim().toLowerCase()}`;
+    const existing = bestByStudent.get(key);
+    if (!existing) {
+      bestByStudent.set(key, item);
+      continue;
+    }
+    const isBetter =
+      item.streak > existing.streak ||
+      (item.streak === existing.streak && item.accuracy > existing.accuracy) ||
+      (item.streak === existing.streak &&
+        item.accuracy === existing.accuracy &&
+        item.avgTime < existing.avgTime);
+    if (isBetter) {
+      bestByStudent.set(key, item);
+    }
+  }
+
+  return Array.from(bestByStudent.values()).sort((a, b) => {
+    if (b.streak !== a.streak) return b.streak - a.streak;
+    if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+    return a.avgTime - b.avgTime;
+  });
+}
+
+export function loadLeaderboard(): LeaderboardEntry[] {
+  try {
+    const raw = localStorage.getItem(LEADERBOARD_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? sortLeaderboard(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLeaderboardEntry(entry: LeaderboardEntry): LeaderboardEntry[] {
+  const current = loadLeaderboard();
+  const next = sortLeaderboard([...current, entry]);
+  try {
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+  return next;
+}
+
+export function loadPlayerMessages(): PlayerWallMessage[] {
+  try {
+    const raw = localStorage.getItem(MESSAGES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePlayerMessage(msg: PlayerWallMessage): PlayerWallMessage[] {
+  const current = loadPlayerMessages();
+  const next = [msg, ...current].slice(0, 12);
+  try {
+    localStorage.setItem(MESSAGES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore
+  }
+  return next;
+}
+
+export async function postResultToOptionalSheets(
+  sheetsUrl: string | undefined,
+  entry: LeaderboardEntry,
+  wallMessage: PlayerWallMessage | null,
+  results: PracticeWordResult[]
+): Promise<boolean> {
+  if (!sheetsUrl) return false;
+  try {
+    const payload = {
+      studentName: entry.name,
+      grade: entry.course,
+      correctCount: entry.correctCount,
+      totalWords: entry.totalWords,
+      accuracy: entry.accuracy,
+      bestStreak: entry.streak,
+      avgTime: entry.avgTime.toFixed(1),
+      lifelinesUsed: entry.lifelinesUsed,
+      playerMessage: wallMessage?.kind === 'message' ? wallMessage.content : '',
+      playerEmoji: wallMessage?.kind === 'emoji' ? wallMessage.content : '',
+      wallEntryType: wallMessage?.kind || 'none',
+      wordDetails: results
+        .map((r, i) => `${i + 1}. ${r.word}: ${r.isCorrect ? 'OK' : 'X'} (${r.timeSpent}s)`)
+        .join(', '),
+    };
+    const res = await fetch(sheetsUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-cache',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

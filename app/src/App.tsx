@@ -36,9 +36,10 @@ export function App() {
           setData({
             ...FALLBACK_PORTAL_DATA,
             ...json,
-            spellingBeeMaslow: Array.isArray(json.spellingBeeMaslow)
-              ? json.spellingBeeMaslow
-              : [],
+            spellingBeeMaslow:
+              Array.isArray(json.spellingBeeMaslow) && json.spellingBeeMaslow.length > 0
+                ? json.spellingBeeMaslow
+                : FALLBACK_PORTAL_DATA.spellingBeeMaslow,
           });
         }
       })
@@ -106,7 +107,8 @@ export function App() {
         <SpellingBeeTab
           selectedGrade={activeGrade}
           maslowWords={data.spellingBeeMaslow}
-          externalPlatformUrl={data.meta.spellingBeeUrl}
+          sheetsUrl={data.meta.spellingBeeSheetsUrl}
+          contestDate={data.meta.contestDate}
           onBack={() => handleOpenDetail('overview')}
         />
       ) : (
