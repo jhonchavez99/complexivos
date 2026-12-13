@@ -274,7 +274,7 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
     artista: 'Sia',
     youtubeUrl: 'https://www.youtube.com/watch?v=gset79KMmt0',
     tongueTwister:
-      'She sells seashells by the seashore. The shells she sells are surely seashells.',
+      'A Christmas calendar is so sweet\nBehind each door is a tasty treat\nWhen my calendar arrives\nNot a single sweet survives\nTo eat all at once is my favourite cheat!',
     letra:
       "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun",
   },

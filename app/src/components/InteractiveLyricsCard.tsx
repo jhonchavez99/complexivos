@@ -56,8 +56,15 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
   const [isLoadingWord, setIsLoadingWord] = useState(false);
 
   const lines = useMemo(() => routine.letra.split('\n'), [routine.letra]);
-  const twisterTokens = useMemo(
-    () => (routine.tongueTwister ? tokenizeLine(`“${routine.tongueTwister}”`) : []),
+  const twisterLines = useMemo(
+    () =>
+      routine.tongueTwister
+        ? routine.tongueTwister
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => tokenizeLine(line))
+        : [],
     [routine.tongueTwister]
   );
 
@@ -139,15 +146,21 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
               </h2>
             </div>
 
-            <p className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface leading-snug">
-              {twisterTokens.map((token, idx) => renderClickableToken(token, idx, 'tt'))}
-            </p>
+            <div className="space-y-1 font-headline text-xl sm:text-2xl font-bold text-light-on-surface leading-snug">
+              {twisterLines.map((lineTokens, lineIdx) => (
+                <p key={`tt-line-${lineIdx}`}>
+                  {lineTokens.map((token, idx) =>
+                    renderClickableToken(token, idx, `tt-${lineIdx}`)
+                  )}
+                </p>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => speakUK(routine.tongueTwister, 0.92)}
+              onClick={() => speakUK(routine.tongueTwister.replace(/\n+/g, '. '), 0.92)}
               className="btn-orange-primary text-sm"
             >
               <Volume2 className="w-4 h-4" />
@@ -155,7 +168,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
             </button>
             <button
               type="button"
-              onClick={() => speakUK(routine.tongueTwister, 0.62)}
+              onClick={() => speakUK(routine.tongueTwister.replace(/\n+/g, '. '), 0.62)}
               className="btn-action text-sm"
             >
               <Play className="w-3.5 h-3.5 text-light-primary" />

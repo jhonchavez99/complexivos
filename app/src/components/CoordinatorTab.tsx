@@ -287,7 +287,7 @@ export function CoordinatorTab({
 
   const twisterQuote =
     routine?.tongueTwister ||
-    'She sells seashells by the seashore. The shells she sells are surely seashells.';
+    'A Christmas calendar is so sweet\nBehind each door is a tasty treat\nWhen my calendar arrives\nNot a single sweet survives\nTo eat all at once is my favourite cheat!';
 
   const handleToggleTwisterAudio = () => {
     if (twisterPlaying) {
@@ -296,7 +296,7 @@ export function CoordinatorTab({
       return;
     }
     setTwisterPlaying(true);
-    speakUK(twisterQuote, 0.9, () => {
+    speakUK(twisterQuote.replace(/\n+/g, '. '), 0.9, () => {
       setTwisterPlaying(false);
     });
   };
@@ -569,8 +569,8 @@ export function CoordinatorTab({
               />
             </div>
 
-            <blockquote className="p-4 rounded-md bg-light-background border border-light-outline-variant font-body text-sm sm:text-base font-bold text-light-on-surface leading-relaxed">
-              “{twisterQuote}”
+            <blockquote className="p-4 rounded-md bg-light-background border border-light-outline-variant font-body text-sm sm:text-base font-bold text-light-on-surface leading-relaxed whitespace-pre-line">
+              {twisterQuote}
             </blockquote>
           </div>
 
