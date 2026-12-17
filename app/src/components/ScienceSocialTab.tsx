@@ -22,6 +22,8 @@ import {
   MASLOW_SOCIAL_UNITS,
 } from '../data/maslowCurriculum';
 import { speakUK } from '../data/wordDictionary';
+import { HumanBodyLab } from './science/HumanBodyLab';
+import { LivingThingsLab } from './science/LivingThingsLab';
 import {
   courseBelongsToGrade,
   formatCourseLabel,
@@ -48,6 +50,7 @@ export function ScienceSocialTab({
   initialArea = 'All',
 }: ScienceSocialTabProps) {
   const [areaFilter, setAreaFilter] = useState<AreaFilter>(initialArea);
+  const [scienceLabUnit, setScienceLabUnit] = useState<'u2' | 'u3'>('u2');
   const [syllabusOpen, setSyllabusOpen] = useState(false);
 
   const filteredPlans = useMemo(() => {
@@ -97,6 +100,40 @@ export function ScienceSocialTab({
           ))}
         </div>
       </div>
+
+      {/* Interactive Science Labs (7th Grade Stitch Animations & Content) */}
+      {selectedGrade === '7th' && (areaFilter === 'Science' || areaFilter === 'All') && (
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant gap-1">
+              <button
+                type="button"
+                onClick={() => setScienceLabUnit('u2')}
+                className={`px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors ${
+                  scienceLabUnit === 'u2'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Unit 2 · Human Body Systems
+              </button>
+              <button
+                type="button"
+                onClick={() => setScienceLabUnit('u3')}
+                className={`px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors ${
+                  scienceLabUnit === 'u3'
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Unit 3 · Living Things &amp; Water
+              </button>
+            </div>
+          </div>
+
+          {scienceLabUnit === 'u2' ? <HumanBodyLab /> : <LivingThingsLab />}
+        </section>
+      )}
 
       {/* Study Links & Printables */}
       <section className="space-y-4">

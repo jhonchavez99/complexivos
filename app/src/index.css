@@ -213,9 +213,74 @@
 }
 
 .comic-bw:hover,
-.group:hover .comic-bw {
+.group:hover .comic-bw,
+.group:hover .comic-card-art,
+.comic-card:hover .comic-card-art {
   filter: grayscale(0%);
 }
+
+.comic-card-art {
+  filter: grayscale(100%);
+  transition: filter 260ms ease-out;
+}
+
+/* Interactive Science Lab Animations */
+.organ-hotspot {
+  cursor: pointer;
+  transition: transform 160ms ease-out, opacity 160ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.organ-hotspot:hover {
+  transform: scale(1.06);
+}
+
+.photo-node {
+  cursor: pointer;
+  transition: opacity 200ms ease-out, transform 180ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.photo-node:hover {
+  transform: scale(1.06);
+}
+
+@keyframes breathe-in {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes breathe-out {
+  0%, 100% { transform: scale(1.06); }
+  50% { transform: scale(0.94); }
+}
+@keyframes diaphragm-down {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(8px); }
+}
+@keyframes diaphragm-up {
+  0%, 100% { transform: translateY(6px); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes evaporate-up {
+  0% { transform: translateY(0px); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-28px); opacity: 0; }
+}
+@keyframes pulse-beat {
+  0%, 100% { transform: scale(1); }
+  18% { transform: scale(1.08); }
+  34% { transform: scale(1.01); }
+  48% { transform: scale(1.05); }
+}
+
+.anim-lung-in { animation: breathe-in 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-lung-out { animation: breathe-out 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-diaphragm-in { animation: diaphragm-down 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-diaphragm-out { animation: diaphragm-up 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-evap-1 { animation: evaporate-up 2.2s ease-out infinite; }
+.anim-evap-2 { animation: evaporate-up 2.2s ease-out 0.7s infinite; }
+.anim-evap-3 { animation: evaporate-up 2.2s ease-out 1.4s infinite; }
+.anim-heart { animation: pulse-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .snowflake { animation: none; opacity: 0.35; top: 12vh; }
