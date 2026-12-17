@@ -76,6 +76,12 @@ export interface ClassPlanItem {
   tema: string;
   estado: 'Completado' | 'En progreso' | 'Sin empezar' | string;
   libro: string;
+  term?: 1 | 2 | 3;
+  startWeek?: number;
+  endWeek?: number;
+  focus?: string;
+  evidence?: string;
+  notionUrl?: string;
 }
 
 export interface ContactItem {

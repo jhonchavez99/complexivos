@@ -1,4 +1,4 @@
-import type { SpellingBeeWord, StudentRosterItem } from '../../types';
+import type { ClassPlanItem, SpellingBeeWord, StudentRosterItem } from '../../types';
 
 export interface PracticeWordResult {
   word: string;
@@ -292,6 +292,28 @@ export async function toggleNotionSpellingWord(
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export async function fetchNotionClassPlanning(
+  notionBridgeUrl: string | undefined
+): Promise<ClassPlanItem[] | null> {
+  if (!notionBridgeUrl) return null;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  if (cleanBase.includes('script.google.com')) return null;
+  try {
+    const res = await fetch(`${cleanBase}/class-planning`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      plans?: ClassPlanItem[];
+    };
+    if (data.ok && Array.isArray(data.plans) && data.plans.length > 0) {
+      return data.plans;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Circle, ExternalLink, FolderOpen, X } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, FolderOpen, RefreshCw, X } from 'lucide-react';
 import {
   GRADE_LABELS,
   type ClassPlanItem,
@@ -194,7 +194,7 @@ type TermKey = 1 | 2 | 3;
 
 interface TermStep {
   id: string;
-  subj: Exclude<PlanSubjFilter, 'all'>;
+  subj: Exclude<PlanSubjFilter, 'all'> | 'Spelling Bee';
   subjectLabel: string;
   title: string;
   state: 'Completed' | 'In Progress' | 'Pending';
@@ -202,6 +202,7 @@ interface TermStep {
   end: number;
   focus: string;
   evidence: string;
+  notionUrl?: string;
 }
 
 const TERM_WEEKS = 10;
@@ -334,6 +335,7 @@ interface PlanningModalProps {
   classPlans: ClassPlanItem[];
   statusOverrides: Record<string, string>;
   onCyclePlanStatus: (row: ClassPlanItem) => void;
+  onRefreshPlanning?: () => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -342,12 +344,14 @@ export function PlanningModal({
   classPlans,
   statusOverrides,
   onCyclePlanStatus,
+  onRefreshPlanning,
   onClose,
 }: PlanningModalProps) {
   const [activeGrade, setActiveGrade] = useState<GradeId>('7th');
   const [activeSubj, setActiveSubj] = useState<PlanSubjFilter>('all');
   const [activeTerm, setActiveTerm] = useState<TermKey>(2);
   const [selectedGanttId, setSelectedGanttId] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const filteredCurrent = useMemo(() => {
     return classPlans.filter((row) => {
@@ -358,10 +362,43 @@ export function PlanningModal({
   }, [classPlans, activeGrade, activeSubj]);
 
   const termSteps = useMemo(() => {
-    const raw = buildTermSteps(activeGrade, activeTerm);
+    // Prefer live Notion rows that include Term / Week fields for the selected grade & term
+    const notionForGradeTerm = classPlans.filter((row) => {
+      if (!courseBelongsToGrade(row.curso, activeGrade)) return false;
+      if (typeof row.term !== 'number') return false;
+      return row.term === activeTerm;
+    });
+
+    const raw: TermStep[] =
+      notionForGradeTerm.length > 0
+        ? notionForGradeTerm.map((row) => {
+            const eff = (statusOverrides[row.id] || row.estado || '').toLowerCase();
+            const state: TermStep['state'] =
+              eff.includes('completado') || eff.includes('completed')
+                ? 'Completed'
+                : eff.includes('progreso') || eff.includes('progress')
+                ? 'In Progress'
+                : 'Pending';
+            const start = Math.max(1, Math.min(TERM_WEEKS, row.startWeek || 1));
+            const end = Math.max(start, Math.min(TERM_WEEKS, row.endWeek || start + 2));
+            return {
+              id: row.id,
+              subj: (row.materia as TermStep['subj']) || 'English',
+              subjectLabel: `${row.materia} (${formatCourseLabel(row.curso)})`,
+              title: row.tema,
+              state,
+              start,
+              end,
+              focus: row.focus || row.libro || 'Official Curriculum',
+              evidence: row.evidence || row.libro || 'Class evaluation & activities',
+              notionUrl: row.notionUrl,
+            };
+          })
+        : buildTermSteps(activeGrade, activeTerm);
+
     if (activeSubj === 'all') return raw;
     return raw.filter((s) => s.subj === activeSubj);
-  }, [activeGrade, activeTerm, activeSubj]);
+  }, [classPlans, statusOverrides, activeGrade, activeTerm, activeSubj]);
 
   const termPercent = useMemo(() => {
     if (termSteps.length === 0) return 0;
@@ -427,6 +464,7 @@ export function PlanningModal({
               Select a grade and subject to review current units or expand term progress.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-0.5">
+              <FolderLinkPill href={COORDINATOR_LINKS.notionClassPlanningDb} label="Notion DB" />
               <FolderLinkPill href={COORDINATOR_LINKS.seventhEnglishFolder} label="7th English" />
               <FolderLinkPill href={COORDINATOR_LINKS.fifthSixthPlansFolder} label="5th–6th Plans" />
               <FolderLinkPill href={COORDINATOR_LINKS.scienceFolder} label="Science 26–27" />
@@ -437,14 +475,35 @@ export function PlanningModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close planning"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onRefreshPlanning && (
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true);
+                  try {
+                    await onRefreshPlanning();
+                  } finally {
+                    setSyncing(false);
+                  }
+                }}
+                aria-label="Sync planning from Notion"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-xs font-bold hover:border-light-primary hover:text-light-primary transition-colors disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <span>{syncing ? 'Syncing...' : 'Sync Notion'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close planning"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Grade Selector Buttons */}
@@ -713,6 +772,17 @@ export function PlanningModal({
                   </strong>{' '}
                   {selectedStep.evidence}
                 </p>
+                {selectedStep.notionUrl && (
+                  <a
+                    href={selectedStep.notionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-label text-xs font-bold text-light-primary hover:underline self-start pt-0.5"
+                  >
+                    <span>Edit in Notion</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </>
             ) : (
               <span className="font-body text-sm text-light-on-surface-variant">

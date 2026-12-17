@@ -34,6 +34,7 @@ interface CoordinatorTabProps {
   maslowWords: SpellingBeeWord[];
   notionBridgeUrl?: string;
   onToggleWordActive?: (wordId: string, nextActive: boolean) => Promise<void>;
+  onRefreshPlanning?: () => Promise<boolean>;
   onOpenSchedule?: () => void;
 }
 
@@ -148,6 +149,7 @@ export function CoordinatorTab({
   maslowWords,
   notionBridgeUrl,
   onToggleWordActive,
+  onRefreshPlanning,
 }: CoordinatorTabProps) {
   // Passcode Gate
   const [unlocked, setUnlocked] = useState(false);
@@ -189,7 +191,8 @@ export function CoordinatorTab({
         }
       });
     }
-  }, [unlocked, notionBridgeUrl]);
+    onRefreshPlanning?.();
+  }, [unlocked, notionBridgeUrl, onRefreshPlanning]);
 
   // Keyboard shortcuts when unlocked: [P] toggles Academic Planning popup, [Escape] closes popups
   useEffect(() => {
@@ -283,7 +286,7 @@ export function CoordinatorTab({
 
   const handleSubmitPasscode = (e: FormEvent) => {
     e.preventDefault();
-    if (passcode.trim() === '123') {
+    if (passcode.trim() === '12345678') {
       setLoginError(false);
       setUnlocked(true);
       setPasscode('');
@@ -945,6 +948,7 @@ export function CoordinatorTab({
         classPlans={classPlans}
         statusOverrides={statusOverrides}
         onCyclePlanStatus={cyclePlanStatus}
+        onRefreshPlanning={onRefreshPlanning}
         onClose={() => setPlanningModalOpen(false)}
       />
 

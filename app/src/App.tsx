@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CoordinatorTab } from './components/CoordinatorTab';
 import { FestiveDoodles, SnowLayer } from './components/FestiveChrome';
 import { GradeOverview } from './components/GradeOverview';
@@ -11,6 +11,7 @@ import { EnglishDetailView, FlyersAndResourcesView } from './components/SubjectD
 import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
 import { MASLOW_STUDENTS } from './data/maslowStudents';
 import {
+  fetchNotionClassPlanning,
   fetchNotionSpellingWords,
   toggleNotionSpellingWord,
 } from './components/spelling-bee/storage';
@@ -65,6 +66,11 @@ export function App() {
               setData((prev) => ({ ...prev, spellingBeeMaslow: liveWords }));
             }
           });
+          fetchNotionClassPlanning(bridgeUrl).then((livePlans) => {
+            if (active && livePlans && livePlans.length > 0) {
+              setData((prev) => ({ ...prev, planificacion: livePlans }));
+            }
+          });
         }
       })
       .catch(() => {
@@ -75,12 +81,27 @@ export function App() {
               setData((prev) => ({ ...prev, spellingBeeMaslow: liveWords }));
             }
           });
+          fetchNotionClassPlanning(bridgeUrl).then((livePlans) => {
+            if (active && livePlans && livePlans.length > 0) {
+              setData((prev) => ({ ...prev, planificacion: livePlans }));
+            }
+          });
         }
       });
     return () => {
       active = false;
     };
   }, []);
+
+  const handleRefreshPlanning = useCallback(async (): Promise<boolean> => {
+    const bridgeUrl = data.meta.notionBridgeUrl || FALLBACK_PORTAL_DATA.meta.notionBridgeUrl;
+    const livePlans = await fetchNotionClassPlanning(bridgeUrl);
+    if (livePlans && livePlans.length > 0) {
+      setData((prev) => ({ ...prev, planificacion: livePlans }));
+      return true;
+    }
+    return false;
+  }, [data.meta.notionBridgeUrl]);
 
   const handleToggleWordActive = async (wordId: string, nextActive: boolean) => {
     setData((prev) => ({
@@ -204,6 +225,7 @@ export function App() {
                 maslowWords={data.spellingBeeMaslow}
                 notionBridgeUrl={data.meta.notionBridgeUrl}
                 onToggleWordActive={handleToggleWordActive}
+                onRefreshPlanning={handleRefreshPlanning}
                 onOpenSchedule={handleOpenSchedule}
               />
             ) : detailView === 'overview' ? (
