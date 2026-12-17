@@ -8,7 +8,13 @@ import {
   numberToWords,
   type MaslowWordCategory,
 } from '../../data/maslowSpellingBee';
-import { speakUK, stopSpeakingUK } from '../../data/wordDictionary';
+import {
+  loadSpeechAccent,
+  saveSpeechAccent,
+  speakWithAccent,
+  stopSpeakingUK,
+  type SpeechAccent,
+} from '../../data/wordDictionary';
 
 interface VocabularyViewProps {
   words: SpellingBeeWord[];
@@ -28,6 +34,12 @@ export function VocabularyView({ words }: VocabularyViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const [selectedWord, setSelectedWord] = useState<SpellingBeeWord | null>(null);
+  const [accent, setAccent] = useState<SpeechAccent>(loadSpeechAccent);
+
+  const handleAccentChange = (next: SpeechAccent) => {
+    setAccent(next);
+    saveSpeechAccent(next);
+  };
 
   // Practice Numbers state (up to 60 digits)
   const [digitLimit, setDigitLimit] = useState<number>(4);
@@ -77,8 +89,17 @@ export function VocabularyView({ words }: VocabularyViewProps) {
 
   const handleLetterClick = (key: string) => {
     setSearchQuery('');
-    const spoken = key === 'Hyphen' ? 'hyphen' : key === 'Space' ? 'space' : key === 'Z' ? 'zed' : key;
-    speakUK(spoken, 0.9);
+    const spoken =
+      key === 'Hyphen'
+        ? 'hyphen'
+        : key === 'Space'
+        ? 'space'
+        : key === 'Z'
+        ? accent === 'US'
+          ? 'zee'
+          : 'zed'
+        : key;
+    speakWithAccent(spoken, accent, 0.9);
     setActiveLetter((prev) => (prev === key ? null : key));
   };
 
@@ -98,8 +119,8 @@ export function VocabularyView({ words }: VocabularyViewProps) {
 
   return (
     <div className="space-y-6 fade-in">
-      {/* Mode Toggle: Vocabulary Words | Practice Numbers */}
-      <div className="flex justify-center">
+      {/* Mode Toggle + Accent Selector (UK / US) */}
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <div className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant gap-1">
           <button
             type="button"
@@ -123,6 +144,27 @@ export function VocabularyView({ words }: VocabularyViewProps) {
           >
             Practice Numbers
           </button>
+        </div>
+
+        <div
+          className="inline-flex items-center p-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant gap-1"
+          role="group"
+          aria-label="Voice Accent"
+        >
+          {(['UK', 'US'] as const).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => handleAccentChange(opt)}
+              className={`px-4 py-2 rounded-full font-label text-xs font-bold transition-colors ${
+                accent === opt
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -320,11 +362,11 @@ export function VocabularyView({ words }: VocabularyViewProps) {
             <button
               type="button"
               disabled={!numberWordsText}
-              onClick={() => speakUK(numberWordsText, 0.88)}
+              onClick={() => speakWithAccent(numberWordsText, accent, 0.88)}
               className="btn-action text-sm disabled:opacity-40"
             >
               <Volume2 className="w-4 h-4 text-light-primary" />
-              <span>Listen</span>
+              <span>Listen ({accent})</span>
             </button>
           </div>
 
@@ -396,22 +438,48 @@ export function VocabularyView({ words }: VocabularyViewProps) {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => speakUK(selectedWord.palabra, 0.9)}
-                  className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => speakWithAccent(selectedWord.palabra, accent, 0.9)}
+                    className="btn-orange-primary text-xs px-4 py-2 min-h-[38px]"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>Listen ({accent})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakWithAccent(selectedWord.palabra, accent, 0.58)}
+                    className="btn-action text-xs px-4 py-2 min-h-[38px]"
+                  >
+                    <span>Slow</span>
+                  </button>
+                </div>
+
+                <div
+                  className="inline-flex items-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-0.5"
+                  role="group"
+                  aria-label="Voice Accent"
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>Listen</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakUK(selectedWord.palabra, 0.58)}
-                  className="btn-action text-xs px-4 py-2 min-h-[38px]"
-                >
-                  <span>Slow</span>
-                </button>
+                  {(['UK', 'US'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => {
+                        handleAccentChange(opt);
+                        speakWithAccent(selectedWord.palabra, opt, 0.9);
+                      }}
+                      className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                        accent === opt
+                          ? 'bg-light-primary text-light-on-primary'
+                          : 'text-light-on-surface-variant hover:text-light-on-surface'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -431,11 +499,11 @@ export function VocabularyView({ words }: VocabularyViewProps) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => speakUK(selectedWord.ejemplo, 0.9)}
+                      onClick={() => speakWithAccent(selectedWord.ejemplo, accent, 0.9)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-light-on-surface-variant hover:text-light-primary transition-colors"
                     >
                       <Volume2 className="w-3.5 h-3.5 text-light-primary" />
-                      <span>Listen</span>
+                      <span>Listen ({accent})</span>
                     </button>
                   </div>
                   <p className="text-sm font-bold text-light-on-surface leading-relaxed">

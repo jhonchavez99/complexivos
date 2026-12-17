@@ -7,6 +7,12 @@ export const MASLOW_WORD_CATEGORIES = [
   'Mystery & History',
   'Space & Transport',
   'Body & Health',
+  'The Great Outdoors',
+  'Food & Nutrition',
+  'Under the Ocean',
+  'Free Time',
+  'Fashion Sense',
+  'Around the World',
 ] as const;
 
 export type MaslowWordCategory = (typeof MASLOW_WORD_CATEGORIES)[number];

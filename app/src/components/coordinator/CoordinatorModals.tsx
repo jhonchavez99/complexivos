@@ -193,25 +193,64 @@ type PlanSubjFilter = 'all' | 'English' | 'Science' | 'Social Studies' | 'Exam P
 type TermKey = 1 | 2 | 3;
 
 interface TermStep {
+  id: string;
   subj: Exclude<PlanSubjFilter, 'all'>;
+  subjectLabel: string;
   title: string;
   state: 'Completed' | 'In Progress' | 'Pending';
+  start: number;
+  end: number;
+  focus: string;
+  evidence: string;
+}
+
+const TERM_WEEKS = 10;
+
+type RawStep = Omit<TermStep, 'start' | 'end' | 'id'>;
+
+/** Spreads a subject's units sequentially across the 10-week term. */
+function spreadWeeks(items: RawStep[], prefix: string): TermStep[] {
+  const n = items.length;
+  return items.map((item, idx) => {
+    const start = Math.floor((idx * TERM_WEEKS) / n) + 1;
+    const end = Math.floor(((idx + 1) * TERM_WEEKS) / n);
+    return { ...item, id: `${prefix}-${idx}`, start, end: Math.max(start, end) };
+  });
+}
+
+function stateFor(term: TermKey, idx: number): TermStep['state'] {
+  if (term === 1) return 'Completed';
+  if (term === 2) return idx === 0 ? 'Completed' : idx === 1 ? 'In Progress' : 'Pending';
+  return 'Pending';
 }
 
 function buildTermSteps(grade: GradeId, term: TermKey): TermStep[] {
+  const courseLabel = grade === '5th' ? '5th A' : `${GRADE_LABELS[grade].replace(' Grade', '')} A / B`;
   const steps: TermStep[] = [];
 
-  // Social Studies Scope & Sequence for this term
-  const socialUnits = MASLOW_SOCIAL_UNITS[grade].filter((u) => u.term === term);
-  for (const u of socialUnits) {
-    steps.push({
-      subj: 'Social Studies',
-      title: `Social · U${u.unit}: ${u.title}`,
-      state: term === 1 ? 'Completed' : term === 2 ? (u.unit % 2 === 1 ? 'In Progress' : 'Pending') : 'Pending',
+  // English (7th) & Exam Training
+  if (grade === '7th') {
+    const termEng = MASLOW_ENGLISH_7TH_UNITS.filter((_, idx) => {
+      if (term === 1) return idx <= 1;
+      if (term === 2) return idx >= 2 && idx <= 4;
+      return idx >= 5;
     });
+    steps.push(
+      ...spreadWeeks(
+        termEng.map((u, idx) => ({
+          subj: 'English' as const,
+          subjectLabel: `English (${courseLabel})`,
+          title: `${u.unit}: ${u.title}`,
+          state: stateFor(term, idx),
+          focus: u.grammar,
+          evidence: u.vocabulary,
+        })),
+        `eng-${term}`
+      )
+    );
   }
 
-  // Science Path 4 / 5 / CLIL 7th units distributed cleanly across Terms 1-3
+  // Science
   const sciUnits = MASLOW_SCIENCE_UNITS[grade];
   const termSci =
     grade === '7th'
@@ -223,54 +262,68 @@ function buildTermSteps(grade: GradeId, term: TermKey): TermStep[] {
           if (term === 2) return idx >= 2 && idx < 5;
           return idx >= 5;
         });
+  if (termSci.length) {
+    steps.push(
+      ...spreadWeeks(
+        termSci.map((u, idx) => ({
+          subj: 'Science' as const,
+          subjectLabel: `Science (${courseLabel})`,
+          title: `U${u.unit}: ${u.title}`,
+          state: stateFor(term, idx),
+          focus: u.topics,
+          evidence: u.project,
+        })),
+        `sci-${term}`
+      )
+    );
+  }
 
-  termSci.forEach((u, idx) => {
-    steps.push({
-      subj: 'Science',
-      title: `Science · U${u.unit}: ${u.title}`,
-      state:
-        term === 1
-          ? 'Completed'
-          : term === 2
-          ? idx === 0
-            ? 'In Progress'
-            : 'Pending'
-          : 'Pending',
-    });
-  });
+  // Social Studies
+  const socialUnits = MASLOW_SOCIAL_UNITS[grade].filter((u) => u.term === term);
+  if (socialUnits.length) {
+    steps.push(
+      ...spreadWeeks(
+        socialUnits.map((u, idx) => ({
+          subj: 'Social Studies' as const,
+          subjectLabel: `Social Studies (${courseLabel})`,
+          title: `U${u.unit}: ${u.title}`,
+          state: stateFor(term, idx),
+          focus: u.essentialKnowledge,
+          evidence: u.evidence,
+        })),
+        `soc-${term}`
+      )
+    );
+  }
 
-  // 7th Grade English & Exam Training units across Terms 1-3
   if (grade === '7th') {
-    const termEng = MASLOW_ENGLISH_7TH_UNITS.filter((_, idx) => {
-      if (term === 1) return idx <= 1; // Intro, Unit 1
-      if (term === 2) return idx >= 2 && idx <= 4; // Units 2, 3, 4
-      return idx >= 5; // Units 5-8
-    });
-
-    termEng.forEach((u, idx) => {
-      steps.push({
-        subj: 'English',
-        title: `English · ${u.unit}: ${u.title}`,
-        state:
-          term === 1
-            ? 'Completed'
-            : term === 2
-            ? idx === 0
-              ? 'In Progress'
-              : 'Pending'
-            : 'Pending',
-      });
-    });
-
-    const examModules: Record<TermKey, { title: string; state: TermStep['state'] }[]> = {
-      1: [{ title: 'Exam Training · M1: Diagnostic & Vocabulary', state: 'Completed' }],
-      2: [{ title: 'Exam Training · M2: Cambridge A2 Flyers Listening & Reading', state: 'In Progress' }],
-      3: [{ title: 'Exam Training · M3: Mock Speaking & 3-Picture Writing', state: 'Pending' }],
+    const examModules: Record<TermKey, RawStep> = {
+      1: {
+        subj: 'Exam Prep',
+        subjectLabel: 'Exam Training (7th A)',
+        title: 'A2 Flyers Diagnostic & Vocabulary',
+        state: 'Completed',
+        focus: 'Exam format, Reading & Writing Parts 1–3, core vocabulary.',
+        evidence: 'Diagnostic mock 1.',
+      },
+      2: {
+        subj: 'Exam Prep',
+        subjectLabel: 'Exam Training (7th A)',
+        title: 'A2 Flyers Listening & Reading',
+        state: 'In Progress',
+        focus: 'Listening Parts 1–5, Reading Parts 4–6.',
+        evidence: 'Weekly timed practice log.',
+      },
+      3: {
+        subj: 'Exam Prep',
+        subjectLabel: 'Exam Training (7th A)',
+        title: 'Mock Speaking & 3-Picture Writing',
+        state: 'Pending',
+        focus: 'Speaking Parts 1–4, Writing Part 7 (20+ words).',
+        evidence: 'Full timed mock exam.',
+      },
     };
-
-    for (const m of examModules[term]) {
-      steps.push({ subj: 'Exam Prep', title: m.title, state: m.state });
-    }
+    steps.push({ ...examModules[term], id: `exam-${term}`, start: 1, end: TERM_WEEKS });
   }
 
   return steps;
@@ -293,8 +346,8 @@ export function PlanningModal({
 }: PlanningModalProps) {
   const [activeGrade, setActiveGrade] = useState<GradeId>('7th');
   const [activeSubj, setActiveSubj] = useState<PlanSubjFilter>('all');
-  const [showFullPlan, setShowFullPlan] = useState(false);
   const [activeTerm, setActiveTerm] = useState<TermKey>(2);
+  const [selectedGanttId, setSelectedGanttId] = useState<string | null>(null);
 
   const filteredCurrent = useMemo(() => {
     return classPlans.filter((row) => {
@@ -321,6 +374,7 @@ export function PlanningModal({
   }, [termSteps]);
 
   const clampedBirdLeft = Math.max(5, Math.min(95, termPercent));
+  const selectedStep = termSteps.find((s) => s.id === selectedGanttId) || null;
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -393,14 +447,17 @@ export function PlanningModal({
           </button>
         </div>
 
-        {/* Grade Selector Buttons & Full Plan Toggle */}
+        {/* Grade Selector Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Select grade">
             {(['5th', '6th', '7th'] as const).map((g) => (
               <button
                 key={g}
                 type="button"
-                onClick={() => setActiveGrade(g)}
+                onClick={() => {
+                  setActiveGrade(g);
+                  setSelectedGanttId(null);
+                }}
                 className={`px-5 py-2 rounded-full border font-label text-sm font-bold transition-colors ${
                   activeGrade === g
                     ? 'bg-light-primary border-light-primary text-light-on-primary'
@@ -411,18 +468,6 @@ export function PlanningModal({
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            aria-expanded={showFullPlan}
-            onClick={() => setShowFullPlan((v) => !v)}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:border-light-primary hover:text-light-primary transition-colors"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              timeline
-            </span>
-            <span>{showFullPlan ? 'Hide full plan' : 'View full plan'}</span>
-          </button>
         </div>
 
         {/* Subject Filter Pills */}
@@ -443,7 +488,10 @@ export function PlanningModal({
             <button
               key={key}
               type="button"
-              onClick={() => setActiveSubj(key)}
+              onClick={() => {
+                setActiveSubj(key);
+                setSelectedGanttId(null);
+              }}
               className={`px-3.5 py-1.5 rounded-full font-label text-xs font-bold transition-colors ${
                 activeSubj === key
                   ? 'bg-light-primary text-light-on-primary'
@@ -497,105 +545,182 @@ export function PlanningModal({
           )}
         </div>
 
-        {/* Expandable Full Planning by Term + Progress Line with Moving Yellow Bird */}
-        {showFullPlan && (
-          <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div
-                className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant self-start sm:self-auto"
-                role="tablist"
-                aria-label="Terms"
-              >
-                {([1, 2, 3] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setActiveTerm(t)}
-                    className={`px-4 py-1.5 rounded-full font-label text-xs font-bold transition-colors ${
-                      activeTerm === t
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'text-light-on-surface-variant hover:text-light-on-surface'
-                    }`}
-                  >
-                    Term {t}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="font-label text-xs font-bold text-light-on-surface-variant">
-                  Term progress:
-                </span>
-                <span className="font-label text-sm font-bold text-light-primary tabular-nums">
-                  {termPercent}% completed
-                </span>
-              </div>
+        {/* Term Gantt Planning + Progress Line with Moving Yellow Bird */}
+        <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div
+              className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant self-start sm:self-auto"
+              role="tablist"
+              aria-label="Terms"
+            >
+              {([1, 2, 3] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setActiveTerm(t);
+                    setSelectedGanttId(null);
+                  }}
+                  className={`px-4 py-1.5 rounded-full font-label text-xs font-bold transition-colors ${
+                    activeTerm === t
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'text-light-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  Term {t}
+                </button>
+              ))}
             </div>
 
-            {/* Animated Progress Line with Little Yellow Bird Runner */}
-            <div className="relative pt-11">
-              <div
-                className="absolute top-0 -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none"
-                style={{ left: `${clampedBirdLeft}%` }}
-                aria-hidden="true"
-              >
-                <svg viewBox="0 0 44 42" className="w-10 h-10 drop-shadow-sm" fill="none">
-                  <path
-                    d="M18 8c-2-5 2-7 4-4 1-4 5-4 5 0 2-2 5 0 3 4"
-                    stroke="#1E1B18"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    fill="#F4C430"
-                  />
-                  <ellipse cx="22" cy="17" rx="9" ry="8" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" />
-                  <path d="M29 15l8-2-6 5" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" strokeLinejoin="round" />
-                  <circle cx="24" cy="15" r="1.4" fill="#1E1B18" />
-                  <path d="M19 19c1.5 1.2 3.5 1.2 5 0" stroke="#1E1B18" strokeWidth="1.6" strokeLinecap="round" />
-                  <ellipse cx="20" cy="29" rx="6.5" ry="7" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" />
-                  <path d="M14 27c-3 0-4 3-2 5 2 1 4 0 5-2" fill="#F4C430" stroke="#1E1B18" strokeWidth="1.8" />
-                  <path d="M18 36v4M22 36v4M15 40h5M20 40h5" stroke="#1E1B18" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </div>
-              <div className="w-full h-3.5 rounded-full bg-light-surface-container-high overflow-hidden border border-light-outline-variant">
-                <div
-                  className="h-full rounded-full bg-light-primary transition-all duration-500 ease-out"
-                  style={{ width: `${termPercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Step-by-step Term Units */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              {termSteps.length === 0 ? (
-                <div className="md:col-span-2 px-4 py-3 rounded-md bg-light-background border border-light-outline-variant text-center font-body text-sm text-light-on-surface-variant">
-                  No units scheduled for this subject in Term {activeTerm}.
-                </div>
-              ) : (
-                termSteps.map((step, i) => {
-                  const badgeCls =
-                    step.state === 'Completed'
-                      ? 'bg-light-secondary-container text-light-on-secondary-container'
-                      : step.state === 'In Progress'
-                      ? 'bg-light-primary-container text-light-on-primary-container'
-                      : 'bg-light-surface-container text-light-on-surface-variant';
-                  return (
-                    <div
-                      key={`${step.title}-${i}`}
-                      className="px-3.5 py-2.5 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
-                    >
-                      <span className="font-body text-sm text-light-on-surface">{step.title}</span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full font-label text-xs font-bold shrink-0 ${badgeCls}`}
-                      >
-                        {step.state}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
+            <div className="flex items-center gap-2">
+              <span className="font-label text-xs font-bold text-light-on-surface-variant">Progress:</span>
+              <span className="font-label text-sm font-bold text-light-primary tabular-nums">
+                {termPercent}% completed
+              </span>
             </div>
           </div>
-        )}
+
+          {/* Animated Progress Line with Little Yellow Bird Runner */}
+          <div className="relative pt-11">
+            <div
+              className="absolute top-0 -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none"
+              style={{ left: `${clampedBirdLeft}%` }}
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 44 42" className="w-10 h-10 drop-shadow-sm" fill="none">
+                <path
+                  d="M18 8c-2-5 2-7 4-4 1-4 5-4 5 0 2-2 5 0 3 4"
+                  stroke="#1E1B18"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  fill="#F4C430"
+                />
+                <ellipse cx="22" cy="17" rx="9" ry="8" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" />
+                <path d="M29 15l8-2-6 5" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" strokeLinejoin="round" />
+                <circle cx="24" cy="15" r="1.4" fill="#1E1B18" />
+                <path d="M19 19c1.5 1.2 3.5 1.2 5 0" stroke="#1E1B18" strokeWidth="1.6" strokeLinecap="round" />
+                <ellipse cx="20" cy="29" rx="6.5" ry="7" fill="#F4C430" stroke="#1E1B18" strokeWidth="2" />
+                <path d="M14 27c-3 0-4 3-2 5 2 1 4 0 5-2" fill="#F4C430" stroke="#1E1B18" strokeWidth="1.8" />
+                <path d="M18 36v4M22 36v4M15 40h5M20 40h5" stroke="#1E1B18" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div className="w-full h-3.5 rounded-full bg-light-surface-container-high overflow-hidden border border-light-outline-variant">
+              <div
+                className="h-full rounded-full bg-light-primary transition-all duration-500 ease-out"
+                style={{ width: `${termPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Gantt Chart (topic name only → click for full info) */}
+          <div className="overflow-x-auto rounded-md border border-light-outline-variant bg-light-background p-4">
+            {termSteps.length === 0 ? (
+              <p className="text-center py-6 font-body text-sm text-light-on-surface-variant">
+                No units for this subject in Term {activeTerm}.
+              </p>
+            ) : (
+              <div className="min-w-[600px] flex flex-col gap-1">
+                <div className="grid grid-cols-12 items-center gap-2 pb-2 border-b border-light-outline-variant px-2">
+                  <div className="col-span-4 font-label text-xs font-bold text-light-on-surface-variant">Topic</div>
+                  <div className="col-span-8 grid grid-cols-10">
+                    {Array.from({ length: TERM_WEEKS }, (_, i) => (
+                      <div
+                        key={i}
+                        className="text-center font-label text-xs font-bold text-light-on-surface-variant tabular-nums py-1 border-l border-light-outline-variant/60"
+                      >
+                        W{i + 1}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {termSteps.map((step) => {
+                  const leftPct = ((step.start - 1) / TERM_WEEKS) * 100;
+                  const widthPct = ((step.end - step.start + 1) / TERM_WEEKS) * 100;
+                  const barColor =
+                    step.state === 'Completed'
+                      ? 'bg-light-secondary'
+                      : step.state === 'In Progress'
+                      ? 'bg-light-primary'
+                      : 'bg-light-outline-variant';
+                  const isSelected = selectedGanttId === step.id;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => setSelectedGanttId(step.id)}
+                      title={step.title}
+                      className={`w-full text-left grid grid-cols-12 items-center gap-2 py-2 px-2 rounded-md hover:bg-light-surface-container-lowest transition-colors ${
+                        isSelected ? 'bg-light-surface-container-lowest ring-1 ring-light-primary' : ''
+                      }`}
+                    >
+                      <span className="col-span-4 font-label text-xs font-bold text-light-on-surface truncate pr-2">
+                        {step.title}
+                      </span>
+                      <div className="col-span-8 relative h-7 rounded bg-light-surface-container-lowest border border-light-outline-variant/70 overflow-hidden">
+                        <div
+                          className={`absolute top-1 bottom-1 rounded-sm transition-all ${barColor}`}
+                          style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+                <div className="flex flex-wrap items-center gap-4 pt-2 px-2 font-label text-xs font-bold text-light-on-surface-variant">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-light-secondary" /> Completed
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-light-primary" /> In Progress
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-light-outline-variant" /> Pending
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Selected Topic Detail Card */}
+          <div className="p-4 rounded-md bg-light-background border border-light-outline-variant flex flex-col gap-1.5">
+            {selectedStep ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-label text-xs font-bold text-light-primary">{selectedStep.subjectLabel}</span>
+                    <span className="font-label text-xs font-bold text-light-on-surface-variant tabular-nums">
+                      Weeks {selectedStep.start} – {selectedStep.end}
+                    </span>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-label text-xs font-bold ${
+                      selectedStep.state === 'Completed'
+                        ? 'bg-light-secondary-container text-light-on-secondary-container'
+                        : selectedStep.state === 'In Progress'
+                        ? 'bg-light-primary-container text-light-on-primary-container'
+                        : 'bg-light-surface-container text-light-on-surface-variant'
+                    }`}
+                  >
+                    {selectedStep.state}
+                  </span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-light-on-surface">{selectedStep.title}</h3>
+                <p className="font-body text-sm text-light-on-surface-variant">
+                  <strong className="text-light-on-surface">Focus:</strong> {selectedStep.focus}
+                </p>
+                <p className="font-body text-sm text-light-on-surface-variant">
+                  <strong className="text-light-on-surface">
+                    {selectedStep.subj === 'English' ? 'Vocabulary:' : 'Evidence:'}
+                  </strong>{' '}
+                  {selectedStep.evidence}
+                </p>
+              </>
+            ) : (
+              <span className="font-body text-sm text-light-on-surface-variant">
+                Click any topic in the Gantt chart for details.
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </div>,
     document.body
@@ -1469,6 +1594,283 @@ export function SupervisionChecklistModal({
             </div>
           </div>
         </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+
+/* ============================================================================
+ * POPUP 5: Exam Training · Cambridge A2 Flyers Modal (Bar + 7th A vs 7th B Pie)
+ * ============================================================================ */
+export type ExamSkillKey = 'overall' | 'listening' | 'readingWriting' | 'speaking';
+
+export interface ExamScoreRow {
+  name: string;
+  course: '7th A' | '7th B';
+  listening: number;
+  readingWriting: number;
+  speaking: number;
+  overall: number;
+}
+
+export const EXAM_SKILL_LABELS: Record<ExamSkillKey, string> = {
+  overall: 'Overall',
+  listening: 'Listening',
+  readingWriting: 'Reading & Writing',
+  speaking: 'Speaking',
+};
+
+interface ExamTrainingModalProps {
+  open: boolean;
+  rows: ExamScoreRow[];
+  onClose: () => void;
+}
+
+export function ExamTrainingModal({ open, rows, onClose }: ExamTrainingModalProps) {
+  const [skill, setSkill] = useState<ExamSkillKey>('overall');
+  const [course, setCourse] = useState<'all' | '7th A' | '7th B'>('all');
+  const [barTip, setBarTip] = useState('Hover or click a bar for skill details.');
+  const [pieTip, setPieTip] = useState('Click a slice to compare course averages.');
+
+  const filtered = useMemo(
+    () =>
+      rows
+        .filter((r) => course === 'all' || r.course === course)
+        .slice()
+        .sort((a, b) => b[skill] - a[skill]),
+    [rows, course, skill]
+  );
+
+  if (!open || typeof document === 'undefined') return null;
+
+  const skillLabel = EXAM_SKILL_LABELS[skill];
+
+  const pill = (active: boolean) =>
+    `px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+      active
+        ? 'bg-light-primary text-light-on-primary'
+        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
+    }`;
+
+  // Bar chart
+  const width = 380;
+  const height = 210;
+  const padLeft = 28;
+  const padBottom = 36;
+  const padTop = 20;
+  const plotW = width - padLeft - 12;
+  const plotH = height - padTop - padBottom;
+  const barSlice = filtered.slice(0, 8);
+  const step = barSlice.length ? plotW / barSlice.length : plotW;
+  const barW = Math.max(20, Math.floor(step) - 8);
+
+  // Pie (always both courses)
+  const avgOf = (c: '7th A' | '7th B') => {
+    const g = rows.filter((r) => r.course === c);
+    return g.length ? Math.round(g.reduce((a, r) => a + r[skill], 0) / g.length) : 0;
+  };
+  const avgA = avgOf('7th A');
+  const avgB = avgOf('7th B');
+  const countA = rows.filter((r) => r.course === '7th A').length;
+  const countB = rows.filter((r) => r.course === '7th B').length;
+  const totalAvg = avgA + avgB;
+  const angleA = totalAvg > 0 ? (avgA / totalAvg) * 360 : 180;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coord-exam-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-light-on-surface/50 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl max-h-[92vh] overflow-y-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 shadow-2xl flex flex-col gap-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <img
+              src="./images/stitch/class-resources-7.png"
+              alt="Exam Training"
+              className="comic-bw w-14 h-14 object-contain shrink-0"
+            />
+            <div className="flex flex-col gap-1">
+              <a
+                id="coord-exam-modal-title"
+                href={COORDINATOR_LINKS.notionExamPrepDb}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+              >
+                <span>Exam Training — Cambridge A2 Flyers</span>
+                <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+              </a>
+              <p className="font-body text-sm text-light-on-surface-variant">
+                Filter by skill and compare 7th A vs 7th B.
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <FolderLinkPill href={COORDINATOR_LINKS.notionExamPrepDb} label="Exam Prep Log" />
+                <FolderLinkPill href={COORDINATOR_LINKS.examsFolder} label="Exams" />
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Exam Training"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors self-end sm:self-start shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Skill">
+            <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">Skill:</span>
+            {(Object.keys(EXAM_SKILL_LABELS) as ExamSkillKey[]).map((k) => (
+              <button key={k} type="button" onClick={() => setSkill(k)} className={pill(skill === k)}>
+                {EXAM_SKILL_LABELS[k]}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Course">
+            <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">Course:</span>
+            {(['all', '7th A', '7th B'] as const).map((c) => (
+              <button key={c} type="button" onClick={() => setCourse(c)} className={pill(course === c)}>
+                {c === 'all' ? 'All' : c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="p-8 rounded-md bg-light-background border border-light-outline-variant text-center flex flex-col items-center gap-2">
+            <span className="font-headline text-lg font-bold text-light-on-surface">No mock exam scores yet</span>
+            <span className="font-body text-sm text-light-on-surface-variant">
+              Charts appear after the first A2 Flyers mock exam is recorded.
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-7 p-4 rounded-md bg-light-background border-2 border-light-on-surface flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-sm font-bold text-light-on-surface">
+                    Top Students · {skillLabel}
+                  </span>
+                  <span className="font-label text-xs font-bold text-light-primary">A2 Flyers</span>
+                </div>
+                <div className="w-full flex items-center justify-center">
+                  <svg viewBox={`0 0 ${width} ${height}`} className="w-full max-w-[380px] h-auto" role="img" aria-label="A2 Flyers bar chart">
+                    <line x1={padLeft} y1={padTop} x2={padLeft} y2={padTop + plotH} stroke="#1E1B18" strokeWidth="2" strokeLinecap="round" />
+                    <line x1={padLeft} y1={padTop + plotH} x2={width - 8} y2={padTop + plotH} stroke="#1E1B18" strokeWidth="2" strokeLinecap="round" />
+                    {barSlice.map((s, idx) => {
+                      const val = s[skill];
+                      const h = Math.round(Math.max(0.1, val / 100) * plotH);
+                      const x = Math.round(padLeft + idx * step + (step - barW) / 2);
+                      const y = padTop + plotH - h;
+                      const color = s.course === '7th A' ? '#B8312F' : '#2C5E3B';
+                      const detail = `${s.name} (${s.course}) · ${skillLabel}: ${val}% (L ${s.listening}% · R&W ${s.readingWriting}% · Spk ${s.speaking}%)`;
+                      return (
+                        <g
+                          key={`${s.name}-${idx}`}
+                          className="cursor-pointer"
+                          onMouseEnter={() => setBarTip(detail)}
+                          onClick={() => setBarTip(detail)}
+                        >
+                          <rect x={x} y={y} width={barW} height={h} rx="4" fill={color} stroke="#1E1B18" strokeWidth="2" />
+                          <text x={x + barW / 2} y={y - 5} textAnchor="middle" fontSize="10" fontWeight="700" fill="#1E1B18">
+                            {val}%
+                          </text>
+                          <text x={x + barW / 2} y={height - 14} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#1E1B18">
+                            {s.name.split(' ')[0].slice(0, 7)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+                <div className="px-3 py-2 rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-sm text-light-on-surface text-center tabular-nums">
+                  {barTip}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 p-4 rounded-md bg-light-background border-2 border-light-on-surface flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-sm font-bold text-light-on-surface">
+                    7th A vs 7th B · {skillLabel}
+                  </span>
+                  <span className="font-label text-xs font-bold text-light-secondary">Pie</span>
+                </div>
+                <div className="w-full flex items-center justify-center">
+                  <svg viewBox="0 0 220 220" className="w-full max-w-[210px] h-auto" role="img" aria-label="7th A vs 7th B">
+                    <path
+                      className="cursor-pointer"
+                      d={describeArcSlice(110, 110, 88, 0, angleA)}
+                      fill="#B8312F"
+                      stroke="#1E1B18"
+                      strokeWidth="2"
+                      onMouseEnter={() => setPieTip(`7th A (${countA} students) · ${skillLabel} average: ${avgA}%`)}
+                      onClick={() => setPieTip(`7th A (${countA} students) · ${skillLabel} average: ${avgA}%`)}
+                    />
+                    <path
+                      className="cursor-pointer"
+                      d={describeArcSlice(110, 110, 88, angleA, 360)}
+                      fill="#2C5E3B"
+                      stroke="#1E1B18"
+                      strokeWidth="2"
+                      onMouseEnter={() => setPieTip(`7th B (${countB} students) · ${skillLabel} average: ${avgB}%`)}
+                      onClick={() => setPieTip(`7th B (${countB} students) · ${skillLabel} average: ${avgB}%`)}
+                    />
+                    <circle cx="110" cy="110" r="36" fill="#FBF8F1" stroke="#1E1B18" strokeWidth="2" />
+                    <text x="110" y="106" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#B8312F">
+                      7A: {avgA}%
+                    </text>
+                    <text x="110" y="121" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#2C5E3B">
+                      7B: {avgB}%
+                    </text>
+                  </svg>
+                </div>
+                <div className="px-3 py-2 rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-sm text-light-on-surface text-center tabular-nums">
+                  {pieTip}
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
+                    <th className="py-2 pr-3">Student</th>
+                    <th className="py-2 pr-3">Course</th>
+                    <th className="py-2 pr-3">Listening</th>
+                    <th className="py-2 pr-3">Reading &amp; Writing</th>
+                    <th className="py-2 pr-3">Speaking</th>
+                    <th className="py-2 text-right">Overall</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant font-body text-sm">
+                  {filtered.map((s) => (
+                    <tr key={`${s.name}-${s.course}`}>
+                      <td className="py-2.5 pr-3 font-label font-bold text-light-on-surface">{s.name}</td>
+                      <td className="py-2.5 pr-3 text-light-on-surface-variant">{s.course}</td>
+                      <td className="py-2.5 pr-3 tabular-nums">{s.listening}%</td>
+                      <td className="py-2.5 pr-3 tabular-nums">{s.readingWriting}%</td>
+                      <td className="py-2.5 pr-3 tabular-nums">{s.speaking}%</td>
+                      <td className="py-2.5 text-right font-label font-bold text-light-secondary tabular-nums">
+                        {s.overall}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>,
     document.body

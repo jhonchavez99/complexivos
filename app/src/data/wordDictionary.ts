@@ -746,6 +746,28 @@ export async function lookupWordWithFallback(raw: string): Promise<WordEntry> {
   };
 }
 
+export type SpeechAccent = 'UK' | 'US';
+
+const ACCENT_STORAGE_KEY = 'maslow_spelling_accent_v1';
+
+export function loadSpeechAccent(): SpeechAccent {
+  if (typeof window === 'undefined') return 'UK';
+  try {
+    return localStorage.getItem(ACCENT_STORAGE_KEY) === 'US' ? 'US' : 'UK';
+  } catch {
+    return 'UK';
+  }
+}
+
+export function saveSpeechAccent(accent: SpeechAccent): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function pickStrictUKVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices || voices.length === 0) return null;
 
@@ -783,7 +805,39 @@ function pickStrictUKVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice
   return anyUK || null;
 }
 
+function pickStrictUSVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  if (!voices || voices.length === 0) return null;
+
+  const preferredNames = [
+    'google us english',
+    'microsoft aria',
+    'microsoft jenny',
+    'microsoft guy',
+    'microsoft zira',
+    'microsoft david',
+    'samantha',
+    'alex',
+  ];
+
+  for (const target of preferredNames) {
+    const match = voices.find((v) => v.name.toLowerCase().includes(target));
+    if (match) return match;
+  }
+
+  const exactEnUS = voices.find((v) => v.lang.toLowerCase().replace('_', '-') === 'en-us');
+  if (exactEnUS) return exactEnUS;
+
+  const anyUS = voices.find(
+    (v) =>
+      v.lang.toLowerCase().includes('us') ||
+      v.name.toLowerCase().includes('united states') ||
+      v.name.toLowerCase().includes('american')
+  );
+  return anyUS || null;
+}
+
 let cachedUKVoice: SpeechSynthesisVoice | null = null;
+let cachedUSVoice: SpeechSynthesisVoice | null = null;
 
 function refreshUKVoiceCache(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
@@ -794,20 +848,39 @@ function refreshUKVoiceCache(): SpeechSynthesisVoice | null {
   return cachedUKVoice;
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+function refreshUSVoiceCache(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    cachedUSVoice = pickStrictUSVoice(voices);
+  }
+  return cachedUSVoice;
+}
+
+function refreshVoiceCaches(): void {
   refreshUKVoiceCache();
-  window.speechSynthesis.addEventListener?.('voiceschanged', refreshUKVoiceCache);
+  refreshUSVoiceCache();
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshVoiceCaches();
+  window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoiceCaches);
 }
 
 let activeUtteranceRef: SpeechSynthesisUtterance | null = null;
 
 /**
- * Forces British English (UK) pronunciation across all devices.
- * Primary: ResponsiveVoice ("UK English Female").
- * Fallback: Web Speech API strictly locked to en-GB voice.
+ * Pronounces text in the selected English accent ('UK' or 'US').
+ * Primary: ResponsiveVoice ("UK English Female" or "US English Female").
+ * Fallback: Web Speech API locked to en-GB or en-US voice.
  * Optional onEnd callback fires once when speech ends (with safety timeout so UI never freezes).
  */
-export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
+export function speakWithAccent(
+  text: string,
+  accent: SpeechAccent = 'UK',
+  rate = 0.92,
+  onEnd?: () => void
+): void {
   if (typeof window === 'undefined' || !text.trim()) {
     onEnd?.();
     return;
@@ -830,7 +903,10 @@ export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
     safetyTimer = window.setTimeout(finish, estimatedMs);
   }
 
-  // 1. Guaranteed UK English via ResponsiveVoice
+  const rvVoice = accent === 'US' ? 'US English Female' : 'UK English Female';
+  const targetLang = accent === 'US' ? 'en-US' : 'en-GB';
+
+  // 1. Primary via ResponsiveVoice
   if (
     window.responsiveVoice &&
     typeof window.responsiveVoice.speak === 'function' &&
@@ -838,7 +914,7 @@ export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
   ) {
     try {
       window.responsiveVoice.cancel();
-      window.responsiveVoice.speak(text, 'UK English Female', {
+      window.responsiveVoice.speak(text, rvVoice, {
         rate,
         pitch: 1,
         volume: 1,
@@ -850,19 +926,19 @@ export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
     }
   }
 
-  // 2. Strict en-GB Web Speech API fallback
+  // 2. Strict Web Speech API fallback
   if ('speechSynthesis' in window) {
-    const speakWithUK = () => {
+    const speakNow = () => {
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         activeUtteranceRef = utterance;
-        utterance.lang = 'en-GB';
+        utterance.lang = targetLang;
         utterance.rate = rate;
-        const ukVoice = refreshUKVoiceCache();
-        if (ukVoice) {
-          utterance.voice = ukVoice;
-          utterance.lang = ukVoice.lang || 'en-GB';
+        const selectedVoice = accent === 'US' ? refreshUSVoiceCache() : refreshUKVoiceCache();
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+          utterance.lang = selectedVoice.lang || targetLang;
         }
         if (onEnd) {
           utterance.onend = () => {
@@ -885,17 +961,25 @@ export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
       const runOnce = () => {
         if (spoken) return;
         spoken = true;
-        speakWithUK();
+        speakNow();
       };
       window.speechSynthesis.addEventListener?.('voiceschanged', runOnce, { once: true });
       window.setTimeout(runOnce, 250);
     } else {
-      speakWithUK();
+      speakNow();
     }
     return;
   }
 
   finish();
+}
+
+export function speakUK(text: string, rate = 0.92, onEnd?: () => void): void {
+  speakWithAccent(text, 'UK', rate, onEnd);
+}
+
+export function speakUS(text: string, rate = 0.92, onEnd?: () => void): void {
+  speakWithAccent(text, 'US', rate, onEnd);
 }
 
 export function stopSpeakingUK(): void {
@@ -914,4 +998,5 @@ export function stopSpeakingUK(): void {
   }
 }
 
+export const stopSpeaking = stopSpeakingUK;
 export const speakEnglish = speakUK;

@@ -4,6 +4,7 @@ import type { ClassPlanItem, MonthlyRoutine, SpellingBeeWord } from '../types';
 import {
   COORDINATOR_LINKS,
   COORDINATOR_SUPERVISION_CHECKLIST,
+  EXAM_TRAINING_RESULTS,
   MASLOW_WEEKLY_GRID,
   type WeeklyCellData,
 } from '../data/maslowCurriculum';
@@ -11,11 +12,13 @@ import { speakUK, stopSpeakingUK } from '../data/wordDictionary';
 import { NordicRibbonOverlay } from './FestiveChrome';
 import {
   computeWordStats,
+  ExamTrainingModal,
   FolderLinkPill,
   PlanningModal,
   ScheduleModal,
   SpellingAnalyticsModal,
   SupervisionChecklistModal,
+  type ExamScoreRow,
 } from './coordinator/CoordinatorModals';
 import {
   fetchNotionSpellingResults,
@@ -160,6 +163,7 @@ export function CoordinatorTab({
   const [studentsModalOpen, setStudentsModalOpen] = useState(false);
   const [analyticsInitialTab, setAnalyticsInitialTab] = useState<'students' | 'words'>('students');
   const [checklistModalOpen, setChecklistModalOpen] = useState(false);
+  const [examModalOpen, setExamModalOpen] = useState(false);
   const [togglingWordId, setTogglingWordId] = useState<string | null>(null);
 
   // Tongue Twister playback state
@@ -200,6 +204,7 @@ export function CoordinatorTab({
         setPlanningModalOpen(false);
         setStudentsModalOpen(false);
         setChecklistModalOpen(false);
+        setExamModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -278,7 +283,7 @@ export function CoordinatorTab({
 
   const handleSubmitPasscode = (e: FormEvent) => {
     e.preventDefault();
-    if (passcode.trim() === '12345678') {
+    if (passcode.trim() === '123') {
       setLoginError(false);
       setUnlocked(true);
       setPasscode('');
@@ -332,6 +337,27 @@ export function CoordinatorTab({
     const zero = wordStats.filter((w) => w.fails === 0 && w.active);
     return zero.slice(0, 4);
   }, [wordStats]);
+
+  const examRows: ExamScoreRow[] = useMemo(
+    () =>
+      EXAM_TRAINING_RESULTS.map((r) => ({
+        ...r,
+        overall: Math.round((r.listening + r.readingWriting + r.speaking) / 3),
+      })).sort((a, b) => b.overall - a.overall),
+    []
+  );
+
+  const examAverages = useMemo(() => {
+    const avg = (key: 'listening' | 'readingWriting' | 'speaking') =>
+      examRows.length
+        ? Math.round(examRows.reduce((acc, r) => acc + r[key], 0) / examRows.length)
+        : null;
+    return {
+      listening: avg('listening'),
+      readingWriting: avg('readingWriting'),
+      speaking: avg('speaking'),
+    };
+  }, [examRows]);
 
   const completedChecklistCount = COORDINATOR_SUPERVISION_CHECKLIST.filter(
     (c) => checklist[c.id]
@@ -651,91 +677,74 @@ export function CoordinatorTab({
           </div>
         </article>
 
-        {/* ROW 3 (12 cols): Spelling Bee Participation Report + Top 5 + Most/Least Failed Words */}
-        <section className="md:col-span-12 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-4">
+        {/* ROW 3 LEFT (6 cols): Compact Spelling Bee Report */}
+        <section className="md:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start gap-3">
               <img
                 src="./images/stitch/schedule-5.png"
                 alt="Spelling Bee Report"
-                className="comic-bw w-16 h-16 object-contain shrink-0"
+                className="comic-bw w-12 h-12 object-contain shrink-0"
               />
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col min-w-0">
                 <a
                   href={COORDINATOR_LINKS.spellingFolder}
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Open SPELLING folder in Google Drive"
-                  className="inline-flex items-center gap-1.5 font-headline text-2xl font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                  className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
                 >
-                  <span>Spelling Bee Report — Maslow (7th Grade)</span>
-                  <ExternalLink className="w-4 h-4 text-light-primary shrink-0" />
+                  <span>Spelling Bee · 7th Grade</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-light-primary shrink-0" />
                 </a>
                 <p className="font-body text-sm text-light-on-surface-variant tabular-nums">
-                  {activeWordCount} / {wordStats.length} active words · {spellingProgress.length} recorded students · Top 5, streak, speed, and word breakdown.
+                  {activeWordCount} words · {spellingProgress.length} students · Top 5
                 </p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students DB" />
-                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results DB" />
-                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Edit Words in Notion" />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingResultsDb} label="Results" />
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionSpellingWordsDb} label="Words" />
+                  <FolderLinkPill href={COORDINATOR_LINKS.notionStudentsDb} label="Students" />
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Top 5 Participants Table */}
-          <div className="flex flex-col gap-3">
-            <a
-              href={COORDINATOR_LINKS.notionSpellingResultsDb}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-on-surface-variant hover:text-light-primary hover:underline self-start"
-            >
-              <span>Top 5 Participants</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
 
             {spellingProgress.length === 0 ? (
-              <div className="p-6 rounded-md bg-light-background border border-light-outline-variant text-center text-sm text-light-on-surface-variant">
-                No student practice runs recorded yet.
+              <div className="p-5 rounded-md bg-light-background border border-light-outline-variant text-center text-sm text-light-on-surface-variant">
+                No practice runs recorded yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
-                      <th className="py-2.5 pr-3">#</th>
-                      <th className="py-2.5 pr-4">Student</th>
-                      <th className="py-2.5 pr-4">Words</th>
-                      <th className="py-2.5 pr-4">Accuracy</th>
-                      <th className="py-2.5 pr-4">Streak</th>
-                      <th className="py-2.5 text-right">Speed</th>
+                      <th className="py-2 pr-2">#</th>
+                      <th className="py-2 pr-2">Student</th>
+                      <th className="py-2 pr-2">Words</th>
+                      <th className="py-2 pr-2">Acc.</th>
+                      <th className="py-2 pr-2">Streak</th>
+                      <th className="py-2 text-right">Speed</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-outline-variant font-body text-sm">
                     {spellingProgress.slice(0, 5).map((entry, idx) => (
                       <tr key={entry.id}>
-                        <td className="py-3 pr-3 font-label text-sm font-bold text-light-primary tabular-nums">
-                          {idx + 1}
-                        </td>
-                        <td className="py-3 pr-4 font-label text-sm font-bold text-light-on-surface">
+                        <td className="py-2 pr-2 font-label font-bold text-light-primary tabular-nums">{idx + 1}</td>
+                        <td className="py-2 pr-2 font-label text-xs font-bold text-light-on-surface">
                           {entry.name}{' '}
-                          <span className="text-light-on-surface-variant font-normal">
-                            ({entry.course})
-                          </span>
+                          <span className="text-light-on-surface-variant font-normal">({entry.course})</span>
                         </td>
-                        <td className="py-3 pr-4 text-light-on-surface-variant tabular-nums">
-                          {entry.correctCount} / {entry.totalWords || maslowWords.length}
+                        <td className="py-2 pr-2 text-light-on-surface-variant tabular-nums">
+                          {entry.correctCount}/{entry.totalWords || maslowWords.length}
                         </td>
-                        <td className="py-3 pr-4 text-light-secondary font-label text-sm font-bold tabular-nums">
+                        <td className="py-2 pr-2 text-light-secondary font-label text-xs font-bold tabular-nums">
                           {entry.accuracy}%
                         </td>
-                        <td className="py-3 pr-4">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold tabular-nums">
+                        <td className="py-2 pr-2">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold tabular-nums">
                             {entry.streak}
                           </span>
                         </td>
-                        <td className="py-3 text-right text-light-on-surface tabular-nums">
+                        <td className="py-2 text-right text-light-on-surface tabular-nums">
                           {entry.avgTime.toFixed(1)}s
                         </td>
                       </tr>
@@ -745,99 +754,180 @@ export function CoordinatorTab({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={studentsModalOpen && analyticsInitialTab === 'students'}
-                onClick={() => {
-                  setAnalyticsInitialTab('students');
-                  setStudentsModalOpen(true);
-                }}
-                className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
-              >
-                <NordicRibbonOverlay compact />
-                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
-                  bar_chart
-                </span>
-                <span className="relative z-10">View All Students &amp; Charts</span>
-              </button>
-
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={studentsModalOpen && analyticsInitialTab === 'words'}
-                onClick={() => {
-                  setAnalyticsInitialTab('words');
-                  setStudentsModalOpen(true);
-                }}
-                className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 pr-10 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
-              >
-                <NordicRibbonOverlay compact />
-                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
-                  tune
-                </span>
-                <span className="relative z-10">Manage Practice Words ({activeWordCount})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Most Challenging & Mastered Words */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-light-outline-variant">
-            <div className="flex flex-col gap-2.5">
-              <a
-                href={COORDINATOR_LINKS.notionSpellingWordsDb}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-primary hover:underline self-start"
-              >
-                <span>Most Challenging Words</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <ul className="flex flex-col gap-1.5">
-                {mostFailedWords.map((w) => (
-                  <li
+            {/* Compact Words Summary */}
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-light-outline-variant">
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-xs font-bold text-light-primary">Most Missed</span>
+                {mostFailedWords.slice(0, 2).map((w) => (
+                  <div
                     key={`fail-${w.num}-${w.word}`}
-                    className="px-3.5 py-2 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
+                    className="px-2.5 py-1.5 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-1"
                   >
-                    <span className="font-body text-sm text-light-on-surface tabular-nums">
-                      #{w.num} · {w.word}
+                    <span className="font-body text-sm text-light-on-surface tabular-nums truncate">
+                      #{w.num} {w.word}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-xs font-bold tabular-nums">
-                      {w.fails} {w.fails === 1 ? 'miss' : 'misses'}
-                    </span>
-                  </li>
+                    <span className="font-label text-xs font-bold text-light-primary tabular-nums">{w.fails}</span>
+                  </div>
                 ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              <a
-                href={COORDINATOR_LINKS.notionSpellingWordsDb}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-label text-sm font-bold text-light-secondary hover:underline self-start"
-              >
-                <span>Mastered Words (0 Misses)</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <ul className="flex flex-col gap-1.5">
-                {masteredWords.map((w) => (
-                  <li
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-xs font-bold text-light-secondary">0 Misses</span>
+                {masteredWords.slice(0, 2).map((w) => (
+                  <div
                     key={`ok-${w.num}-${w.word}`}
-                    className="px-3.5 py-2 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-2"
+                    className="px-2.5 py-1.5 rounded-md bg-light-background border border-light-outline-variant flex items-center justify-between gap-1"
                   >
-                    <span className="font-body text-sm text-light-on-surface tabular-nums">
-                      #{w.num} · {w.word}
+                    <span className="font-body text-sm text-light-on-surface tabular-nums truncate">
+                      #{w.num} {w.word}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold tabular-nums">
-                      0 misses
-                    </span>
-                  </li>
+                    <span className="font-label text-xs font-bold text-light-secondary tabular-nums">0</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={studentsModalOpen && analyticsInitialTab === 'students'}
+              onClick={() => {
+                setAnalyticsInitialTab('students');
+                setStudentsModalOpen(true);
+              }}
+              className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-4 pr-8 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+            >
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                bar_chart
+              </span>
+              <span className="relative z-10">Students &amp; Charts</span>
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={studentsModalOpen && analyticsInitialTab === 'words'}
+              onClick={() => {
+                setAnalyticsInitialTab('words');
+                setStudentsModalOpen(true);
+              }}
+              className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-4 pr-8 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+            >
+              <NordicRibbonOverlay compact />
+              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                tune
+              </span>
+              <span className="relative z-10">Manage Words ({activeWordCount})</span>
+            </button>
+          </div>
+        </section>
+
+        {/* ROW 3 RIGHT (6 cols): Compact Exam Training · A2 Flyers Report */}
+        <section className="md:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-3 min-w-0">
+                <img
+                  src="./images/stitch/class-resources-7.png"
+                  alt="Exam Training"
+                  className="comic-bw w-12 h-12 object-contain shrink-0"
+                />
+                <div className="flex flex-col min-w-0">
+                  <a
+                    href={COORDINATOR_LINKS.notionExamPrepDb}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open Exam Prep log in Notion"
+                    className="inline-flex items-center gap-1.5 font-headline text-lg font-bold text-light-on-surface hover:text-light-primary hover:underline transition-colors"
+                  >
+                    <span>Exam Training · A2 Flyers</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-light-primary shrink-0" />
+                  </a>
+                  <p className="font-body text-sm text-light-on-surface-variant">
+                    Top 5 overall · 7th A &amp; 7th B
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <FolderLinkPill href={COORDINATOR_LINKS.notionExamPrepDb} label="Exam Prep Log" />
+                    <FolderLinkPill href={COORDINATOR_LINKS.examsFolder} label="Exams" />
+                  </div>
+                </div>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold shrink-0">
+                A2 Flyers
+              </span>
+            </div>
+
+            {examRows.length === 0 ? (
+              <div className="p-5 rounded-md bg-light-background border border-light-outline-variant text-center text-sm text-light-on-surface-variant">
+                No mock exam scores yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-xs font-bold">
+                      <th className="py-2 pr-2">#</th>
+                      <th className="py-2 pr-2">Student</th>
+                      <th className="py-2 pr-2">Course</th>
+                      <th className="py-2 text-right">Overall</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant font-body text-sm">
+                    {examRows.slice(0, 5).map((s, idx) => (
+                      <tr
+                        key={`${s.name}-${s.course}`}
+                        onClick={() => setExamModalOpen(true)}
+                        className="cursor-pointer hover:bg-light-background transition-colors"
+                      >
+                        <td className="py-2 pr-2 font-label font-bold text-light-primary tabular-nums">{idx + 1}</td>
+                        <td className="py-2 pr-2 font-label text-xs font-bold text-light-on-surface">{s.name}</td>
+                        <td className="py-2 pr-2 text-light-on-surface-variant">{s.course}</td>
+                        <td className="py-2 text-right font-label font-bold text-light-secondary tabular-nums">
+                          {s.overall}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Compact A2 Flyers Skill Averages */}
+            <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-light-outline-variant">
+              {(
+                [
+                  ['Listening', examAverages.listening],
+                  ['R & W', examAverages.readingWriting],
+                  ['Speaking', examAverages.speaking],
+                ] as const
+              ).map(([label, value]) => (
+                <div
+                  key={label}
+                  className="px-2.5 py-2 rounded-md bg-light-background border border-light-outline-variant flex flex-col items-center text-center"
+                >
+                  <span className="font-label text-xs font-bold text-light-on-surface-variant">{label}</span>
+                  <span className="font-label text-sm font-bold text-light-primary tabular-nums">
+                    {value === null ? '—' : `${value}%`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={examModalOpen}
+            onClick={() => setExamModalOpen(true)}
+            className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-5 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+          >
+            <NordicRibbonOverlay compact />
+            <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+              analytics
+            </span>
+            <span className="relative z-10">A2 Flyers Details &amp; Charts</span>
+          </button>
         </section>
       </div>
 
@@ -876,6 +966,13 @@ export function CoordinatorTab({
         checklist={checklist}
         onToggleCheck={toggleCheckItem}
         onClose={() => setChecklistModalOpen(false)}
+      />
+
+      {/* POPUP 5: Exam Training · A2 Flyers Modal */}
+      <ExamTrainingModal
+        open={examModalOpen}
+        rows={examRows}
+        onClose={() => setExamModalOpen(false)}
       />
     </div>
   );

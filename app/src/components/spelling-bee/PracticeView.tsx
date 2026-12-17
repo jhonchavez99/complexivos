@@ -21,7 +21,13 @@ import {
   matchesSpellingCaseInsensitive,
   type MaslowWordCategory,
 } from '../../data/maslowSpellingBee';
-import { speakUK, stopSpeakingUK } from '../../data/wordDictionary';
+import {
+  loadSpeechAccent,
+  saveSpeechAccent,
+  speakWithAccent,
+  stopSpeakingUK,
+  type SpeechAccent,
+} from '../../data/wordDictionary';
 import { GiftBoxIcon, WhiteBowIcon } from '../FestiveChrome';
 import {
   clearCheckpoint,
@@ -84,7 +90,13 @@ export function PracticeView({
   const [course, setCourse] = useState<'7th A' | '7th B'>('7th A');
   const [selectedStudent, setSelectedStudent] = useState('');
   const [category, setCategory] = useState<MaslowWordCategory>('All');
+  const [accent, setAccent] = useState<SpeechAccent>(loadSpeechAccent);
   const [setupError, setSetupError] = useState('');
+
+  const handleAccentChange = (next: SpeechAccent) => {
+    setAccent(next);
+    saveSpeechAccent(next);
+  };
 
   const courseStudents = useMemo(() => {
     const normalizedCourse = course.toLowerCase();
@@ -367,7 +379,7 @@ export function PracticeView({
   const handlePlayWord = () => {
     if (!currentWord || wordPhase !== 'awaiting_audio') return;
     setWordPhase('speaking');
-    speakUK(currentWord.palabra, 0.86, () => {
+    speakWithAccent(currentWord.palabra, accent, 0.86, () => {
       setWordPhase('typing');
       startTimer();
       window.setTimeout(() => inputRef.current?.focus(), 40);
@@ -488,7 +500,7 @@ export function PracticeView({
     setUsedLifelines((prev) => ({ ...prev, replay: true }));
     setLifelinesThisWord((prev) => [...prev, 'Replay']);
     setWordPhase('speaking');
-    speakUK(currentWord.palabra, 0.82, () => {
+    speakWithAccent(currentWord.palabra, accent, 0.82, () => {
       setWordPhase('typing');
       startTimer();
       window.setTimeout(() => inputRef.current?.focus(), 40);
@@ -848,6 +860,32 @@ export function PracticeView({
                 </select>
               </label>
 
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+                  Voice Accent
+                </span>
+                <div
+                  className="inline-flex items-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1"
+                  role="group"
+                  aria-label="Voice Accent"
+                >
+                  {(['UK', 'US'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleAccentChange(opt)}
+                      className={`px-4 py-1.5 rounded-full font-label text-xs font-bold transition-colors ${
+                        accent === opt
+                          ? 'bg-light-primary text-light-on-primary'
+                          : 'text-light-on-surface-variant hover:text-light-on-surface'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {setupError && (
                 <p className="text-xs font-bold text-light-error text-center" role="alert">
                   {setupError}
@@ -980,8 +1018,39 @@ export function PracticeView({
               </div>
             )}
 
-            {/* Big Audio Play Button */}
-            <div className="flex flex-col items-center gap-2">
+            {/* Accent Switcher + Big Audio Play Button */}
+            <div className="flex flex-col items-center gap-3">
+              <div
+                className="inline-flex items-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1"
+                role="group"
+                aria-label="Voice Accent"
+              >
+                {(['UK', 'US'] as const).map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      handleAccentChange(opt);
+                      if (wordPhase === 'awaiting_audio' && currentWord) {
+                        setWordPhase('speaking');
+                        speakWithAccent(currentWord.palabra, opt, 0.86, () => {
+                          setWordPhase('typing');
+                          startTimer();
+                          window.setTimeout(() => inputRef.current?.focus(), 40);
+                        });
+                      }
+                    }}
+                    className={`px-3.5 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      accent === opt
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={handlePlayWord}
@@ -997,7 +1066,7 @@ export function PracticeView({
               </button>
               <span className="text-xs font-bold text-light-on-surface-variant">
                 {wordPhase === 'awaiting_audio'
-                  ? 'Tap to hear word · 15s timer starts after audio'
+                  ? `Tap to hear word (${accent}) · 15s timer starts after audio`
                   : wordPhase === 'speaking'
                   ? 'Listening...'
                   : 'Spell the word'}

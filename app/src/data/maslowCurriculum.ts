@@ -782,4 +782,21 @@ export const COORDINATOR_LINKS = {
   notionSpellingWordsDb: 'https://app.notion.com/p/42bb8d3c21c48142b085c794b1db2e38',
   notionClassPlanningDb: 'https://app.notion.com/p/42bb8d3c21c480669a51c46074dbe16b',
   notionSupervisionDb: 'https://app.notion.com/p/42bb8d3c21c481fca8d1d3018dd6eeac',
+  notionExamPrepDb: 'https://app.notion.com/p/42bb8d3c21c481599769d15fda829e4f',
+  examsFolder: 'https://drive.google.com/drive/folders/1X9bGwM1xCbOxFMye_dXWE-U7RpK_iCQz',
 } as const;
+
+/**
+ * Cambridge A2 Flyers mock-exam scores (percentages) for 7th Grade.
+ * Add one row per student after each mock exam; the Coordinator card,
+ * charts and table update automatically. Empty = no mock scores recorded yet.
+ */
+export interface ExamTrainingResult {
+  name: string;
+  course: '7th A' | '7th B';
+  listening: number;
+  readingWriting: number;
+  speaking: number;
+}
+
+export const EXAM_TRAINING_RESULTS: ExamTrainingResult[] = [];
