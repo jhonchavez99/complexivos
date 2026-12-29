@@ -10,10 +10,12 @@
  *   SPELLING_WORDS_DB_ID     = 42bb8d3c-21c4-8142-b085-c794b1db2e38
  *   CLASS_PROGRESS_DB_ID     = 42bb8d3c-21c4-8066-9a51-c46074dbe16b
  *   MONTHLY_ROUTINES_DB_ID   = 445b8d3c-21c4-81c1-a61a-fb61b5b12f00
+ *   DAILY_LOG_DB_ID          = 445b8d3c-21c4-81ab-9616-fd88d1250c9d
  */
 
 const NOTION_VERSION = '2022-06-28';
 const DEFAULT_MONTHLY_ROUTINES_DB_ID = '445b8d3c-21c4-81c1-a61a-fb61b5b12f00';
+const DEFAULT_DAILY_LOG_DB_ID = '445b8d3c-21c4-81ab-9616-fd88d1250c9d';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -49,6 +51,38 @@ function cleanWordTitle(raw) {
   return String(raw || '').replace(/^\d+\.\s*/, '').trim();
 }
 
+function normalizeStudentKey(raw) {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function toIsoDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    const dd = m[1].padStart(2, '0');
+    const mm = m[2].padStart(2, '0');
+    return `${m[3]}-${mm}-${dd}`;
+  }
+  return null;
+}
+
+function isoToDmy(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -82,11 +116,14 @@ export default {
       if (request.method === 'GET' && url.pathname === '/monthly-routines') {
         return jsonResponse({ ok: false, notionConfigured: false, routines: [] });
       }
+      if (url.pathname === '/daily-logs') {
+        return jsonResponse({ ok: false, notionConfigured: false, activities: [], rows: [] });
+      }
       return jsonResponse({ ok: false, notionConfigured: false, error: 'NOTION_TOKEN not configured yet' }, 503);
     }
 
     try {
-      // 1. GET /students -> Read active Maslow students roster from Notion
+      // 1. GET /students
       if (request.method === 'GET' && url.pathname === '/students') {
         const students = [];
         let startCursor = undefined;
@@ -105,18 +142,15 @@ export default {
             const p = page.properties || {};
             const name = (p.Student?.title || []).map((t) => t.plain_text).join('').trim();
             const course = p.Course?.select?.name || '7th A';
-            if (name) {
-              students.push({ id: page.id, name, course });
-            }
+            if (name) students.push({ id: page.id, name, course });
           }
           startCursor = data.has_more ? data.next_cursor : undefined;
         } while (startCursor);
-
         students.sort((a, b) => a.name.localeCompare(b.name));
         return jsonResponse({ ok: true, notionConfigured: true, students });
       }
 
-      // 2. GET /spelling-words -> Read ALL 7th Grade Spelling Bee words (with Meaning, Example, In Practice) from Notion
+      // 2. GET /spelling-words
       if (request.method === 'GET' && url.pathname === '/spelling-words') {
         const words = [];
         let startCursor = undefined;
@@ -147,7 +181,6 @@ export default {
             const ejemplo = (p.Example?.rich_text || []).map((t) => t.plain_text).join('').trim();
             const ejemploOculto = (p['Hidden Example']?.rich_text || []).map((t) => t.plain_text).join('').trim();
             const active = typeof p['In Practice']?.checkbox === 'boolean' ? p['In Practice'].checkbox : true;
-
             words.push({
               id: page.id,
               num,
@@ -164,20 +197,16 @@ export default {
           }
           startCursor = data.has_more ? data.next_cursor : undefined;
         } while (startCursor);
-
         return jsonResponse({ ok: true, notionConfigured: true, words });
       }
 
-      // 3. POST /spelling-word-update -> Toggle In Practice checkbox or update word fields in Notion
+      // 3. POST /spelling-word-update
       if (request.method === 'POST' && url.pathname === '/spelling-word-update') {
         const body = await request.json();
         const pageId = String(body.pageId || '').trim();
         if (!pageId) return jsonResponse({ ok: false, error: 'Missing pageId' }, 400);
-
         const properties = {};
-        if (typeof body.active === 'boolean') {
-          properties['In Practice'] = { checkbox: body.active };
-        }
+        if (typeof body.active === 'boolean') properties['In Practice'] = { checkbox: body.active };
         if (typeof body.title === 'string' && body.title.trim()) {
           properties.Palabra = { title: [{ text: { content: body.title.trim() } }] };
         }
@@ -196,33 +225,27 @@ export default {
         if (typeof body.hiddenExample === 'string') {
           properties['Hidden Example'] = { rich_text: [{ text: { content: body.hiddenExample.slice(0, 500) } }] };
         }
-
         await notionApi(env, `/pages/${pageId}`, {
           method: 'PATCH',
           body: JSON.stringify({ properties }),
         });
-
         return jsonResponse({ ok: true, pageId, active: body.active });
       }
 
-      // 4. POST /spelling-result -> Save or update student Spelling Bee run into Notion (prevents duplicate rows)
+      // 4. POST /spelling-result
       if (request.method === 'POST' && url.pathname === '/spelling-result') {
         const body = await request.json();
         const message = String(body.playerMessage || body.playerEmoji || '').slice(0, 180);
         const existingPageId = String(body.pageId || '').trim();
-
         if (existingPageId) {
           await notionApi(env, `/pages/${existingPageId}`, {
             method: 'PATCH',
             body: JSON.stringify({
-              properties: {
-                Message: { rich_text: [{ text: { content: message } }] },
-              },
+              properties: { Message: { rich_text: [{ text: { content: message } }] } },
             }),
           });
           return jsonResponse({ ok: true, pageId: existingPageId, updated: true });
         }
-
         const studentName = String(body.studentName || 'Student').slice(0, 80);
         const course = body.grade === '7th B' ? '7th B' : '7th A';
         const accuracy = Number(body.accuracy) || 0;
@@ -231,7 +254,6 @@ export default {
         const lifelines = Number(body.lifelinesUsed) || 0;
         const score = `${Number(body.correctCount) || 0} / ${Number(body.totalWords) || 0}`;
         const details = String(body.wordDetails || '').slice(0, 1800);
-
         const created = await notionApi(env, '/pages', {
           method: 'POST',
           body: JSON.stringify({
@@ -250,31 +272,24 @@ export default {
             },
           }),
         });
-
         return jsonResponse({ ok: true, pageId: created.id });
       }
 
-      // 5. GET /spelling-results -> Read paginated live Hall of Fame & Coordinator analytics from Notion
+      // 5. GET /spelling-results
       if (request.method === 'GET' && url.pathname === '/spelling-results') {
         const entries = [];
         const messages = [];
         let startCursor = undefined;
         let pagesFetched = 0;
-
         do {
-          const data = await notionApi(
-            env,
-            `/databases/${env.SPELLING_RESULTS_DB_ID}/query`,
-            {
-              method: 'POST',
-              body: JSON.stringify({
-                page_size: 100,
-                sorts: [{ property: 'BestStreak', direction: 'descending' }],
-                ...(startCursor ? { start_cursor: startCursor } : {}),
-              }),
-            }
-          );
-
+          const data = await notionApi(env, `/databases/${env.SPELLING_RESULTS_DB_ID}/query`, {
+            method: 'POST',
+            body: JSON.stringify({
+              page_size: 100,
+              sorts: [{ property: 'BestStreak', direction: 'descending' }],
+              ...(startCursor ? { start_cursor: startCursor } : {}),
+            }),
+          });
           for (const page of data.results || []) {
             const p = page.properties || {};
             const name = (p.Student?.title || []).map((t) => t.plain_text).join('').trim();
@@ -288,7 +303,6 @@ export default {
             const msg = (p.Message?.rich_text || []).map((t) => t.plain_text).join('').trim();
             const wordDetails = (p.Details?.rich_text || []).map((t) => t.plain_text).join('').trim();
             const timestamp = p.Date?.date?.start || page.created_time;
-
             if (!name) continue;
             entries.push({
               id: page.id,
@@ -303,7 +317,6 @@ export default {
               wordDetails,
               timestamp,
             });
-
             if (msg) {
               messages.push({
                 id: `m-${page.id}`,
@@ -316,20 +329,17 @@ export default {
               });
             }
           }
-
           pagesFetched += 1;
           startCursor = data.has_more && pagesFetched < 10 ? data.next_cursor : undefined;
         } while (startCursor);
-
         return jsonResponse({ ok: true, notionConfigured: true, entries, messages: messages.slice(0, 200) });
       }
 
-      // 5A. GET /monthly-routines -> Read monthly Song & Tongue Twister archive (December–July) from Notion
+      // 5A. GET /monthly-routines
       if (request.method === 'GET' && url.pathname === '/monthly-routines') {
         const dbId = env.MONTHLY_ROUTINES_DB_ID || DEFAULT_MONTHLY_ROUTINES_DB_ID;
         const routines = [];
         let startCursor = undefined;
-
         do {
           const data = await notionApi(env, `/databases/${dbId}/query`, {
             method: 'POST',
@@ -340,7 +350,6 @@ export default {
               ...(startCursor ? { start_cursor: startCursor } : {}),
             }),
           });
-
           for (const page of data.results || []) {
             const p = page.properties || {};
             routines.push({
@@ -358,14 +367,12 @@ export default {
               notionUrl: page.url,
             });
           }
-
           startCursor = data.has_more ? data.next_cursor : undefined;
         } while (startCursor);
-
         return jsonResponse({ ok: true, notionConfigured: true, routines });
       }
 
-      // 5B. GET /class-planning -> Read live Class Planning & Gantt units from Notion
+      // 5B. GET /class-planning
       if (request.method === 'GET' && url.pathname === '/class-planning') {
         const plans = [];
         let startCursor = undefined;
@@ -402,7 +409,6 @@ export default {
                 : undefined;
             const focus = (p.Focus?.rich_text || []).map((t) => t.plain_text).join('').trim() || undefined;
             const evidence = (p.Evidence?.rich_text || []).map((t) => t.plain_text).join('').trim() || undefined;
-
             plans.push({
               id: page.id,
               tema,
@@ -420,27 +426,239 @@ export default {
           }
           startCursor = data.has_more ? data.next_cursor : undefined;
         } while (startCursor);
-
         return jsonResponse({ ok: true, notionConfigured: true, plans });
       }
 
-      // 6. POST /class-progress -> Update a unit status in Notion's Class Planning database
+      // 6. POST /class-progress
       if (request.method === 'POST' && url.pathname === '/class-progress') {
         const body = await request.json();
         const pageId = String(body.pageId || '').trim();
         const status = String(body.status || 'En progreso').trim();
         if (!pageId) return jsonResponse({ error: 'Missing pageId' }, 400);
-
         await notionApi(env, `/pages/${pageId}`, {
           method: 'PATCH',
-          body: JSON.stringify({
-            properties: {
-              Estado: { select: { name: status } },
-            },
-          }),
+          body: JSON.stringify({ properties: { Estado: { select: { name: status } } } }),
         });
-
         return jsonResponse({ ok: true });
+      }
+
+      // 7. GET /daily-logs -> Query saved Daily Log records & activities from Notion
+      if (request.method === 'GET' && url.pathname === '/daily-logs') {
+        const dbId = env.DAILY_LOG_DB_ID || DEFAULT_DAILY_LOG_DB_ID;
+        const courseParam = String(url.searchParams.get('course') || '').trim();
+        const activityParam = String(url.searchParams.get('activity') || '').trim();
+
+        let filter = undefined;
+        if (courseParam && activityParam) {
+          filter = {
+            and: [
+              { property: 'Curso', select: { equals: courseParam } },
+              { property: 'Actividad', rich_text: { equals: activityParam } },
+            ],
+          };
+        } else if (courseParam) {
+          filter = { property: 'Curso', select: { equals: courseParam } };
+        }
+
+        const rows = [];
+        const activityMap = new Map();
+        let startCursor = undefined;
+        let pagesFetched = 0;
+
+        do {
+          const body = {
+            page_size: 100,
+            ...(filter ? { filter } : {}),
+            ...(startCursor ? { start_cursor: startCursor } : {}),
+          };
+          const data = await notionApi(env, `/databases/${dbId}/query`, {
+            method: 'POST',
+            body: JSON.stringify(body),
+          });
+          for (const page of data.results || []) {
+            const p = page.properties || {};
+            const curso = p.Curso?.select?.name || '';
+            const actividad = (p.Actividad?.rich_text || []).map((t) => t.plain_text).join('').trim();
+            const estudiante = (p.Estudiante?.rich_text || []).map((t) => t.plain_text).join('').trim();
+            const fechaEnvioIso = p.Fecha_Envio?.date?.start || '';
+            const fechaCalifIso = p.Fecha_Calificacion?.date?.start || '';
+            const fechaEnvio = isoToDmy(fechaEnvioIso);
+            const fechaCalificacion = isoToDmy(fechaCalifIso);
+            const asistencia = p.Asistencia?.select?.name || 'Presente';
+            const comentarioAsistencia = (p.Comentario_Asistencia?.rich_text || []).map((t) => t.plain_text).join('').trim();
+            const conducta = p.Conducta?.select?.name || 'Normal';
+            const reporteConducta = (p.Reporte_Conducta?.rich_text || []).map((t) => t.plain_text).join('').trim();
+            const calificacion = typeof p.Calificacion?.number === 'number' ? p.Calificacion.number : null;
+            const comentarioCalificacion = (p.Comentario_Calificacion?.rich_text || []).map((t) => t.plain_text).join('').trim();
+
+            if (!curso || !actividad || !estudiante) continue;
+            rows.push({
+              pageId: page.id,
+              curso,
+              actividad,
+              fechaEnvio,
+              fechaCalificacion,
+              estudiante,
+              asistencia,
+              comentarioAsistencia,
+              conducta,
+              reporteConducta,
+              calificacion,
+              comentarioCalificacion,
+              updatedAt: page.last_edited_time,
+            });
+
+            const actKey = `${curso}__${actividad.toLowerCase()}`;
+            const existing = activityMap.get(actKey);
+            if (!existing) {
+              activityMap.set(actKey, {
+                name: actividad,
+                curso,
+                fechaEnvio,
+                fechaCalificacion,
+                sortKey: fechaCalifIso || fechaEnvioIso || '',
+                count: 1,
+              });
+            } else {
+              existing.count += 1;
+              if (!existing.fechaEnvio && fechaEnvio) existing.fechaEnvio = fechaEnvio;
+              if (!existing.fechaCalificacion && fechaCalificacion) {
+                existing.fechaCalificacion = fechaCalificacion;
+                existing.sortKey = fechaCalifIso || existing.sortKey;
+              }
+            }
+          }
+          pagesFetched += 1;
+          startCursor = data.has_more && pagesFetched < 10 ? data.next_cursor : undefined;
+        } while (startCursor);
+
+        const activities = Array.from(activityMap.values())
+          .sort((a, b) => {
+            if (b.sortKey !== a.sortKey) return b.sortKey.localeCompare(a.sortKey);
+            return a.name.localeCompare(b.name);
+          })
+          .map(({ sortKey: _s, ...rest }) => rest);
+
+        return jsonResponse({ ok: true, notionConfigured: true, activities, rows });
+      }
+
+      // 8. POST /daily-logs -> Idempotent batch upsert (Curso + Actividad + Estudiante)
+      if (request.method === 'POST' && url.pathname === '/daily-logs') {
+        const dbId = env.DAILY_LOG_DB_ID || DEFAULT_DAILY_LOG_DB_ID;
+        const body = await request.json();
+        const curso = String(body.curso || '').trim();
+        const actividad = String(body.actividad || '').trim();
+        const previousActividad = String(body.previousActividad || actividad).trim();
+        const fechaEnvioIso = toIsoDate(body.fechaEnvio);
+        const fechaCalifIso = toIsoDate(body.fechaCalificacion);
+        const rows = Array.isArray(body.rows) ? body.rows : [];
+
+        if (!curso || !actividad || rows.length === 0) {
+          return jsonResponse({ ok: false, error: 'Missing curso, actividad, or rows' }, 400);
+        }
+
+        const existingByStudent = new Map();
+        let startCursor = undefined;
+        let pagesFetched = 0;
+        do {
+          const data = await notionApi(env, `/databases/${dbId}/query`, {
+            method: 'POST',
+            body: JSON.stringify({
+              page_size: 100,
+              filter: {
+                and: [
+                  { property: 'Curso', select: { equals: curso } },
+                  { property: 'Actividad', rich_text: { equals: previousActividad } },
+                ],
+              },
+              ...(startCursor ? { start_cursor: startCursor } : {}),
+            }),
+          });
+          for (const page of data.results || []) {
+            const stu = (page.properties?.Estudiante?.rich_text || [])
+              .map((t) => t.plain_text)
+              .join('')
+              .trim();
+            if (stu) existingByStudent.set(normalizeStudentKey(stu), page.id);
+          }
+          pagesFetched += 1;
+          startCursor = data.has_more && pagesFetched < 10 ? data.next_cursor : undefined;
+        } while (startCursor);
+
+        let created = 0;
+        let updated = 0;
+
+        for (let i = 0; i < rows.length; i += 5) {
+          const chunk = rows.slice(i, i + 5);
+          await Promise.all(
+            chunk.map(async (row) => {
+              const estudiante = String(row.estudiante || row.studentName || '').trim();
+              if (!estudiante) return;
+
+              const attRaw = String(row.asistencia || row.attendance || 'Presente');
+              const asistencia =
+                attRaw === 'Falta justificada' || attRaw === 'justified'
+                  ? 'Falta justificada'
+                  : attRaw === 'Falta injustificada' || attRaw === 'unjustified'
+                  ? 'Falta injustificada'
+                  : 'Presente';
+
+              const condRaw = String(row.conducta || row.conduct || 'Normal');
+              const conducta = condRaw === 'Reporte' || condRaw === 'report' ? 'Reporte' : 'Normal';
+
+              const gradeRaw = row.calificacion ?? row.grade;
+              const gradeStr = gradeRaw === null || gradeRaw === undefined ? '' : String(gradeRaw).trim();
+              const gradeNum = gradeStr !== '' && !Number.isNaN(Number(gradeStr)) ? Number(gradeStr) : null;
+
+              const absComment =
+                asistencia === 'Presente'
+                  ? ''
+                  : String(row.comentarioAsistencia ?? row.absenceComment ?? '').slice(0, 500);
+              const condComment =
+                conducta === 'Normal'
+                  ? ''
+                  : String(row.reporteConducta ?? row.conductComment ?? '').slice(0, 500);
+              const gradeCommentRaw = String(row.comentarioCalificacion ?? row.gradeComment ?? '').trim();
+              const gradeComment =
+                gradeNum !== null && gradeNum < 7
+                  ? (gradeCommentRaw || 'No llevó tarea').slice(0, 500)
+                  : gradeCommentRaw.slice(0, 500);
+
+              const registroTitle = `${curso} | ${actividad} | ${estudiante}`.slice(0, 200);
+              const properties = {
+                Registro: { title: [{ text: { content: registroTitle } }] },
+                Curso: { select: { name: curso } },
+                Actividad: { rich_text: [{ text: { content: actividad.slice(0, 200) } }] },
+                Estudiante: { rich_text: [{ text: { content: estudiante.slice(0, 150) } }] },
+                Asistencia: { select: { name: asistencia } },
+                Comentario_Asistencia: { rich_text: absComment ? [{ text: { content: absComment } }] : [] },
+                Conducta: { select: { name: conducta } },
+                Reporte_Conducta: { rich_text: condComment ? [{ text: { content: condComment } }] : [] },
+                Calificacion: { number: gradeNum },
+                Comentario_Calificacion: { rich_text: gradeComment ? [{ text: { content: gradeComment } }] : [] },
+              };
+              if (fechaEnvioIso) properties.Fecha_Envio = { date: { start: fechaEnvioIso } };
+              if (fechaCalifIso) properties.Fecha_Calificacion = { date: { start: fechaCalifIso } };
+
+              const existingId = row.pageId || existingByStudent.get(normalizeStudentKey(estudiante));
+              if (existingId) {
+                await notionApi(env, `/pages/${existingId}`, {
+                  method: 'PATCH',
+                  body: JSON.stringify({ properties }),
+                });
+                updated += 1;
+              } else {
+                await notionApi(env, '/pages', {
+                  method: 'POST',
+                  body: JSON.stringify({ parent: { database_id: dbId }, properties }),
+                });
+                created += 1;
+              }
+            })
+          );
+        }
+
+        return jsonResponse({ ok: true, created, updated, total: rows.length });
       }
 
       return jsonResponse({ ok: true, service: 'maslow-notion-bridge' });

@@ -21,7 +21,35 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type ScreenMode = 'landing' | 'grade' | 'coordinator' | 'schedule' | 'wheel';
+export type ScreenMode = 'landing' | 'grade' | 'coordinator' | 'teacher';
+
+export type TeacherToolId = 'daily-log' | 'wheel' | 'schedule';
+
+export type DailyLogCourse = '5to A' | '6to A' | '6to B' | '7mo A' | '7mo B';
+
+export type AttendanceStatus = 'Presente' | 'Falta justificada' | 'Falta injustificada';
+
+export type ConductStatus = 'Normal' | 'Reporte';
+
+export interface DailyLogStudentRow {
+  studentName: string;
+  attendance: AttendanceStatus;
+  absenceComment: string;
+  conduct: ConductStatus;
+  conductComment: string;
+  grade: string;
+  gradeComment: string;
+  pageId?: string;
+}
+
+export interface DailyLogActivityMeta {
+  id: string;
+  course: DailyLogCourse;
+  name: string;
+  sentDate: string; // DD/MM/YYYY
+  gradedDate: string; // DD/MM/YYYY
+  syncedWithNotion?: boolean;
+}
 
 export interface StudentRosterItem {
   id: string;

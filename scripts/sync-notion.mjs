@@ -16,7 +16,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const OUTPUT_JSON = path.join(ROOT_DIR, 'app', 'public', 'data', 'portal-data.json');
 const DOWNLOADS_DIR = path.join(ROOT_DIR, 'app', 'public', 'recursos');
 
-const NOTION_TOKEN = process.env.NOTION_TOKEN?.trim();
+const NOTION_TOKEN = (process.env.NOTION_API_KEY || process.env.NOTION_TOKEN || '').trim();
 const NOTION_VERSION = '2022-06-28';
 
 const CONFIG = {

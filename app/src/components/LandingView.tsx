@@ -4,8 +4,7 @@ import { GiftBoxIcon, NordicRibbonOverlay, WhiteBowIcon } from './FestiveChrome'
 interface LandingViewProps {
   onOpenGrade: (grade: GradeId) => void;
   onOpenCoordinator: () => void;
-  onOpenSchedule: () => void;
-  onOpenWheel: () => void;
+  onOpenTeacher: () => void;
 }
 
 const GRADE_CARDS: { grade: GradeId; label: string; img: string; alt: string }[] = [
@@ -32,8 +31,7 @@ const GRADE_CARDS: { grade: GradeId; label: string; img: string; alt: string }[]
 export function LandingView({
   onOpenGrade,
   onOpenCoordinator,
-  onOpenSchedule,
-  onOpenWheel,
+  onOpenTeacher,
 }: LandingViewProps) {
   return (
     <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-6 py-12 flex flex-col items-center justify-center gap-8 text-center fade-in">
@@ -44,7 +42,7 @@ export function LandingView({
       <div
         className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-3xl items-stretch"
         role="group"
-        aria-label="Select grade"
+        aria-label="Students"
       >
         {GRADE_CARDS.map((card) => (
           <button
@@ -67,6 +65,7 @@ export function LandingView({
         ))}
       </div>
 
+      {/* Clean 2 role portals below Students: Coordinator | Teacher */}
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
@@ -76,31 +75,19 @@ export function LandingView({
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             fact_check
           </span>
-          <span>Coordinator Review</span>
+          <span>Coordinator</span>
           <WhiteBowIcon className="absolute right-3 w-4 h-4" />
         </button>
 
         <button
           type="button"
-          onClick={onOpenSchedule}
-          className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary"
+          onClick={onOpenTeacher}
+          className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-secondary hover:text-light-on-secondary hover:border-light-secondary"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            calendar_month
+            school
           </span>
-          <span>Class Schedule</span>
-          <WhiteBowIcon className="absolute right-3 w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenWheel}
-          className="group gift-btn relative inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold transition-colors hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            casino
-          </span>
-          <span>Class Wheel</span>
+          <span>Teacher</span>
           <WhiteBowIcon className="absolute right-3 w-4 h-4" />
         </button>
       </div>

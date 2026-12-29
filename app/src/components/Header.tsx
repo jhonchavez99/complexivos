@@ -1,14 +1,13 @@
-import { GRADE_LABELS, GRADES, type DetailViewId, type GradeId, type ScreenMode } from '../types';
+import { GRADE_LABELS, type DetailViewId, type GradeId, type ScreenMode } from '../types';
 
 interface HeaderProps {
   screenMode: ScreenMode;
   activeGrade: GradeId;
   detailView: DetailViewId;
   onGoLanding: () => void;
-  onSelectGrade: (grade: GradeId) => void;
+  onOpenStudents: () => void;
   onOpenCoordinator: () => void;
-  onOpenSchedule: () => void;
-  onOpenWheel: () => void;
+  onOpenTeacher: () => void;
   onBackToGradeOverview: () => void;
 }
 
@@ -17,18 +16,17 @@ export function Header({
   activeGrade,
   detailView,
   onGoLanding,
-  onSelectGrade,
+  onOpenStudents,
   onOpenCoordinator,
-  onOpenSchedule,
-  onOpenWheel,
+  onOpenTeacher,
   onBackToGradeOverview,
 }: HeaderProps) {
   const inSubDetail = screenMode === 'grade' && detailView !== 'overview';
 
   return (
     <header className="relative z-20 w-full border-b border-light-outline-variant bg-light-surface-container-lowest">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
-        {/* Stitch Left Back Button */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+        {/* Left Back Button */}
         <button
           type="button"
           onClick={inSubDetail ? onBackToGradeOverview : onGoLanding}
@@ -37,36 +35,30 @@ export function Header({
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             arrow_back
           </span>
-          <span>{inSubDetail ? GRADE_LABELS[activeGrade] : 'All Grades'}</span>
+          <span>{inSubDetail ? GRADE_LABELS[activeGrade] : 'Home'}</span>
         </button>
 
-        {/* Stitch Centered Segmented Pill Selector: 5th Grade | 6th Grade | 7th Grade | Coordinator | Schedule */}
-        <nav aria-label="Grade, coordinator, and schedule navigation" className="sm:mx-auto">
+        {/* Clean 3-Tab Top Navigation: Students | Coordinator | Teacher */}
+        <nav aria-label="Main portal navigation" className="sm:mx-auto">
           <div className="inline-flex flex-wrap items-center justify-center p-1 rounded-full bg-light-background border border-light-outline-variant gap-1">
-            {GRADES.map((grade) => {
-              const isActive = screenMode === 'grade' && activeGrade === grade;
-              return (
-                <button
-                  key={grade}
-                  type="button"
-                  onClick={() => onSelectGrade(grade)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-                    isActive
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {GRADE_LABELS[grade]}
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={onOpenStudents}
+              aria-current={screenMode === 'grade' ? 'page' : undefined}
+              className={`px-4 sm:px-5 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                screenMode === 'grade'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Students
+            </button>
 
             <button
               type="button"
               onClick={onOpenCoordinator}
               aria-current={screenMode === 'coordinator' ? 'page' : undefined}
-              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+              className={`px-4 sm:px-5 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
                 screenMode === 'coordinator'
                   ? 'bg-light-primary text-light-on-primary'
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -77,28 +69,15 @@ export function Header({
 
             <button
               type="button"
-              onClick={onOpenSchedule}
-              aria-current={screenMode === 'schedule' ? 'page' : undefined}
-              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-                screenMode === 'schedule'
-                  ? 'bg-light-primary text-light-on-primary'
+              onClick={onOpenTeacher}
+              aria-current={screenMode === 'teacher' ? 'page' : undefined}
+              className={`px-4 sm:px-5 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                screenMode === 'teacher'
+                  ? 'bg-light-secondary text-light-on-secondary'
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
-              Schedule
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenWheel}
-              aria-current={screenMode === 'wheel' ? 'page' : undefined}
-              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-                screenMode === 'wheel'
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'text-light-on-surface-variant hover:text-light-on-surface'
-              }`}
-            >
-              Wheel
+              Teacher
             </button>
           </div>
         </nav>

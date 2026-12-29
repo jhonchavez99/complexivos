@@ -38,6 +38,9 @@ export default {
         'light-on-surface-variant': '#57534E',
         'light-outline': '#78716C',
         'light-outline-variant': '#E5DFD5',
+        'light-inverse-surface': '#292524',
+        'light-inverse-on-surface': '#F8F5F0',
+        'light-inverse-primary': '#FCA5A5',
         // Semantic aliases mapped to the Stitch palette for seamless component consistency
         brand: {
           orange: '#A62626',
