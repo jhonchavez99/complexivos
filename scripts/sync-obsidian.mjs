@@ -178,7 +178,7 @@ async function main() {
   portalData.spellingBeeMaslow = [...enrichedWords, ...extraNotionWords];
   portalData.meta = {
     ...portalData.meta,
-    contestDate: portalData.meta?.contestDate || '2027-02-02T00:00:00',
+    contestDate: portalData.meta?.contestDate || '2027-07-19T00:00:00',
     lastSyncedAt: new Date().toISOString(),
     source: 'obsidian+notion',
   };

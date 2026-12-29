@@ -61,7 +61,7 @@ export function LeaderboardView({
   rawEntries,
   messages,
   rawMessages,
-  contestDateIso = '2027-02-02T00:00:00',
+  contestDateIso = '2027-07-19T00:00:00',
   onRefresh,
 }: LeaderboardViewProps) {
   const [showTop20, setShowTop20] = useState(false);

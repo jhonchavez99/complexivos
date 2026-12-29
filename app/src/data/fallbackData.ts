@@ -35,7 +35,7 @@ export const FALLBACK_PORTAL_DATA: PortalData = {
     subtitle: '5th, 6th & 7th Grade',
     spellingBeeUrl: 'https://jhonchavez99.github.io/',
     notionBridgeUrl: 'https://maslow-notion-bridge.jhonchavez99.workers.dev',
-    contestDate: '2027-02-02T00:00:00',
+    contestDate: '2027-07-19T00:00:00',
     lastSyncedAt: '2026-12-12T20:20:00-05:00',
     source: 'obsidian+notion',
   },
