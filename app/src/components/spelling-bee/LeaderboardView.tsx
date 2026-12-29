@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { Clock, Flame, RefreshCw, Sparkles, Target, Trophy } from 'lucide-react';
-import type { LeaderboardEntry, PlayerWallMessage } from './storage';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, Clock, Flame, RefreshCw, Sparkles, Target, Trophy } from 'lucide-react';
+import {
+  filterLeaderboardByDateRange,
+  filterMessagesByDateRange,
+  formatShortRunDate,
+  SPELLING_MONTH_PRESETS,
+  type LeaderboardEntry,
+  type PlayerWallMessage,
+} from './storage';
 
 interface LeaderboardViewProps {
   entries: LeaderboardEntry[];
+  rawEntries?: LeaderboardEntry[];
   messages: PlayerWallMessage[];
+  rawMessages?: PlayerWallMessage[];
   contestDateIso?: string;
   onRefresh: () => void;
 }
@@ -49,14 +58,32 @@ function playFestiveAuraChime(): () => void {
 
 export function LeaderboardView({
   entries,
+  rawEntries,
   messages,
+  rawMessages,
   contestDateIso = '2027-02-02T00:00:00',
   onRefresh,
 }: LeaderboardViewProps) {
   const [showTop20, setShowTop20] = useState(false);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [auraActive, setAuraActive] = useState(false);
   const auraTimerRef = useRef<number | null>(null);
   const stopAudioRef = useRef<(() => void) | null>(null);
+
+  const hasDateFilter = Boolean(fromDate || toDate);
+
+  const filteredEntries = useMemo(() => {
+    if (!hasDateFilter) return entries;
+    const source = rawEntries && rawEntries.length > 0 ? rawEntries : entries;
+    return filterLeaderboardByDateRange(source, fromDate, toDate);
+  }, [entries, rawEntries, hasDateFilter, fromDate, toDate]);
+
+  const filteredMessages = useMemo(() => {
+    if (!hasDateFilter) return messages;
+    const source = rawMessages && rawMessages.length > 0 ? rawMessages : messages;
+    return filterMessagesByDateRange(source, fromDate, toDate);
+  }, [messages, rawMessages, hasDateFilter, fromDate, toDate]);
 
   const targetMs = new Date(contestDateIso).getTime();
   const [countdown, setCountdown] = useState(() => getCountdown(targetMs));
@@ -89,7 +116,7 @@ export function LeaderboardView({
     }, 8000);
   };
 
-  const visibleEntries = entries.slice(0, showTop20 ? 20 : 5);
+  const visibleEntries = filteredEntries.slice(0, showTop20 ? 20 : 5);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 fade-in relative">
@@ -204,13 +231,102 @@ export function LeaderboardView({
           </div>
         </div>
 
+        {/* Date Filter Bar */}
+        <div className="p-3.5 rounded-md bg-light-background border border-light-outline-variant space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-label text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+              <Calendar className="w-3.5 h-3.5 text-light-primary" />
+              <span>Filter by Date</span>
+            </span>
+            <span className="font-label text-xs font-bold text-light-on-surface-variant tabular-nums">
+              {filteredEntries.length} ranked
+            </span>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Filter ranking by month"
+          >
+            {SPELLING_MONTH_PRESETS.map((preset) => {
+              const isActive = preset.from === fromDate && preset.to === toDate;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setFromDate(preset.from);
+                    setToDate(preset.to);
+                  }}
+                  className={`px-2.5 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                    isActive
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-white border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:border-light-primary'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-light-on-surface-variant">
+              <span>From</span>
+              <input
+                type="date"
+                aria-label="From date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="px-2.5 py-1 rounded-md bg-white border border-light-outline-variant text-xs font-bold text-light-on-surface focus:outline-none focus:border-light-primary"
+              />
+            </label>
+            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-light-on-surface-variant">
+              <span>To</span>
+              <input
+                type="date"
+                aria-label="To date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="px-2.5 py-1 rounded-md bg-white border border-light-outline-variant text-xs font-bold text-light-on-surface focus:outline-none focus:border-light-primary"
+              />
+            </label>
+            {hasDateFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className="px-3 py-1 rounded-full bg-white border border-light-outline-variant text-xs font-bold text-light-primary hover:bg-light-primary-container transition-colors"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Scoreboard List */}
         {visibleEntries.length === 0 ? (
-          <div className="p-8 rounded-md bg-light-background border border-light-outline-variant text-center space-y-2">
+          <div className="p-8 rounded-md bg-light-background border border-light-outline-variant text-center space-y-3">
             <Trophy className="w-8 h-8 text-light-primary mx-auto opacity-60" />
             <p className="text-sm font-bold text-light-on-surface-variant">
-              No streaks recorded yet. Finish a practice round to claim #1!
+              {hasDateFilter
+                ? 'No practice runs found for the selected dates.'
+                : 'No streaks recorded yet. Finish a practice round to claim #1!'}
             </p>
+            {hasDateFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className="inline-flex items-center px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-xs font-bold hover:opacity-90 transition-opacity"
+              >
+                Show All Dates
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -223,6 +339,7 @@ export function LeaderboardView({
                   : idx === 1
                   ? 'bg-light-secondary-container/45 border-light-secondary/50'
                   : 'bg-light-background border-light-outline-variant';
+              const runDateLabel = formatShortRunDate(item.timestamp);
 
               return (
                 <div
@@ -242,7 +359,7 @@ export function LeaderboardView({
                           {item.course}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-xs font-bold text-light-on-surface-variant mt-1">
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-light-on-surface-variant mt-1">
                         <span className="inline-flex items-center gap-1">
                           <Target className="w-3.5 h-3.5 text-light-secondary" />
                           {item.accuracy}%
@@ -251,6 +368,12 @@ export function LeaderboardView({
                           <Clock className="w-3.5 h-3.5 text-light-tertiary" />
                           {item.avgTime.toFixed(1)}s
                         </span>
+                        {runDateLabel && (
+                          <span className="inline-flex items-center gap-1 text-light-on-surface-variant/80">
+                            <Calendar className="w-3 h-3" />
+                            {runDateLabel}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -275,13 +398,15 @@ export function LeaderboardView({
           <h3 className="font-headline text-lg font-bold text-light-on-surface">
             Player Messages
           </h3>
-          {messages.length === 0 ? (
+          {filteredMessages.length === 0 ? (
             <p className="text-xs font-bold text-light-on-surface-variant">
-              No player messages yet. Score 60%+ in Practice to post on the wall.
+              {hasDateFilter
+                ? 'No player messages for the selected dates.'
+                : 'No player messages yet. Score 60%+ in Practice to post on the wall.'}
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {messages.map((m) => (
+              {filteredMessages.map((m) => (
                 <div
                   key={m.id}
                   className="p-3.5 rounded-md bg-light-background border border-light-outline-variant space-y-1"

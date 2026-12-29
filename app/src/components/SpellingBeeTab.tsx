@@ -15,6 +15,8 @@ import {
   fetchNotionStudents,
   loadLeaderboard,
   loadPlayerMessages,
+  loadRawLeaderboardRuns,
+  RAW_LEADERBOARD_KEY,
   sortLeaderboard,
   type LeaderboardEntry,
   type PlayerWallMessage,
@@ -52,7 +54,11 @@ export function SpellingBeeTab({
   const [practiceStage, setPracticeStage] = useState<PracticeStage>('setup');
   const [practiceFocusLocked, setPracticeFocusLocked] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
+  const [rawLeaderboard, setRawLeaderboard] = useState<LeaderboardEntry[]>(() =>
+    loadRawLeaderboardRuns()
+  );
   const [messages, setMessages] = useState<PlayerWallMessage[]>(() => loadPlayerMessages());
+  const [rawMessages, setRawMessages] = useState<PlayerWallMessage[]>(() => loadPlayerMessages());
   const [liveStudents, setLiveStudents] = useState<StudentRosterItem[] | null>(null);
 
   const activeWords = useMemo(
@@ -68,18 +74,27 @@ export function SpellingBeeTab({
 
   const refreshBoard = useCallback(() => {
     const localEntries = loadLeaderboard();
+    const localRaw = loadRawLeaderboardRuns();
     const localMsgs = loadPlayerMessages();
     setLeaderboard(localEntries);
+    setRawLeaderboard(localRaw);
     setMessages(localMsgs);
+    setRawMessages(localMsgs);
 
     if (sheetsUrl && !sheetsUrl.includes('script.google.com')) {
       fetchNotionSpellingResults(sheetsUrl).then((remote) => {
         if (!remote) return;
         const sorted = sortLeaderboard(remote.entries);
         setLeaderboard(sorted);
+        setRawLeaderboard(remote.rawEntries);
         setMessages(remote.messages.slice(0, 12));
+        setRawMessages(remote.rawMessages);
         try {
           localStorage.setItem('maslow_bee_leaderboard_v1', JSON.stringify(sorted));
+          localStorage.setItem(
+            RAW_LEADERBOARD_KEY,
+            JSON.stringify(remote.rawEntries.slice(0, 500))
+          );
           localStorage.setItem('maslow_bee_messages_v1', JSON.stringify(remote.messages.slice(0, 12)));
         } catch {
           // ignore
@@ -165,7 +180,9 @@ export function SpellingBeeTab({
             {practiceStage === 'setup' && (
               <LeaderboardView
                 entries={leaderboard}
+                rawEntries={rawLeaderboard}
                 messages={messages}
+                rawMessages={rawMessages}
                 contestDateIso={contestDate}
                 onRefresh={refreshBoard}
               />

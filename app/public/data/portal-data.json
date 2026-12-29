@@ -282,12 +282,18 @@
   ],
   "contacto": [],
   "rutinaMensual": {
+    "id": "445b8d3c-21c4-8192-8239-edda99fb32a2",
+    "order": 1,
     "mes": "December",
+    "isCurrent": true,
+    "published": true,
     "cancion": "Snowman",
     "artista": "Sia",
     "youtubeUrl": "https://www.youtube.com/watch?v=gset79KMmt0",
     "tongueTwister": "A Christmas calendar is so sweet\nBehind each door is a tasty treat\nWhen my calendar arrives\nNot a single sweet survives\nTo eat all at once is my favourite cheat!",
-    "letra": "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun"
+    "letra": "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun",
+    "focus": "Monthly pronunciation, rhythm, and interactive holiday vocabulary practice for 7th Grade.",
+    "notionUrl": "https://app.notion.com/p/445b8d3c21c481928239edda99fb32a2"
   },
   "spellingBeeMaslow": [
     {
@@ -1775,6 +1781,113 @@
       "id": "stu-7b-14",
       "name": "Valentina Alexandra Ruiz Montenegro",
       "course": "7th B"
+    }
+  ],
+  "rutinasMensuales": [
+    {
+      "id": "445b8d3c-21c4-8192-8239-edda99fb32a2",
+      "order": 1,
+      "mes": "December",
+      "isCurrent": true,
+      "published": true,
+      "cancion": "Snowman",
+      "artista": "Sia",
+      "youtubeUrl": "https://www.youtube.com/watch?v=gset79KMmt0",
+      "tongueTwister": "A Christmas calendar is so sweet\nBehind each door is a tasty treat\nWhen my calendar arrives\nNot a single sweet survives\nTo eat all at once is my favourite cheat!",
+      "letra": "Don't cry, snowman, not in front of me\nWho'll catch your tears if you can't catch me, darling?\nIf you can't catch me, darling\nDon't cry, snowman, don't leave me this way\nA puddle of water can't hold me close, baby\nCan't hold me close, baby\n\nI want you to know that I'm never leaving\n'Cause I'm Mrs. Snow, 'til death we'll be freezing\nYeah, you are my home, my home for all seasons\nSo come on, let's go\nLet's go below zero and hide from the sun\nI love you forever where we'll have some fun",
+      "focus": "Monthly pronunciation, rhythm, and interactive holiday vocabulary practice for 7th Grade.",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c481928239edda99fb32a2"
+    },
+    {
+      "id": "445b8d3c-21c4-8103-90d5-f4af88729191",
+      "order": 2,
+      "mes": "January",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c4810390d5f4af88729191"
+    },
+    {
+      "id": "445b8d3c-21c4-8175-8981-dfa6fa6f50c2",
+      "order": 3,
+      "mes": "February",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c481758981dfa6fa6f50c2"
+    },
+    {
+      "id": "445b8d3c-21c4-813f-b621-c44bbad4cdfa",
+      "order": 4,
+      "mes": "March",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c4813fb621c44bbad4cdfa"
+    },
+    {
+      "id": "445b8d3c-21c4-8154-9d01-fae27e94f18e",
+      "order": 5,
+      "mes": "April",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c481549d01fae27e94f18e"
+    },
+    {
+      "id": "445b8d3c-21c4-8194-95f9-e53422f96789",
+      "order": 6,
+      "mes": "May",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c4819495f9e53422f96789"
+    },
+    {
+      "id": "445b8d3c-21c4-81a8-b7d8-ea02968044ab",
+      "order": 7,
+      "mes": "June",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c481a8b7d8ea02968044ab"
+    },
+    {
+      "id": "445b8d3c-21c4-81ac-9602-cdb84cbaa4e4",
+      "order": 8,
+      "mes": "July",
+      "isCurrent": false,
+      "published": true,
+      "cancion": "",
+      "artista": "",
+      "youtubeUrl": null,
+      "tongueTwister": "",
+      "letra": "",
+      "notionUrl": "https://app.notion.com/p/445b8d3c21c481ac9602cdb84cbaa4e4"
     }
   ]
 }

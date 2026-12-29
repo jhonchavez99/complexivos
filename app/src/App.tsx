@@ -9,10 +9,11 @@ import { ScheduleView } from './components/ScheduleView';
 import { ScienceSocialTab } from './components/ScienceSocialTab';
 import { SpellingBeeTab } from './components/SpellingBeeTab';
 import { EnglishDetailView, FlyersAndResourcesView } from './components/SubjectDetailView';
-import { FALLBACK_PORTAL_DATA } from './data/fallbackData';
+import { FALLBACK_MONTHLY_ROUTINES, FALLBACK_PORTAL_DATA } from './data/fallbackData';
 import { MASLOW_STUDENTS } from './data/maslowStudents';
 import {
   fetchNotionClassPlanning,
+  fetchNotionMonthlyRoutines,
   fetchNotionSpellingWords,
   toggleNotionSpellingWord,
 } from './components/spelling-bee/storage';
@@ -73,6 +74,19 @@ export function App() {
               setData((prev) => ({ ...prev, planificacion: livePlans }));
             }
           });
+          fetchNotionMonthlyRoutines(bridgeUrl).then((liveRoutines) => {
+            if (active && liveRoutines && liveRoutines.length > 0) {
+              const current =
+                liveRoutines.find((r) => r.isCurrent) ||
+                liveRoutines.find((r) => Boolean(r.cancion || r.tongueTwister)) ||
+                liveRoutines[0];
+              setData((prev) => ({
+                ...prev,
+                rutinasMensuales: liveRoutines,
+                rutinaMensual: current,
+              }));
+            }
+          });
         }
       })
       .catch(() => {
@@ -88,12 +102,54 @@ export function App() {
               setData((prev) => ({ ...prev, planificacion: livePlans }));
             }
           });
+          fetchNotionMonthlyRoutines(bridgeUrl).then((liveRoutines) => {
+            if (active && liveRoutines && liveRoutines.length > 0) {
+              const current =
+                liveRoutines.find((r) => r.isCurrent) ||
+                liveRoutines.find((r) => Boolean(r.cancion || r.tongueTwister)) ||
+                liveRoutines[0];
+              setData((prev) => ({
+                ...prev,
+                rutinasMensuales: liveRoutines,
+                rutinaMensual: current,
+              }));
+            }
+          });
         }
       });
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHash();
+      setScreenMode(next.mode);
+      setActiveGrade(next.grade);
+      setDetailView('overview');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleRefreshRoutines = useCallback(async (): Promise<boolean> => {
+    const bridgeUrl = data.meta.notionBridgeUrl || FALLBACK_PORTAL_DATA.meta.notionBridgeUrl;
+    const liveRoutines = await fetchNotionMonthlyRoutines(bridgeUrl);
+    if (liveRoutines && liveRoutines.length > 0) {
+      const current =
+        liveRoutines.find((r) => r.isCurrent) ||
+        liveRoutines.find((r) => Boolean(r.cancion || r.tongueTwister)) ||
+        liveRoutines[0];
+      setData((prev) => ({
+        ...prev,
+        rutinasMensuales: liveRoutines,
+        rutinaMensual: current,
+      }));
+      return true;
+    }
+    return false;
+  }, [data.meta.notionBridgeUrl]);
 
   const handleRefreshPlanning = useCallback(async (): Promise<boolean> => {
     const bridgeUrl = data.meta.notionBridgeUrl || FALLBACK_PORTAL_DATA.meta.notionBridgeUrl;
@@ -180,6 +236,14 @@ export function App() {
     [data.avisos, activeGrade]
   );
 
+  const monthlyRoutines = useMemo(
+    () =>
+      Array.isArray(data.rutinasMensuales) && data.rutinasMensuales.length > 0
+        ? data.rutinasMensuales
+        : FALLBACK_MONTHLY_ROUTINES,
+    [data.rutinasMensuales]
+  );
+
   const isStandaloneTrainer = screenMode === 'grade' && detailView === 'spelling-bee';
 
   return (
@@ -239,10 +303,12 @@ export function App() {
               <CoordinatorTab
                 classPlans={data.planificacion}
                 routine={data.rutinaMensual}
+                routines={monthlyRoutines}
                 maslowWords={data.spellingBeeMaslow}
                 notionBridgeUrl={data.meta.notionBridgeUrl}
                 onToggleWordActive={handleToggleWordActive}
                 onRefreshPlanning={handleRefreshPlanning}
+                onRefreshRoutines={handleRefreshRoutines}
                 onOpenSchedule={handleOpenSchedule}
               />
             ) : detailView === 'overview' ? (
@@ -273,6 +339,7 @@ export function App() {
               <EnglishDetailView
                 grade={activeGrade}
                 routine={data.rutinaMensual}
+                routines={monthlyRoutines}
                 classPlans={gradePlans}
                 notices={gradeNotices}
               />

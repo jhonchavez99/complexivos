@@ -23,6 +23,7 @@ import {
 import {
   fetchNotionSpellingResults,
   loadLeaderboard,
+  loadRawLeaderboardRuns,
   sortLeaderboard,
   syncClassStatusToNotion,
   type LeaderboardEntry,
@@ -31,10 +32,12 @@ import {
 interface CoordinatorTabProps {
   classPlans: ClassPlanItem[];
   routine: MonthlyRoutine | null;
+  routines?: MonthlyRoutine[];
   maslowWords: SpellingBeeWord[];
   notionBridgeUrl?: string;
   onToggleWordActive?: (wordId: string, nextActive: boolean) => Promise<void>;
   onRefreshPlanning?: () => Promise<boolean>;
+  onRefreshRoutines?: () => Promise<boolean>;
   onOpenSchedule?: () => void;
 }
 
@@ -146,10 +149,12 @@ function detectLiveScheduleStatus(): LiveStatusState {
 export function CoordinatorTab({
   classPlans,
   routine,
+  routines,
   maslowWords,
   notionBridgeUrl,
   onToggleWordActive,
   onRefreshPlanning,
+  onRefreshRoutines,
 }: CoordinatorTabProps) {
   // Passcode Gate
   const [unlocked, setUnlocked] = useState(false);
@@ -180,19 +185,57 @@ export function CoordinatorTab({
   const [spellingProgress, setSpellingProgress] = useState<LeaderboardEntry[]>(() =>
     loadLeaderboard()
   );
+  const [rawSpellingRuns, setRawSpellingRuns] = useState<LeaderboardEntry[]>(() =>
+    loadRawLeaderboardRuns()
+  );
+
+  // Monthly Routine Archive (December – July)
+  const archive = useMemo<MonthlyRoutine[]>(() => {
+    if (Array.isArray(routines) && routines.length > 0) return routines;
+    return routine ? [routine] : [];
+  }, [routines, routine]);
+
+  const defaultMonthKey = useMemo(() => {
+    const active =
+      archive.find((r) => r.isCurrent) ||
+      archive.find((r) => Boolean(r.cancion?.trim() || r.tongueTwister?.trim())) ||
+      archive[0];
+    return active?.id || active?.mes || '';
+  }, [archive]);
+
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(defaultMonthKey);
+  const [userPickedMonth, setUserPickedMonth] = useState(false);
+
+  useEffect(() => {
+    if (!userPickedMonth && defaultMonthKey) {
+      setSelectedMonthKey(defaultMonthKey);
+    }
+  }, [defaultMonthKey, userPickedMonth]);
+
+  const selectedRoutine = useMemo<MonthlyRoutine | null>(() => {
+    if (archive.length === 0) return null;
+    return (
+      archive.find((r) => (r.id || r.mes) === selectedMonthKey) ||
+      archive.find((r) => r.isCurrent) ||
+      archive[0]
+    );
+  }, [archive, selectedMonthKey]);
 
   useEffect(() => {
     if (!unlocked) return;
     setSpellingProgress(loadLeaderboard());
+    setRawSpellingRuns(loadRawLeaderboardRuns());
     if (notionBridgeUrl) {
       fetchNotionSpellingResults(notionBridgeUrl).then((remote) => {
         if (remote) {
           setSpellingProgress(sortLeaderboard(remote.entries));
+          setRawSpellingRuns(remote.rawEntries);
         }
       });
     }
     onRefreshPlanning?.();
-  }, [unlocked, notionBridgeUrl, onRefreshPlanning]);
+    onRefreshRoutines?.();
+  }, [unlocked, notionBridgeUrl, onRefreshPlanning, onRefreshRoutines]);
 
   // Keyboard shortcuts when unlocked: [P] toggles Academic Planning popup, [Escape] closes popups
   useEffect(() => {
@@ -295,11 +338,20 @@ export function CoordinatorTab({
     }
   };
 
-  const twisterQuote =
-    routine?.tongueTwister ||
-    'A Christmas calendar is so sweet\nBehind each door is a tasty treat\nWhen my calendar arrives\nNot a single sweet survives\nTo eat all at once is my favourite cheat!';
+  const hasTwister = Boolean(selectedRoutine?.tongueTwister?.trim());
+  const twisterQuote = hasTwister ? selectedRoutine!.tongueTwister : '';
+  const hasSong = Boolean(selectedRoutine?.cancion?.trim());
+  const monthNotionUrl = selectedRoutine?.notionUrl || COORDINATOR_LINKS.notionMonthlyRoutinesDb;
+
+  const handleSelectMonth = (key: string) => {
+    stopSpeakingUK();
+    setTwisterPlaying(false);
+    setUserPickedMonth(true);
+    setSelectedMonthKey(key);
+  };
 
   const handleToggleTwisterAudio = () => {
+    if (!hasTwister) return;
     if (twisterPlaying) {
       stopSpeakingUK();
       setTwisterPlaying(false);
@@ -575,6 +627,52 @@ export function CoordinatorTab({
           </div>
         </article>
 
+        {/* ROW 2 ARCHIVE BAR (12 cols): Monthly Song & Tongue Twister Selector (Dec–Jul) */}
+        {archive.length > 0 && (
+          <div className="md:col-span-12 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-5 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
+                calendar_month
+              </span>
+              <span className="font-label text-sm font-bold text-light-on-surface">
+                Monthly Routine Archive
+              </span>
+              <FolderLinkPill href={COORDINATOR_LINKS.notionMonthlyRoutinesDb} label="Monthly DB (Notion)" />
+            </div>
+
+            <div
+              className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant"
+              role="tablist"
+              aria-label="Select monthly routine"
+            >
+              {archive.map((item) => {
+                const key = item.id || item.mes;
+                const isSelected = key === (selectedRoutine?.id || selectedRoutine?.mes);
+                const label = item.mes.length > 4 ? item.mes.slice(0, 3) : item.mes;
+                const hasContent = Boolean(item.cancion?.trim() || item.tongueTwister?.trim());
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectMonth(key)}
+                    className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      isSelected
+                        ? 'bg-light-primary text-light-on-primary'
+                        : hasContent
+                        ? 'text-light-on-surface hover:bg-light-surface-container'
+                        : 'text-light-on-surface-variant/75 hover:text-light-on-surface'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* ROW 2 LEFT (6 cols): Tongue Twister of the Month + Audio Playback */}
         <article className="md:col-span-6 h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 sm:p-8 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-4">
@@ -603,26 +701,44 @@ export function CoordinatorTab({
               />
             </div>
 
-            <blockquote className="p-4 rounded-md bg-light-background border border-light-outline-variant font-body text-sm sm:text-base font-bold text-light-on-surface leading-relaxed whitespace-pre-line">
-              {twisterQuote}
-            </blockquote>
+            {hasTwister ? (
+              <blockquote className="p-4 rounded-md bg-light-background border border-light-outline-variant font-body text-sm sm:text-base font-bold text-light-on-surface leading-relaxed whitespace-pre-line">
+                {twisterQuote}
+              </blockquote>
+            ) : (
+              <div className="p-4 rounded-md bg-light-background border border-dashed border-light-outline-variant font-body text-sm text-light-on-surface-variant">
+                No tongue twister posted in Notion for {selectedRoutine?.mes || 'this month'} yet.
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-4 border-t border-light-outline-variant">
             <span className="font-label text-xs font-bold text-light-secondary">
-              {routine?.mes || 'December'} · 7th Grade Fluency
+              {selectedRoutine?.mes || 'December'} · 7th Grade Fluency
             </span>
-            <button
-              type="button"
-              onClick={handleToggleTwisterAudio}
-              className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 pr-9 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
-            >
-              <NordicRibbonOverlay compact />
-              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
-                {twisterPlaying ? 'stop_circle' : 'volume_up'}
-              </span>
-              <span className="relative z-10">{twisterPlaying ? 'Stop' : 'Play'}</span>
-            </button>
+            {hasTwister ? (
+              <button
+                type="button"
+                onClick={handleToggleTwisterAudio}
+                className="group gift-btn relative overflow-hidden inline-flex items-center justify-center gap-2 px-5 pr-9 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+              >
+                <NordicRibbonOverlay compact />
+                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                  {twisterPlaying ? 'stop_circle' : 'volume_up'}
+                </span>
+                <span className="relative z-10">{twisterPlaying ? 'Stop' : 'Play'}</span>
+              </button>
+            ) : (
+              <a
+                href={monthNotionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-xs font-bold hover:border-light-primary hover:text-light-primary transition-colors"
+              >
+                <span>Edit in Notion</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
           </div>
         </article>
 
@@ -656,27 +772,45 @@ export function CoordinatorTab({
 
             <div className="flex flex-col gap-1">
               <p className="font-headline text-2xl font-bold text-light-on-surface">
-                {routine?.cancion || 'Snowman'} — {routine?.artista || 'Sia'}
+                {hasSong
+                  ? `${selectedRoutine!.cancion}${selectedRoutine?.artista ? ` — ${selectedRoutine.artista}` : ''}`
+                  : `No song posted for ${selectedRoutine?.mes || 'this month'} yet`}
               </p>
               <p className="font-body text-sm text-light-on-surface-variant leading-relaxed">
-                Monthly pronunciation, rhythm, and interactive holiday vocabulary practice for 7th Grade.
+                {selectedRoutine?.focus ||
+                  'Monthly pronunciation, rhythm, and interactive vocabulary practice for 7th Grade.'}
               </p>
             </div>
           </div>
 
           <div className="pt-4 border-t border-light-outline-variant">
-            <a
-              href={routine?.youtubeUrl || 'https://www.youtube.com/watch?v=gset79KMmt0'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
-            >
-              <NordicRibbonOverlay compact />
-              <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
-                play_circle
-              </span>
-              <span className="relative z-10">Go to Song</span>
-            </a>
+            {selectedRoutine?.youtubeUrl ? (
+              <a
+                href={selectedRoutine.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+              >
+                <NordicRibbonOverlay compact />
+                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                  play_circle
+                </span>
+                <span className="relative z-10">Go to Song</span>
+              </a>
+            ) : (
+              <a
+                href={monthNotionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group gift-btn relative overflow-hidden w-full inline-flex items-center justify-center gap-2 px-6 pr-10 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-sm font-bold hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors"
+              >
+                <NordicRibbonOverlay compact />
+                <span className="material-symbols-outlined relative z-10 text-[18px]" aria-hidden="true">
+                  edit_note
+                </span>
+                <span className="relative z-10">Edit Month in Notion</span>
+              </a>
+            )}
           </div>
         </article>
 
@@ -957,6 +1091,8 @@ export function CoordinatorTab({
         open={studentsModalOpen}
         initialTab={analyticsInitialTab}
         entries={spellingProgress}
+        rawEntries={rawSpellingRuns}
+        maslowWords={maslowWords}
         wordStats={wordStats}
         totalWordCount={activeWordCount}
         togglingWordId={togglingWordId}

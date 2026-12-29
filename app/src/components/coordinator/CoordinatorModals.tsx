@@ -17,7 +17,13 @@ import {
 } from '../../data/maslowCurriculum';
 import { courseBelongsToGrade, formatCourseLabel } from '../../utils/format';
 import { WeeklyScheduleTable } from '../WeeklyScheduleTable';
-import type { LeaderboardEntry } from '../spelling-bee/storage';
+import {
+  filterLeaderboardByDateRange,
+  formatShortRunDate,
+  matchesDateWindow,
+  SPELLING_MONTH_PRESETS,
+  type LeaderboardEntry,
+} from '../spelling-bee/storage';
 
 export interface WordAnalyticsItem {
   id: string;
@@ -816,6 +822,8 @@ interface SpellingAnalyticsModalProps {
   open: boolean;
   initialTab?: 'students' | 'words';
   entries: LeaderboardEntry[];
+  rawEntries?: LeaderboardEntry[];
+  maslowWords?: SpellingBeeWord[];
   wordStats: WordAnalyticsItem[];
   totalWordCount: number;
   togglingWordId?: string | null;
@@ -827,6 +835,8 @@ export function SpellingAnalyticsModal({
   open,
   initialTab = 'students',
   entries,
+  rawEntries,
+  maslowWords,
   wordStats,
   totalWordCount,
   togglingWordId,
@@ -840,9 +850,28 @@ export function SpellingAnalyticsModal({
   const [studentSearch, setStudentSearch] = useState('');
   const [wordFilter, setWordFilter] = useState<'all' | 'most_missed' | 'most_accurate' | 'excluded'>('all');
   const [wordSearch, setWordSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [tooltipText, setTooltipText] = useState(
     'Hover or click any bar or slice to see details.'
   );
+
+  const hasDateFilter = Boolean(fromDate || toDate);
+
+  const activeEntries = useMemo(() => {
+    if (!hasDateFilter) return entries;
+    const source = rawEntries && rawEntries.length > 0 ? rawEntries : entries;
+    return filterLeaderboardByDateRange(source, fromDate, toDate);
+  }, [entries, rawEntries, hasDateFilter, fromDate, toDate]);
+
+  const activeWordStats = useMemo(() => {
+    if (!hasDateFilter || !maslowWords) return wordStats;
+    const source = rawEntries && rawEntries.length > 0 ? rawEntries : entries;
+    return computeWordStats(
+      source.filter((e) => matchesDateWindow(e.timestamp, fromDate, toDate)),
+      maslowWords
+    );
+  }, [hasDateFilter, maslowWords, wordStats, rawEntries, entries, fromDate, toDate]);
 
   useEffect(() => {
     if (open) {
@@ -852,7 +881,7 @@ export function SpellingAnalyticsModal({
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
-    return entries
+    return activeEntries
       .filter((s) => {
         if (courseFilter !== 'all' && s.course !== courseFilter) return false;
         if (q && !s.name.toLowerCase().includes(q) && !s.course.toLowerCase().includes(q)) {
@@ -865,11 +894,11 @@ export function SpellingAnalyticsModal({
         if (metric === 'avgTime') return a.avgTime - b.avgTime;
         return b[metric] - a[metric];
       });
-  }, [entries, courseFilter, metric, studentSearch]);
+  }, [activeEntries, courseFilter, metric, studentSearch]);
 
   const filteredWords = useMemo(() => {
     const q = wordSearch.trim().toLowerCase();
-    return wordStats
+    return activeWordStats
       .filter((w) => {
         if (wordFilter === 'excluded' && w.active) return false;
         if (wordFilter === 'most_missed' && w.fails === 0) return false;
@@ -883,7 +912,7 @@ export function SpellingAnalyticsModal({
         if (wordFilter === 'most_accurate') return b.accuracy - a.accuracy || b.attempts - a.attempts || a.num - b.num;
         return a.num - b.num;
       });
-  }, [wordStats, wordFilter, wordSearch]);
+  }, [activeWordStats, wordFilter, wordSearch]);
 
   // 2-course comparison model for Pie Chart ONLY (7th A vs 7th B)
   const coursePieModel = useMemo(() => {
@@ -900,7 +929,7 @@ export function SpellingAnalyticsModal({
     }[metric];
 
     const slices = courses.map(({ label, color }) => {
-      const list = entries.filter((e) => e.course === label);
+      const list = activeEntries.filter((e) => e.course === label);
       const count = list.length;
       const avgAcc = count > 0 ? Math.round(list.reduce((a, b) => a + b.accuracy, 0) / count) : 0;
       const avgStreak =
@@ -933,7 +962,7 @@ export function SpellingAnalyticsModal({
       title: `7th A vs 7th B · ${metricCfg.label}`,
       slices,
     };
-  }, [entries, metric]);
+  }, [activeEntries, metric]);
 
   const chartModel = useMemo(() => {
     if (tab === 'students') {
@@ -1051,7 +1080,7 @@ export function SpellingAnalyticsModal({
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
-              Students ({entries.length})
+              Students ({activeEntries.length})
             </button>
             <button
               type="button"
@@ -1062,7 +1091,7 @@ export function SpellingAnalyticsModal({
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
-              Words ({wordStats.length})
+              Words ({activeWordStats.length})
             </button>
           </div>
 
@@ -1099,6 +1128,72 @@ export function SpellingAnalyticsModal({
               </span>
               <span>Pie</span>
             </button>
+          </div>
+        </div>
+
+        {/* Date Filter Bar */}
+        <div className="flex flex-col gap-2.5 p-3.5 rounded-md bg-light-background border border-light-outline-variant">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter analytics by month">
+              <span className="font-label text-xs font-bold text-light-on-surface-variant mr-1">
+                Dates:
+              </span>
+              {SPELLING_MONTH_PRESETS.map((preset) => {
+                const isActive = preset.from === fromDate && preset.to === toDate;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setFromDate(preset.from);
+                      setToDate(preset.to);
+                    }}
+                    className={`px-2.5 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                      isActive
+                        ? 'bg-light-primary text-light-on-primary'
+                        : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:border-light-primary'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1 text-xs font-bold text-light-on-surface-variant">
+                <span>From</span>
+                <input
+                  type="date"
+                  aria-label="Analytics from date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="px-2 py-1 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-xs font-bold text-light-on-surface focus:outline-none focus:border-light-primary"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1 text-xs font-bold text-light-on-surface-variant">
+                <span>To</span>
+                <input
+                  type="date"
+                  aria-label="Analytics to date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="px-2 py-1 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-xs font-bold text-light-on-surface focus:outline-none focus:border-light-primary"
+                />
+              </label>
+              {hasDateFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromDate('');
+                    setToDate('');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-xs font-bold text-light-primary hover:bg-light-primary-container transition-colors"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1407,9 +1502,18 @@ export function SpellingAnalyticsModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant font-body text-sm">
-                  {filteredStudents.map((s) => (
+                  {filteredStudents.map((s) => {
+                    const shortDate = formatShortRunDate(s.timestamp);
+                    return (
                     <tr key={s.id}>
-                      <td className="py-2.5 pr-3 font-bold text-light-on-surface">{s.name}</td>
+                      <td className="py-2.5 pr-3 font-bold text-light-on-surface">
+                        <div>{s.name}</div>
+                        {shortDate && (
+                          <div className="text-[11px] font-normal text-light-on-surface-variant">
+                            {shortDate}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-2.5 pr-3 text-light-on-surface-variant whitespace-nowrap">
                         {s.course}
                       </td>
@@ -1428,7 +1532,8 @@ export function SpellingAnalyticsModal({
                         {s.avgTime.toFixed(1)}s
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             ) : (

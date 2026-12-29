@@ -1,4 +1,9 @@
-import type { ClassPlanItem, SpellingBeeWord, StudentRosterItem } from '../../types';
+import type {
+  ClassPlanItem,
+  MonthlyRoutine,
+  SpellingBeeWord,
+  StudentRosterItem,
+} from '../../types';
 
 export interface PracticeWordResult {
   word: string;
@@ -51,9 +56,92 @@ export interface PlayerWallMessage {
 
 export const CHECKPOINT_KEY = 'maslow_bee_checkpoint_v1';
 export const LEADERBOARD_KEY = 'maslow_bee_leaderboard_v1';
+export const RAW_LEADERBOARD_KEY = 'maslow_bee_raw_runs_v1';
 export const MESSAGES_KEY = 'maslow_bee_messages_v1';
 
 export const WALL_EMOJIS = ['🎉', '🔥', '👏', '⭐', '💪', '🏆', '😊', '❄️'] as const;
+
+export interface SpellingMonthPreset {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+export const SPELLING_MONTH_PRESETS: SpellingMonthPreset[] = [
+  { id: 'all', label: 'All Dates', from: '', to: '' },
+  { id: '2026-12', label: 'Dec', from: '2026-12-01', to: '2026-12-31' },
+  { id: '2027-01', label: 'Jan', from: '2027-01-01', to: '2027-01-31' },
+  { id: '2027-02', label: 'Feb', from: '2027-02-01', to: '2027-02-28' },
+  { id: '2027-03', label: 'Mar', from: '2027-03-01', to: '2027-03-31' },
+  { id: '2027-04', label: 'Apr', from: '2027-04-01', to: '2027-04-30' },
+  { id: '2027-05', label: 'May', from: '2027-05-01', to: '2027-05-31' },
+  { id: '2027-06', label: 'Jun', from: '2027-06-01', to: '2027-06-30' },
+  { id: '2027-07', label: 'Jul', from: '2027-07-01', to: '2027-07-31' },
+];
+
+export function toEcuadorDateYmd(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Guayaquil',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+export function formatShortRunDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Guayaquil',
+      month: 'short',
+      day: 'numeric',
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(5, 10);
+  }
+}
+
+export function matchesDateWindow(
+  iso: string | undefined,
+  fromDate: string,
+  toDate: string
+): boolean {
+  if (!fromDate && !toDate) return true;
+  const ymd = toEcuadorDateYmd(iso);
+  if (!ymd) return false;
+  if (fromDate && ymd < fromDate) return false;
+  if (toDate && ymd > toDate) return false;
+  return true;
+}
+
+export function filterLeaderboardByDateRange(
+  rawEntries: LeaderboardEntry[],
+  fromDate: string,
+  toDate: string
+): LeaderboardEntry[] {
+  const filtered = rawEntries.filter((e) => matchesDateWindow(e.timestamp, fromDate, toDate));
+  return sortLeaderboard(filtered);
+}
+
+export function filterMessagesByDateRange(
+  rawMessages: PlayerWallMessage[],
+  fromDate: string,
+  toDate: string
+): PlayerWallMessage[] {
+  return rawMessages
+    .filter((m) => matchesDateWindow(m.timestamp, fromDate, toDate))
+    .slice(0, 12);
+}
 
 export function loadCheckpoint(): PracticeCheckpoint | null {
   try {
@@ -124,9 +212,28 @@ export function loadLeaderboard(): LeaderboardEntry[] {
   }
 }
 
+export function loadRawLeaderboardRuns(): LeaderboardEntry[] {
+  try {
+    const raw = localStorage.getItem(RAW_LEADERBOARD_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // Ignore
+  }
+  return loadLeaderboard();
+}
+
 export function saveLeaderboardEntry(entry: LeaderboardEntry): LeaderboardEntry[] {
-  const current = loadLeaderboard();
-  const next = sortLeaderboard([...current, entry]);
+  const currentRaw = loadRawLeaderboardRuns();
+  const nextRaw = [entry, ...currentRaw.filter((e) => e.id !== entry.id)].slice(0, 500);
+  try {
+    localStorage.setItem(RAW_LEADERBOARD_KEY, JSON.stringify(nextRaw));
+  } catch {
+    // Ignore
+  }
+  const next = sortLeaderboard(nextRaw);
   try {
     localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(next));
   } catch {
@@ -214,7 +321,9 @@ export async function fetchNotionSpellingResults(
   ok: boolean;
   notionConfigured?: boolean;
   entries: LeaderboardEntry[];
+  rawEntries: LeaderboardEntry[];
   messages: PlayerWallMessage[];
+  rawMessages: PlayerWallMessage[];
 } | null> {
   if (!notionBridgeUrl) return null;
   const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
@@ -228,12 +337,38 @@ export async function fetchNotionSpellingResults(
       messages?: PlayerWallMessage[];
     };
     if (data.ok === false || data.notionConfigured === false) return null;
+    const rawEntries = Array.isArray(data.entries) ? data.entries : [];
+    const rawMessages = Array.isArray(data.messages) ? data.messages : [];
     return {
       ok: true,
       notionConfigured: true,
-      entries: Array.isArray(data.entries) ? sortLeaderboard(data.entries) : [],
-      messages: Array.isArray(data.messages) ? data.messages.slice(0, 12) : [],
+      entries: sortLeaderboard(rawEntries),
+      rawEntries,
+      messages: rawMessages.slice(0, 12),
+      rawMessages,
     };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchNotionMonthlyRoutines(
+  notionBridgeUrl: string | undefined
+): Promise<MonthlyRoutine[] | null> {
+  if (!notionBridgeUrl) return null;
+  const cleanBase = notionBridgeUrl.replace(/\/+$/, '');
+  if (cleanBase.includes('script.google.com')) return null;
+  try {
+    const res = await fetch(`${cleanBase}/monthly-routines`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      routines?: MonthlyRoutine[];
+    };
+    if (data.ok && Array.isArray(data.routines) && data.routines.length > 0) {
+      return data.routines;
+    }
+    return null;
   } catch {
     return null;
   }

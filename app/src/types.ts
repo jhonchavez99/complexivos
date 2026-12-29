@@ -94,12 +94,18 @@ export interface ContactItem {
 }
 
 export interface MonthlyRoutine {
+  id?: string;
+  order?: number;
   mes: string;
+  isCurrent?: boolean;
+  published?: boolean;
   cancion: string;
   artista: string;
   tongueTwister: string;
   youtubeUrl: string | null;
   letra: string;
+  focus?: string;
+  notionUrl?: string;
 }
 
 export interface SpellingBeeWord {
@@ -136,6 +142,7 @@ export interface PortalData {
   planificacion: ClassPlanItem[];
   contacto: ContactItem[];
   rutinaMensual: MonthlyRoutine | null;
+  rutinasMensuales?: MonthlyRoutine[];
   spellingBeeMaslow: SpellingBeeWord[];
   students?: StudentRosterItem[];
 }

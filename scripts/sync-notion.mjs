@@ -24,7 +24,7 @@ const CONFIG = {
   recursosDbId: process.env.NOTION_RECURSOS_DB_ID || '432b8d3c-21c4-81a4-86ff-f98d47b86ee8',
   contactoDbId: process.env.NOTION_CONTACTO_DB_ID || '432b8d3c-21c4-8102-b2fc-c9570269a2be',
   maslowBeeDbId: process.env.NOTION_MASLOW_BEE_DB_ID || '432b8d3c-21c4-8134-b50c-f99f9af7150c',
-  rutinaDbId: process.env.NOTION_RUTINA_DB_ID || '432b8d3c-21c4-81a5-9b64-c05e15d95d49',
+  rutinaDbId: process.env.NOTION_RUTINA_DB_ID || '445b8d3c-21c4-81c1-a61a-fb61b5b12f00',
   planificacionDbId: process.env.NOTION_PLANIFICACION_DB_ID || '42bb8d3c-21c4-8066-9a51-c46074dbe16b',
   studentsDbId: process.env.NOTION_STUDENTS_DB_ID || '435b8d3c-21c4-8111-b78d-cc637c9dcf33',
   spellingBeeUrl: process.env.SPELLING_BEE_URL || 'https://jhonchavez99.github.io/',
@@ -221,13 +221,12 @@ async function main() {
 
   const existing = await loadExistingSnapshot();
 
-  const [avisosRaw, recursosRaw, contactoRaw, maslowRaw, rutinaRaw, planRaw, studentsRaw] =
+  const [avisosRaw, recursosRaw, contactoRaw, maslowRaw, planRaw, studentsRaw] =
     await Promise.all([
       queryDatabaseAll(CONFIG.avisosDbId, 'Avisos para Padres'),
       queryDatabaseAll(CONFIG.recursosDbId, 'Recursos y Material Didáctico'),
       queryDatabaseAll(CONFIG.contactoDbId, 'Información y Contacto'),
       queryDatabaseAll(CONFIG.maslowBeeDbId, 'Spelling Bee — Maslow'),
-      queryDatabaseAll(CONFIG.rutinaDbId, 'Rutina del Mes'),
       queryDatabaseAll(CONFIG.planificacionDbId, 'Planificación y Progreso de Clases'),
       queryDatabaseAll(CONFIG.studentsDbId, 'Estudiantes — Maslow (2026-2027)'),
     ]);
@@ -337,18 +336,41 @@ async function main() {
           ...notionMaslowWords.filter((w) => !existingKeys.has(w.palabra.toLowerCase())),
         ];
 
+  let rutinaRaw = await queryDatabaseAll(CONFIG.rutinaDbId, 'Monthly Song & Tongue Twister');
+  if (rutinaRaw === null && CONFIG.rutinaDbId !== '445b8d3c-21c4-81c1-a61a-fb61b5b12f00') {
+    rutinaRaw = await queryDatabaseAll(
+      '445b8d3c-21c4-81c1-a61a-fb61b5b12f00',
+      'Monthly Song & Tongue Twister (fallback)'
+    );
+  }
+
+  let rutinasMensuales = existing?.rutinasMensuales || [];
   let rutinaMensual = existing?.rutinaMensual || null;
   if (rutinaRaw !== null) {
-    const activeRow = rutinaRaw.find((page) => readCheckbox(findProp(page.properties, 'Publicado')));
-    if (activeRow) {
-      rutinaMensual = {
-        mes: readTitle(findProp(activeRow.properties, 'Mes', 'Titulo')) || 'Mes actual',
-        cancion: readRichText(findProp(activeRow.properties, 'Cancion', 'Song')),
-        artista: readRichText(findProp(activeRow.properties, 'Artista', 'Artist')),
-        youtubeUrl: readUrl(findProp(activeRow.properties, 'EnlaceYouTube', 'YouTube', 'Enlace')),
-        letra: readRichText(findProp(activeRow.properties, 'Letra', 'Lyrics')),
-        tongueTwister: readRichText(findProp(activeRow.properties, 'TongueTwister', 'Trabalenguas')),
-      };
+    const parsed = rutinaRaw
+      .filter((page) => readCheckbox(findProp(page.properties, 'Published', 'Publicado')))
+      .map((page, idx) => ({
+        id: page.id,
+        order: readNumber(findProp(page.properties, 'Order', 'Orden'), idx + 1),
+        mes: readTitle(findProp(page.properties, 'Month', 'Mes', 'Titulo')) || 'Month',
+        isCurrent: readCheckbox(findProp(page.properties, 'Current', 'Actual')),
+        published: true,
+        cancion: readRichText(findProp(page.properties, 'Song', 'Cancion')),
+        artista: readRichText(findProp(page.properties, 'Artist', 'Artista')),
+        youtubeUrl: readUrl(findProp(page.properties, 'YouTubeURL', 'EnlaceYouTube', 'YouTube', 'Enlace')),
+        letra: readRichText(findProp(page.properties, 'Lyrics', 'Letra')),
+        tongueTwister: readRichText(findProp(page.properties, 'TongueTwister', 'Trabalenguas')),
+        focus: readRichText(findProp(page.properties, 'Focus', 'Enfoque')) || undefined,
+        notionUrl: page.url,
+      }))
+      .sort((a, b) => a.order - b.order);
+
+    if (parsed.length > 0) {
+      rutinasMensuales = parsed;
+      rutinaMensual =
+        parsed.find((r) => r.isCurrent) ||
+        parsed.find((r) => Boolean(r.cancion || r.tongueTwister)) ||
+        parsed[0];
     }
   }
 
@@ -398,6 +420,7 @@ async function main() {
     planificacion,
     contacto,
     rutinaMensual,
+    rutinasMensuales,
     spellingBeeMaslow,
     students,
   };

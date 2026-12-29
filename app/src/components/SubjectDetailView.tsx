@@ -17,6 +17,7 @@ import { formatCourseLabel } from '../utils/format';
 interface EnglishDetailProps {
   grade: GradeId;
   routine: MonthlyRoutine | null;
+  routines?: MonthlyRoutine[];
   classPlans: ClassPlanItem[];
   notices: NoticeItem[];
 }
@@ -24,6 +25,7 @@ interface EnglishDetailProps {
 export function EnglishDetailView({
   grade,
   routine,
+  routines,
   classPlans,
   notices,
 }: EnglishDetailProps) {
@@ -50,8 +52,10 @@ export function EnglishDetailView({
 
   return (
     <div className="flex flex-col gap-8 fade-in">
-      {/* Song of the Month (Snowman — Sia) & Tongue Twister (7th Grade ONLY) */}
-      {grade === '7th' && routine && <InteractiveLyricsCard routine={routine} />}
+      {/* Song of the Month & Tongue Twister Archive (7th Grade ONLY) */}
+      {grade === '7th' && (routine || (routines && routines.length > 0)) && (
+        <InteractiveLyricsCard routine={routine} routines={routines} />
+      )}
 
       {/* Class Topics */}
       <section className="saas-card p-6 sm:p-8 flex flex-col gap-5">

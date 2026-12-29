@@ -783,6 +783,7 @@ export const COORDINATOR_LINKS = {
   notionClassPlanningDb: 'https://app.notion.com/p/42bb8d3c21c480669a51c46074dbe16b',
   notionSupervisionDb: 'https://app.notion.com/p/42bb8d3c21c481fca8d1d3018dd6eeac',
   notionExamPrepDb: 'https://app.notion.com/p/42bb8d3c21c481599769d15fda829e4f',
+  notionMonthlyRoutinesDb: 'https://app.notion.com/p/445b8d3c21c481c1a61afb61b5b12f00',
   examsFolder: 'https://drive.google.com/drive/folders/1X9bGwM1xCbOxFMye_dXWE-U7RpK_iCQz',
 } as const;
 

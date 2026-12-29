@@ -14,12 +14,14 @@ import {
   lookupWordWithFallback,
   normalizeLookupWord,
   speakUK,
+  stopSpeakingUK,
   type WordEntry,
 } from '../data/wordDictionary';
 import { WhiteBowIcon } from './FestiveChrome';
 
 interface InteractiveLyricsCardProps {
-  routine: MonthlyRoutine;
+  routine: MonthlyRoutine | null;
+  routines?: MonthlyRoutine[];
 }
 
 interface Token {
@@ -49,24 +51,74 @@ function tokenizeLine(line: string): Token[] {
   });
 }
 
-export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
+function shortMonthLabel(mes: string): string {
+  const clean = (mes || '').trim();
+  if (!clean) return 'Month';
+  return clean.length > 4 ? clean.slice(0, 3) : clean;
+}
+
+export function InteractiveLyricsCard({ routine, routines }: InteractiveLyricsCardProps) {
+  const archive = useMemo<MonthlyRoutine[]>(() => {
+    if (Array.isArray(routines) && routines.length > 0) return routines;
+    return routine ? [routine] : [];
+  }, [routines, routine]);
+
+  const defaultMonthKey = useMemo(() => {
+    const active =
+      archive.find((r) => r.isCurrent) ||
+      archive.find((r) => Boolean(r.cancion || r.tongueTwister || r.letra)) ||
+      archive[0];
+    return active?.id || active?.mes || '';
+  }, [archive]);
+
+  const [selectedKey, setSelectedKey] = useState<string>(defaultMonthKey);
+  const [userPickedMonth, setUserPickedMonth] = useState(false);
+
+  useEffect(() => {
+    if (!userPickedMonth && defaultMonthKey) {
+      setSelectedKey(defaultMonthKey);
+    }
+  }, [defaultMonthKey, userPickedMonth]);
+
+  const selectedRoutine = useMemo<MonthlyRoutine | null>(() => {
+    if (archive.length === 0) return null;
+    return (
+      archive.find((r) => (r.id || r.mes) === selectedKey) ||
+      archive.find((r) => r.isCurrent) ||
+      archive[0]
+    );
+  }, [archive, selectedKey]);
+
   const [popupOpen, setPopupOpen] = useState(false);
   const [selectedWord, setSelectedWord] = useState<WordEntry | null>(null);
   const [activeKey, setActiveKey] = useState<string>('');
   const [isLoadingWord, setIsLoadingWord] = useState(false);
 
-  const lines = useMemo(() => routine.letra.split('\n'), [routine.letra]);
+  const hasTwister = Boolean(selectedRoutine?.tongueTwister?.trim());
+  const hasSong = Boolean(selectedRoutine?.cancion?.trim() || selectedRoutine?.letra?.trim());
+
+  const lines = useMemo(
+    () => (selectedRoutine?.letra ? selectedRoutine.letra.split('\n') : []),
+    [selectedRoutine?.letra]
+  );
   const twisterLines = useMemo(
     () =>
-      routine.tongueTwister
-        ? routine.tongueTwister
+      selectedRoutine?.tongueTwister
+        ? selectedRoutine.tongueTwister
             .split('\n')
             .map((line) => line.trim())
             .filter(Boolean)
             .map((line) => tokenizeLine(line))
         : [],
-    [routine.tongueTwister]
+    [selectedRoutine?.tongueTwister]
   );
+
+  const handleSelectMonth = (key: string) => {
+    stopSpeakingUK();
+    setPopupOpen(false);
+    setUserPickedMonth(true);
+    setSelectedKey(key);
+  };
 
   // Close popup cleanly on Escape
   useEffect(() => {
@@ -129,13 +181,69 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
     );
   };
 
+  if (!selectedRoutine) return null;
+
   return (
     <section aria-label="Song of the Month and Tongue Twister" className="space-y-6">
+      {/* Month Archive Selector (December – July) */}
+      {archive.length > 1 && (
+        <div className="saas-card px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
+              calendar_month
+            </span>
+            <span className="font-label text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+              Month Archive
+            </span>
+          </div>
+          <div
+            className="flex flex-wrap items-center gap-1 p-1 rounded-full bg-light-background border border-light-outline-variant"
+            role="tablist"
+            aria-label="Select month"
+          >
+            {archive.map((item) => {
+              const key = item.id || item.mes;
+              const isSelected = key === (selectedRoutine.id || selectedRoutine.mes);
+              const hasContent = Boolean(item.cancion?.trim() || item.tongueTwister?.trim() || item.letra?.trim());
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectMonth(key)}
+                  className={`px-3 py-1 rounded-full font-label text-xs font-bold transition-colors ${
+                    isSelected
+                      ? 'bg-light-primary text-light-on-primary'
+                      : hasContent
+                      ? 'text-light-on-surface hover:bg-light-surface-container'
+                      : 'text-light-on-surface-variant/75 hover:text-light-on-surface'
+                  }`}
+                >
+                  {shortMonthLabel(item.mes)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {!hasTwister && !hasSong && (
+        <article className="saas-card p-6 sm:p-8 text-center space-y-2">
+          <span className="inline-flex px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-xs font-bold">
+            {selectedRoutine.mes}
+          </span>
+          <p className="font-body text-sm sm:text-base font-bold text-light-on-surface-variant max-w-lg mx-auto">
+            No Song or Tongue Twister posted for {selectedRoutine.mes} yet. Choose an earlier month above to review past material.
+          </p>
+        </article>
+      )}
+
       {/* 1. Tongue Twister Card */}
-      {routine.tongueTwister && (
+      {hasTwister && (
         <article className="saas-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="w-9 h-9 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   record_voice_over
@@ -144,6 +252,9 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
               <h2 className="font-headline text-lg font-bold text-light-on-surface">
                 Tongue Twister
               </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-xs font-bold">
+                {selectedRoutine.mes}
+              </span>
             </div>
 
             <div className="space-y-1 font-headline text-xl sm:text-2xl font-bold text-light-on-surface leading-snug">
@@ -160,7 +271,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => speakUK(routine.tongueTwister.replace(/\n+/g, '. '), 0.92)}
+              onClick={() => speakUK(selectedRoutine.tongueTwister.replace(/\n+/g, '. '), 0.92)}
               className="btn-orange-primary text-sm"
             >
               <Volume2 className="w-4 h-4" />
@@ -168,7 +279,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
             </button>
             <button
               type="button"
-              onClick={() => speakUK(routine.tongueTwister.replace(/\n+/g, '. '), 0.62)}
+              onClick={() => speakUK(selectedRoutine.tongueTwister.replace(/\n+/g, '. '), 0.62)}
               className="btn-action text-sm"
             >
               <Play className="w-3.5 h-3.5 text-light-primary" />
@@ -179,6 +290,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
       )}
 
       {/* 2. Song of the Month Card (Clean Full-Width Minimalist Lyrics) */}
+      {hasSong && (
       <article className="saas-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-light-outline-variant">
           <div className="flex items-center gap-3">
@@ -186,21 +298,26 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
               <Music className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant block">
-                Song of the Month
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">
+                  Song of the Month
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-[11px] font-bold">
+                  {selectedRoutine.mes}
+                </span>
+              </div>
               <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface">
-                {routine.cancion || 'Song of the Month'}
-                {routine.artista && (
-                  <span className="text-light-primary ml-1.5">— {routine.artista}</span>
+                {selectedRoutine.cancion || 'Song of the Month'}
+                {selectedRoutine.artista && (
+                  <span className="text-light-primary ml-1.5">— {selectedRoutine.artista}</span>
                 )}
               </h2>
             </div>
           </div>
 
-          {routine.youtubeUrl && (
+          {selectedRoutine.youtubeUrl && (
             <a
-              href={routine.youtubeUrl}
+              href={selectedRoutine.youtubeUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group btn-orange-primary relative pr-9 text-sm shrink-0"
@@ -243,6 +360,7 @@ export function InteractiveLyricsCard({ routine }: InteractiveLyricsCardProps) {
           })}
         </div>
       </article>
+      )}
 
       {/* POPUP Modal (Portaled to document.body so it is always centered in the viewport) */}
       {popupOpen &&
