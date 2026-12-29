@@ -8,6 +8,7 @@ interface HeaderProps {
   onSelectGrade: (grade: GradeId) => void;
   onOpenCoordinator: () => void;
   onOpenSchedule: () => void;
+  onOpenWheel: () => void;
   onBackToGradeOverview: () => void;
 }
 
@@ -19,6 +20,7 @@ export function Header({
   onSelectGrade,
   onOpenCoordinator,
   onOpenSchedule,
+  onOpenWheel,
   onBackToGradeOverview,
 }: HeaderProps) {
   const inSubDetail = screenMode === 'grade' && detailView !== 'overview';
@@ -84,6 +86,19 @@ export function Header({
               }`}
             >
               Schedule
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenWheel}
+              aria-current={screenMode === 'wheel' ? 'page' : undefined}
+              className={`px-3 sm:px-4 py-2 rounded-full font-label text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
+                screenMode === 'wheel'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Wheel
             </button>
           </div>
         </nav>

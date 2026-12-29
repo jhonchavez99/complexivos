@@ -161,15 +161,17 @@ export async function postResultToOptionalSheets(
   endpointUrl: string | undefined,
   entry: LeaderboardEntry,
   wallMessage: PlayerWallMessage | null,
-  results: PracticeWordResult[]
-): Promise<boolean> {
-  if (!endpointUrl) return false;
+  results: PracticeWordResult[],
+  existingPageId?: string | null
+): Promise<{ ok: boolean; pageId?: string }> {
+  if (!endpointUrl) return { ok: false };
   const cleanBase = endpointUrl.replace(/\/+$/, '');
   const isNotionBridge = !cleanBase.includes('script.google.com');
   const targetUrl = isNotionBridge ? `${cleanBase}/spelling-result` : cleanBase;
 
   try {
     const payload = {
+      ...(existingPageId && isNotionBridge ? { pageId: existingPageId } : {}),
       studentName: entry.name,
       grade: entry.course,
       correctCount: entry.correctCount,
@@ -194,9 +196,15 @@ export async function postResultToOptionalSheets(
       },
       body: JSON.stringify(payload),
     });
-    return res.ok;
+    if (!res.ok) return { ok: false };
+    try {
+      const json = (await res.json()) as { ok?: boolean; pageId?: string };
+      return { ok: json.ok !== false, pageId: json.pageId || existingPageId || undefined };
+    } catch {
+      return { ok: true, pageId: existingPageId || undefined };
+    }
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 

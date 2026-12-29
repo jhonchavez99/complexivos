@@ -282,6 +282,17 @@
 .anim-evap-3 { animation: evaporate-up 2.2s ease-out 1.4s infinite; }
 .anim-heart { animation: pulse-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
+@keyframes nervous-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-2px) rotate(-1deg); }
+  50% { transform: translateX(2px) rotate(1deg); }
+  75% { transform: translateX(-1.5px) rotate(-0.5deg); }
+}
+
+.is-nervous {
+  animation: nervous-shake 0.28s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .snowflake { animation: none; opacity: 0.35; top: 12vh; }
   .gift-btn:hover,

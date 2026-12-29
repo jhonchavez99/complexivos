@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClassWheelView } from './components/ClassWheelView';
 import { CoordinatorTab } from './components/CoordinatorTab';
 import { FestiveDoodles, SnowLayer } from './components/FestiveChrome';
 import { GradeOverview } from './components/GradeOverview';
@@ -22,6 +23,7 @@ function parseHash(): { mode: ScreenMode; grade: GradeId } {
   const hash = window.location.hash.replace('#', '').trim().toLowerCase();
   if (hash === 'coordinator') return { mode: 'coordinator', grade: '7th' };
   if (hash === 'schedule') return { mode: 'schedule', grade: '7th' };
+  if (hash === 'wheel') return { mode: 'wheel', grade: '7th' };
   if (hash === '5th' || hash === '6th' || hash === '7th') {
     return { mode: 'grade', grade: hash };
   }
@@ -156,6 +158,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenWheel = () => {
+    setScreenMode('wheel');
+    setDetailView('overview');
+    window.history.replaceState(null, '', '#wheel');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenDetail = (view: DetailViewId) => {
     setDetailView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -185,6 +194,7 @@ export function App() {
           onOpenGrade={handleSelectGrade}
           onOpenCoordinator={handleOpenCoordinator}
           onOpenSchedule={handleOpenSchedule}
+          onOpenWheel={handleOpenWheel}
         />
       ) : isStandaloneTrainer ? (
         /* Screen 3: Holiday Spelling Bee Trainer (Hall of Fame First + Student Dropdown) */
@@ -207,11 +217,18 @@ export function App() {
             onSelectGrade={handleSelectGrade}
             onOpenCoordinator={handleOpenCoordinator}
             onOpenSchedule={handleOpenSchedule}
+            onOpenWheel={handleOpenWheel}
             onBackToGradeOverview={() => handleOpenDetail('overview')}
           />
 
-          <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-            {screenMode === 'schedule' ? (
+          <main
+            className={`relative z-10 flex-1 w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 ${
+              screenMode === 'wheel' ? 'max-w-6xl' : 'max-w-4xl'
+            }`}
+          >
+            {screenMode === 'wheel' ? (
+              <ClassWheelView students={data.students || MASLOW_STUDENTS} />
+            ) : screenMode === 'schedule' ? (
               /* Screen 5: Stitch Live Weekly Class Schedule */
               <ScheduleView
                 classPlans={data.planificacion}

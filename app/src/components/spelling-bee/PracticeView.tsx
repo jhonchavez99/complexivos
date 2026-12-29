@@ -153,6 +153,7 @@ export function PracticeView({
   const [playerMessage, setPlayerMessage] = useState('');
   const [playerEmoji, setPlayerEmoji] = useState('');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [manualConfirmed, setManualConfirmed] = useState(false);
   const [showMistakeEndBanner, setShowMistakeEndBanner] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -161,6 +162,9 @@ export function PracticeView({
   const advanceTimeoutRef = useRef<number | null>(null);
   const ticksLeftRef = useRef(WORD_TIME_TICKS);
   const submitLockRef = useRef(false);
+  const submittedPageIdRef = useRef<string | null>(null);
+  const autoSubmitPromiseRef = useRef<Promise<string | null> | null>(null);
+  const lastSubmittedEntryRef = useRef<LeaderboardEntry | null>(null);
 
   const availableCategories = useMemo(() => {
     const present = new Set(words.map((w) => w.categoria).filter(Boolean));
@@ -235,18 +239,63 @@ export function PracticeView({
   }, []);
 
   const finishToReport = useCallback(
-    (finalResults: PracticeWordResult[], endedByMistakes: boolean) => {
+    (finalResults: PracticeWordResult[], endedByMistakes: boolean, finalBestStreak: number) => {
       stopAllTimers();
       clearCheckpoint();
       onFocusModeChange(false);
       setResults(finalResults);
       setShowMistakeEndBanner(endedByMistakes);
       setSaveState('idle');
+      setManualConfirmed(false);
       setPlayerMessage('');
       setPlayerEmoji('');
       setStage('report');
+
+      // Auto-submit immediately on completion or 5 mistakes (whether or not student clicks Submit Answers)
+      const attempted = finalResults.length;
+      if (attempted === 0) return;
+
+      const finalCorrect = finalResults.filter((r) => r.isCorrect).length;
+      const finalAccuracy = Math.round((finalCorrect / attempted) * 100);
+      const finalAvgTime =
+        finalResults.reduce((sum, r) => sum + (parseFloat(r.timeSpent) || 0), 0) / attempted;
+      const finalLifelines = finalResults.reduce(
+        (sum, r) => sum + (r.lifelines === '-' ? 0 : r.lifelines.split(',').length),
+        0
+      );
+
+      const entry: LeaderboardEntry = {
+        id: `run-${Date.now()}`,
+        name: selectedStudent.trim() || 'Student',
+        course,
+        streak: finalBestStreak,
+        accuracy: finalAccuracy,
+        avgTime: Number(finalAvgTime.toFixed(1)),
+        correctCount: finalCorrect,
+        totalWords: attempted,
+        lifelinesUsed: finalLifelines,
+        timestamp: new Date().toISOString(),
+      };
+
+      lastSubmittedEntryRef.current = entry;
+      submittedPageIdRef.current = null;
+      saveLeaderboardEntry(entry);
+      onLeaderboardUpdated();
+
+      autoSubmitPromiseRef.current = postResultToOptionalSheets(
+        sheetsUrl,
+        entry,
+        null,
+        finalResults
+      ).then((res) => {
+        if (res.ok && res.pageId) {
+          submittedPageIdRef.current = res.pageId;
+        }
+        onLeaderboardUpdated();
+        return res.ok ? res.pageId || null : null;
+      });
     },
-    [stopAllTimers, onFocusModeChange, setStage]
+    [stopAllTimers, onFocusModeChange, setStage, selectedStudent, course, sheetsUrl, onLeaderboardUpdated]
   );
 
   const handleSubmission = useCallback(
@@ -317,11 +366,11 @@ export function PracticeView({
       const delayMs = isCorrect ? 1350 : 2700;
       advanceTimeoutRef.current = window.setTimeout(() => {
         if (endedByMistakes) {
-          finishToReport(nextResults, true);
+          finishToReport(nextResults, true, nextBestStreak);
           return;
         }
         if (endedByCompletion) {
-          finishToReport(nextResults, false);
+          finishToReport(nextResults, false, nextBestStreak);
           return;
         }
         submitLockRef.current = false;
@@ -423,6 +472,10 @@ export function PracticeView({
     setLifelineOverlay(null);
     setWordPhase('awaiting_audio');
     submitLockRef.current = false;
+    submittedPageIdRef.current = null;
+    autoSubmitPromiseRef.current = null;
+    lastSubmittedEntryRef.current = null;
+    setManualConfirmed(false);
 
     saveCheckpoint({
       studentName: chosen,
@@ -594,8 +647,13 @@ export function PracticeView({
     if (saveState !== 'idle') return;
     setSaveState('saving');
 
+    // Wait for background auto-submission to finish so we never create a duplicate Notion row
+    if (autoSubmitPromiseRef.current) {
+      await autoSubmitPromiseRef.current;
+    }
+
     const fullName = selectedStudent.trim() || 'Student';
-    const entry: LeaderboardEntry = {
+    const entry: LeaderboardEntry = lastSubmittedEntryRef.current || {
       id: `run-${Date.now()}`,
       name: fullName,
       course,
@@ -607,8 +665,6 @@ export function PracticeView({
       lifelinesUsed: totalLifelinesUsed,
       timestamp: new Date().toISOString(),
     };
-
-    saveLeaderboardEntry(entry);
 
     let wallMsg: PlayerWallMessage | null = null;
     if (canWriteMessage && playerMessage.trim()) {
@@ -635,8 +691,28 @@ export function PracticeView({
       savePlayerMessage(wallMsg);
     }
 
-    await postResultToOptionalSheets(sheetsUrl, entry, wallMsg, results);
+    if (submittedPageIdRef.current) {
+      // Update existing Notion row only if student added a message or emoji
+      if (wallMsg) {
+        await postResultToOptionalSheets(
+          sheetsUrl,
+          entry,
+          wallMsg,
+          results,
+          submittedPageIdRef.current
+        );
+      }
+    } else {
+      // Fallback: if background auto-send failed earlier, retry full submission now
+      saveLeaderboardEntry(entry);
+      const retry = await postResultToOptionalSheets(sheetsUrl, entry, wallMsg, results);
+      if (retry.ok && retry.pageId) {
+        submittedPageIdRef.current = retry.pageId;
+      }
+    }
+
     onLeaderboardUpdated();
+    setManualConfirmed(true);
     setSaveState('saved');
   };
 
@@ -645,6 +721,10 @@ export function PracticeView({
     clearCheckpoint();
     onFocusModeChange(false);
     submitLockRef.current = false;
+    submittedPageIdRef.current = null;
+    autoSubmitPromiseRef.current = null;
+    lastSubmittedEntryRef.current = null;
+    setManualConfirmed(false);
     setShowMistakeEndBanner(false);
     setSaveState('idle');
     setPracticeList([]);
@@ -1329,6 +1409,17 @@ export function PracticeView({
               )}
             </div>
 
+            {/* Confirmation Banner after clicking Submit Answers */}
+            {manualConfirmed && (
+              <div
+                role="status"
+                className="p-3.5 rounded-md bg-light-secondary-container text-light-on-secondary-container text-sm font-bold flex items-center justify-center gap-2 no-print"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Your answers have been sent and recorded in the Hall of Fame.</span>
+              </div>
+            )}
+
             {/* Report Action Buttons */}
             <div className="flex flex-wrap gap-3 pt-2 no-print">
               <button
@@ -1344,12 +1435,12 @@ export function PracticeView({
                 {saveState === 'saved' ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Saved to Hall of Fame</span>
+                    <span>Answers Sent!</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>{saveState === 'saving' ? 'Saving...' : 'Save to Hall of Fame'}</span>
+                    <span>{saveState === 'saving' ? 'Sending...' : 'Submit Answers'}</span>
                   </>
                 )}
               </button>

@@ -21,7 +21,7 @@ export const SUBJECTS = [
 ] as const;
 export type SubjectName = (typeof SUBJECTS)[number];
 
-export type ScreenMode = 'landing' | 'grade' | 'coordinator' | 'schedule';
+export type ScreenMode = 'landing' | 'grade' | 'coordinator' | 'schedule' | 'wheel';
 
 export interface StudentRosterItem {
   id: string;
