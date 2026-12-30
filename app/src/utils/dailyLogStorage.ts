@@ -55,9 +55,9 @@ function rowsStorageKey(course: DailyLogCourse, activityName: string): string {
 export function loadLocalActivities(): DailyLogActivityMeta[] {
   try {
     const raw = localStorage.getItem(ACTIVITIES_STORAGE_KEY);
-    if (!raw) return DEFAULT_DAILY_LOG_ACTIVITIES;
+    if (raw === null) return DEFAULT_DAILY_LOG_ACTIVITIES;
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    if (Array.isArray(parsed)) return parsed;
     return DEFAULT_DAILY_LOG_ACTIVITIES;
   } catch {
     return DEFAULT_DAILY_LOG_ACTIVITIES;
@@ -93,6 +93,17 @@ export function saveLocalDailyLogRows(
 ): void {
   try {
     localStorage.setItem(rowsStorageKey(course, activityName), JSON.stringify(rows));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function removeLocalDailyLogRows(
+  course: DailyLogCourse,
+  activityName: string
+): void {
+  try {
+    localStorage.removeItem(rowsStorageKey(course, activityName));
   } catch {
     // Ignore storage errors
   }
@@ -220,6 +231,36 @@ export async function saveNotionDailyLogs(
       return { ok: false, error: data.error || `HTTP ${res.status}` };
     }
     return { ok: true, created: data.created ?? 0, updated: data.updated ?? 0 };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
+  }
+}
+
+export async function deleteNotionDailyLogs(
+  bridgeUrl: string | undefined,
+  payload: { curso: DailyLogCourse; actividad: string }
+): Promise<{ ok: boolean; deleted?: number; error?: string }> {
+  if (!bridgeUrl) return { ok: false, error: 'Bridge URL missing' };
+  const cleanBase = bridgeUrl.replace(/\/+$/, '');
+
+  try {
+    const res = await fetch(`${cleanBase}/daily-logs-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        curso: payload.curso,
+        actividad: payload.actividad.trim(),
+      }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      deleted?: number;
+      error?: string;
+    };
+    if (!res.ok || data.ok === false) {
+      return { ok: false, error: data.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, deleted: data.deleted ?? 0 };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
   }

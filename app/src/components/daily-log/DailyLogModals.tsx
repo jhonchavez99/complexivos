@@ -6,6 +6,7 @@ import {
   Download,
   FileText,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -594,6 +595,101 @@ export function ViewMarkdownModal({
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? '¡Copiado!' : 'Copiar'}</span>
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Modal 5: Confirmar eliminación de actividad / tarea
+ * ---------------------------------------------------------------------------- */
+interface DeleteActivityModalProps {
+  open: boolean;
+  course: DailyLogCourse;
+  activityName: string;
+  deleting: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function DeleteActivityModal({
+  open,
+  course,
+  activityName,
+  deleting,
+  onConfirm,
+  onClose,
+}: DeleteActivityModalProps) {
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-activity-modal-title"
+      onClick={() => {
+        if (!deleting) onClose();
+      }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-light-on-surface/45 backdrop-blur-[1px] p-4 sm:p-6"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center shrink-0">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-xs font-bold uppercase tracking-wider text-light-primary">
+                Confirmar eliminación
+              </span>
+              <h2
+                id="delete-activity-modal-title"
+                className="font-headline text-2xl font-bold text-light-on-surface"
+              >
+                Eliminar tarea
+              </h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface disabled:opacity-40 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <p className="font-body text-sm text-light-on-surface leading-relaxed">
+          ¿Seguro que deseas eliminar «<strong>{activityName}</strong>» de{' '}
+          <strong>{course}</strong>? Se borrará de esta pantalla y sus filas en Notion se
+          moverán a la papelera.
+        </p>
+
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-full border border-light-outline-variant text-light-on-surface-variant font-label text-sm font-bold hover:text-light-on-surface disabled:opacity-40 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={onConfirm}
+            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-sm font-bold hover:opacity-90 disabled:opacity-60 transition-opacity"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>{deleting ? 'Eliminando...' : 'Eliminar tarea'}</span>
           </button>
         </div>
       </div>

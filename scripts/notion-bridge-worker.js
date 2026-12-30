@@ -119,6 +119,9 @@ export default {
       if (url.pathname === '/daily-logs') {
         return jsonResponse({ ok: false, notionConfigured: false, activities: [], rows: [] });
       }
+      if (url.pathname === '/daily-logs-delete') {
+        return jsonResponse({ ok: false, notionConfigured: false, error: 'NOTION_TOKEN not configured' }, 503);
+      }
       return jsonResponse({ ok: false, notionConfigured: false, error: 'NOTION_TOKEN not configured yet' }, 503);
     }
 
@@ -667,6 +670,58 @@ export default {
         }
 
         return jsonResponse({ ok: true, created, updated, total: rows.length });
+      }
+
+      // 9. POST /daily-logs-delete -> Archive all Notion rows for (Curso, Actividad)
+      if (request.method === 'POST' && url.pathname === '/daily-logs-delete') {
+        const dbId = env.DAILY_LOG_DB_ID || DEFAULT_DAILY_LOG_DB_ID;
+        const body = await request.json();
+        const curso = String(body.curso || '').trim();
+        const actividad = String(body.actividad || '').trim();
+
+        if (!curso || !actividad) {
+          return jsonResponse({ ok: false, error: 'Missing curso or actividad' }, 400);
+        }
+
+        const pageIds = [];
+        let startCursor = undefined;
+        let pagesFetched = 0;
+        do {
+          const data = await notionApi(env, `/databases/${dbId}/query`, {
+            method: 'POST',
+            body: JSON.stringify({
+              page_size: 100,
+              filter: {
+                and: [
+                  { property: 'Curso', select: { equals: curso } },
+                  { property: 'Actividad', rich_text: { equals: actividad } },
+                ],
+              },
+              ...(startCursor ? { start_cursor: startCursor } : {}),
+            }),
+          });
+          for (const page of data.results || []) {
+            if (page.id) pageIds.push(page.id);
+          }
+          pagesFetched += 1;
+          startCursor = data.has_more && pagesFetched < 10 ? data.next_cursor : undefined;
+        } while (startCursor);
+
+        let archivedCount = 0;
+        for (let i = 0; i < pageIds.length; i += 5) {
+          const chunk = pageIds.slice(i, i + 5);
+          await Promise.all(
+            chunk.map(async (pageId) => {
+              await notionApi(env, `/pages/${pageId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ archived: true }),
+              });
+              archivedCount += 1;
+            })
+          );
+        }
+
+        return jsonResponse({ ok: true, deleted: archivedCount });
       }
 
       return jsonResponse({ ok: true, service: 'maslow-notion-bridge' });

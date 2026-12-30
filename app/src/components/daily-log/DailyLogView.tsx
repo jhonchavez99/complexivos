@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import type {
@@ -35,15 +36,18 @@ import {
   slugifyFilename,
 } from '../../utils/dailyLogCsv';
 import {
+  deleteNotionDailyLogs,
   fetchNotionDailyLogs,
   loadLocalActivities,
   loadLocalDailyLogRows,
+  removeLocalDailyLogRows,
   saveLocalActivities,
   saveLocalDailyLogRows,
   saveNotionDailyLogs,
 } from '../../utils/dailyLogStorage';
 import {
   ActivityModal,
+  DeleteActivityModal,
   ImportMarkdownModal,
   TemplateInstructionsModal,
   ViewMarkdownModal,
@@ -89,6 +93,8 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
 
   // Modals
   const [activityModalMode, setActivityModalMode] = useState<'create' | 'edit' | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingActivity, setDeletingActivity] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [viewMdModalOpen, setViewMdModalOpen] = useState(false);
@@ -123,6 +129,10 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
       courseActivities.find((a) => a.id === activeActivityId) || courseActivities[0]
     );
   }, [courseActivities, activeActivityId]);
+
+  const canDeleteActivity = Boolean(
+    currentActivity && activities.some((a) => a.id === currentActivity.id)
+  );
 
   // Keep selected activity synced when switching courses
   useEffect(() => {
@@ -330,6 +340,56 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
       showToast(`Nueva actividad creada: ${data.name}`);
     }
     setActivityModalMode(null);
+  };
+
+  const handleConfirmDeleteActivity = async () => {
+    if (!currentActivity || !canDeleteActivity) return;
+    const target = currentActivity;
+    const notionActivityName = renamedFromById[target.id] || target.name;
+
+    setDeletingActivity(true);
+    let notionRes: { ok: boolean; deleted?: number; error?: string } | null = null;
+    if (notionBridgeUrl) {
+      notionRes = await deleteNotionDailyLogs(notionBridgeUrl, {
+        curso: course,
+        actividad: notionActivityName,
+      });
+    }
+
+    setActivities((prev) => {
+      const next = prev.filter((a) => a.id !== target.id);
+      saveLocalActivities(next);
+      return next;
+    });
+    removeLocalDailyLogRows(course, target.name);
+    if (notionActivityName !== target.name) {
+      removeLocalDailyLogRows(course, notionActivityName);
+    }
+    setRenamedFromById((prev) => {
+      if (!prev[target.id]) return prev;
+      const copy = { ...prev };
+      delete copy[target.id];
+      return copy;
+    });
+    setDeletingActivity(false);
+    setDeleteModalOpen(false);
+    setDirty(false);
+
+    if (!notionBridgeUrl) {
+      showToast(`Actividad eliminada localmente: ${target.name}`);
+    } else if (notionRes?.ok) {
+      const count = notionRes.deleted ?? 0;
+      showToast(
+        count > 0
+          ? `Actividad eliminada: ${target.name} (${count} registros archivados en Notion)`
+          : `Actividad eliminada: ${target.name}`
+      );
+    } else {
+      showToast(
+        `Actividad eliminada localmente (${target.name}). No se pudo archivar en Notion.`,
+        'warn'
+      );
+    }
   };
 
   const handleImportMarkdown = (parsed: ParsedDailyLogResult) => {
@@ -608,6 +668,17 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>Editar</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!canDeleteActivity}
+                onClick={() => setDeleteModalOpen(true)}
+                title="Eliminar la actividad seleccionada"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-xs sm:text-sm font-bold hover:bg-light-primary-container hover:border-light-primary disabled:opacity-40 transition-colors shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Eliminar</span>
               </button>
 
               <button
@@ -934,6 +1005,15 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
         initialGradedDmy={currentActivity?.gradedDate}
         onSave={handleSaveActivityModal}
         onClose={() => setActivityModalMode(null)}
+      />
+
+      <DeleteActivityModal
+        open={deleteModalOpen}
+        course={course}
+        activityName={currentActivity?.name || ''}
+        deleting={deletingActivity}
+        onConfirm={handleConfirmDeleteActivity}
+        onClose={() => setDeleteModalOpen(false)}
       />
 
       <ImportMarkdownModal
