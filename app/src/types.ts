@@ -46,6 +46,7 @@ export interface DailyLogActivityMeta {
   id: string;
   course: DailyLogCourse;
   name: string;
+  description?: string;
   sentDate: string; // DD/MM/YYYY
   gradedDate: string; // DD/MM/YYYY
   syncedWithNotion?: boolean;

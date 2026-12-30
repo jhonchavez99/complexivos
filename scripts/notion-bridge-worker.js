@@ -490,12 +490,14 @@ export default {
             const reporteConducta = (p.Reporte_Conducta?.rich_text || []).map((t) => t.plain_text).join('').trim();
             const calificacion = typeof p.Calificacion?.number === 'number' ? p.Calificacion.number : null;
             const comentarioCalificacion = (p.Comentario_Calificacion?.rich_text || []).map((t) => t.plain_text).join('').trim();
+            const descripcionActividad = (p.Descripcion_Actividad?.rich_text || []).map((t) => t.plain_text).join('').trim();
 
             if (!curso || !actividad || !estudiante) continue;
             rows.push({
               pageId: page.id,
               curso,
               actividad,
+              descripcionActividad,
               fechaEnvio,
               fechaCalificacion,
               estudiante,
@@ -516,12 +518,16 @@ export default {
                 curso,
                 fechaEnvio,
                 fechaCalificacion,
+                descripcionActividad,
                 sortKey: fechaCalifIso || fechaEnvioIso || '',
                 count: 1,
               });
             } else {
               existing.count += 1;
               if (!existing.fechaEnvio && fechaEnvio) existing.fechaEnvio = fechaEnvio;
+              if (!existing.descripcionActividad && descripcionActividad) {
+                existing.descripcionActividad = descripcionActividad;
+              }
               if (!existing.fechaCalificacion && fechaCalificacion) {
                 existing.fechaCalificacion = fechaCalificacion;
                 existing.sortKey = fechaCalifIso || existing.sortKey;
@@ -549,6 +555,7 @@ export default {
         const curso = String(body.curso || '').trim();
         const actividad = String(body.actividad || '').trim();
         const previousActividad = String(body.previousActividad || actividad).trim();
+        const descripcionActividad = String(body.descripcionActividad || '').trim().slice(0, 1800);
         const fechaEnvioIso = toIsoDate(body.fechaEnvio);
         const fechaCalifIso = toIsoDate(body.fechaCalificacion);
         const rows = Array.isArray(body.rows) ? body.rows : [];
@@ -629,6 +636,7 @@ export default {
                 Registro: { title: [{ text: { content: registroTitle } }] },
                 Curso: { select: { name: curso } },
                 Actividad: { rich_text: [{ text: { content: actividad.slice(0, 200) } }] },
+                Descripcion_Actividad: { rich_text: descripcionActividad ? [{ text: { content: descripcionActividad } }] : [] },
                 Estudiante: { rich_text: [{ text: { content: estudiante.slice(0, 150) } }] },
                 Asistencia: { select: { name: asistencia } },
                 Comentario_Asistencia: { rich_text: absComment ? [{ text: { content: absComment } }] : [] },

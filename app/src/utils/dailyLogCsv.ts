@@ -4,6 +4,7 @@ import { isoToDmy } from './dailyLogMarkdown';
 const CSV_HEADERS = [
   'Curso',
   'Actividad',
+  'Descripcion_Actividad',
   'Fecha_Envio',
   'Fecha_Calificacion',
   'Estudiante',
@@ -26,13 +27,15 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 export function exportDailyLogToCsv(params: {
   course: DailyLogCourse;
   activityName: string;
+  activityDescription?: string;
   sentDmy: string;
   gradedDmy: string;
   rows: DailyLogStudentRow[];
 }): string {
-  const { course, activityName, sentDmy, gradedDmy, rows } = params;
+  const { course, activityName, activityDescription, sentDmy, gradedDmy, rows } = params;
   const sent = isoToDmy(sentDmy);
   const graded = isoToDmy(gradedDmy);
+  const desc = (activityDescription || '').trim();
 
   const lines = [CSV_HEADERS.join(',')];
 
@@ -47,6 +50,7 @@ export function exportDailyLogToCsv(params: {
       [
         course,
         activityName,
+        desc,
         sent,
         graded,
         r.studentName,

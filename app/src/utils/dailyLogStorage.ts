@@ -102,6 +102,7 @@ export interface NotionDailyLogRow {
   pageId: string;
   curso: DailyLogCourse;
   actividad: string;
+  descripcionActividad?: string;
   fechaEnvio: string;
   fechaCalificacion: string;
   estudiante: string;
@@ -117,6 +118,7 @@ export interface NotionDailyLogRow {
 export interface NotionDailyLogActivitySummary {
   name: string;
   curso: DailyLogCourse;
+  descripcionActividad?: string;
   fechaEnvio: string;
   fechaCalificacion: string;
   count: number;
@@ -176,6 +178,7 @@ export async function saveNotionDailyLogs(
     curso: DailyLogCourse;
     actividad: string;
     previousActividad?: string;
+    descripcionActividad?: string;
     fechaEnvio: string;
     fechaCalificacion: string;
     rows: DailyLogStudentRow[];
@@ -192,6 +195,7 @@ export async function saveNotionDailyLogs(
         curso: payload.curso,
         actividad: payload.actividad,
         previousActividad: payload.previousActividad || payload.actividad,
+        descripcionActividad: (payload.descripcionActividad || '').trim(),
         fechaEnvio: isoToDmy(payload.fechaEnvio) || getTodayDmy(),
         fechaCalificacion: isoToDmy(payload.fechaCalificacion) || getTodayDmy(),
         rows: payload.rows.map((r) => ({

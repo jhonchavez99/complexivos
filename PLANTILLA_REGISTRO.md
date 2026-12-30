@@ -11,6 +11,7 @@ Usa esta plantilla para registrar asistencia, conducta y calificaciones menores 
 **Actividad:** [Nombre de la actividad]
 **Fecha de envío:** DD/MM/AAAA
 **Fecha de calificación:** DD/MM/AAAA
+**Descripción de la tarea:** [Explicación de qué debía hacer y cómo completarlo]
 
 ## Faltas
 - **[Nombre del estudiante]** | [Falta justificada / Falta injustificada] | [Comentario]
@@ -31,6 +32,7 @@ Usa esta plantilla para registrar asistencia, conducta y calificaciones menores 
 **Actividad:** Tarea: Vocabulary Unit 3
 **Fecha de envío:** 22/12/2026
 **Fecha de calificación:** 29/12/2026
+**Descripción de la tarea:** Completar las páginas 18 y 19 del workbook escribiendo una oración con cada palabra de la Unidad 3 y pegar el dibujo en el cuaderno.
 
 ## Faltas
 - **Diaz Lasso, Mathias José** | Falta justificada | Cita médica confirmada por padres
@@ -77,6 +79,7 @@ Plantilla:
 **Actividad:** [Nombre de la actividad]
 **Fecha de envío:** DD/MM/AAAA
 **Fecha de calificación:** DD/MM/AAAA
+**Descripción de la tarea:** [Explicación de qué debía hacer y cómo completarlo]
 
 ## Faltas
 - **[Nombre del estudiante]** | [Falta justificada / Falta injustificada] | [Comentario]

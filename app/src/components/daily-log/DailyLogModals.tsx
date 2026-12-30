@@ -26,9 +26,15 @@ interface ActivityModalProps {
   open: boolean;
   mode: 'create' | 'edit';
   initialName?: string;
+  initialDescription?: string;
   initialSentDmy?: string;
   initialGradedDmy?: string;
-  onSave: (data: { name: string; sentDmy: string; gradedDmy: string }) => void;
+  onSave: (data: {
+    name: string;
+    description: string;
+    sentDmy: string;
+    gradedDmy: string;
+  }) => void;
   onClose: () => void;
 }
 
@@ -36,6 +42,7 @@ export function ActivityModal({
   open,
   mode,
   initialName = '',
+  initialDescription = '',
   initialSentDmy = '',
   initialGradedDmy = '',
   onSave,
@@ -43,15 +50,17 @@ export function ActivityModal({
 }: ActivityModalProps) {
   const todayIso = new Date().toISOString().slice(0, 10);
   const [name, setName] = useState(initialName);
+  const [description, setDescription] = useState(initialDescription);
   const [sentIso, setSentIso] = useState(dmyToIso(initialSentDmy) || todayIso);
   const [gradedIso, setGradedIso] = useState(dmyToIso(initialGradedDmy) || todayIso);
 
   useEffect(() => {
     if (!open) return;
     setName(mode === 'edit' ? initialName : '');
+    setDescription(mode === 'edit' ? initialDescription : '');
     setSentIso(dmyToIso(initialSentDmy) || todayIso);
     setGradedIso(dmyToIso(initialGradedDmy) || todayIso);
-  }, [open, mode, initialName, initialSentDmy, initialGradedDmy, todayIso]);
+  }, [open, mode, initialName, initialDescription, initialSentDmy, initialGradedDmy, todayIso]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -60,6 +69,7 @@ export function ActivityModal({
     if (!cleanName) return;
     onSave({
       name: cleanName,
+      description: description.trim(),
       sentDmy: isoToDmy(sentIso),
       gradedDmy: isoToDmy(gradedIso),
     });
@@ -153,6 +163,23 @@ export function ActivityModal({
                 className="w-full px-4 py-2.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-sm tabular-nums focus:outline-none focus:border-light-secondary"
               />
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="daily-activity-description"
+              className="font-label text-sm font-bold text-light-on-surface"
+            >
+              Descripción e instrucciones de la tarea
+            </label>
+            <textarea
+              id="daily-activity-description"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Explica qué debía hacer el estudiante y cómo completarlo (se incluye en reportes a padres, Markdown y CSV)..."
+              className="w-full px-4 py-2.5 rounded-xl bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-sm leading-relaxed resize-y focus:outline-none focus:border-light-secondary focus-visible:ring-2 focus-visible:ring-light-secondary"
+            />
           </div>
         </div>
 
@@ -308,6 +335,12 @@ export function ImportMarkdownModal({
                 · Envío: {preview.sentDmy} · Calif.: {preview.gradedDmy}
               </span>
             </div>
+            {preview.activityDescription && (
+              <p className="text-xs text-light-on-surface-variant whitespace-pre-line">
+                <strong className="text-light-on-surface">Descripción:</strong>{' '}
+                {preview.activityDescription}
+              </p>
+            )}
             <div className="flex flex-wrap gap-3 font-bold">
               <span className="text-light-tertiary">
                 Faltas detectadas: {preview.stats.absences}

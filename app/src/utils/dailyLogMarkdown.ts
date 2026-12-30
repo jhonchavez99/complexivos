@@ -103,6 +103,7 @@ export const DAILY_LOG_MARKDOWN_TEMPLATE = `# Registro Diario — [Curso]
 **Actividad:** [Nombre de la actividad]
 **Fecha de envío:** DD/MM/AAAA
 **Fecha de calificación:** DD/MM/AAAA
+**Descripción de la tarea:** [Explicación de qué debía hacer y cómo completarlo]
 
 ## Faltas
 - **[Nombre del estudiante]** | [Falta justificada / Falta injustificada] | [Comentario]
@@ -267,11 +268,13 @@ function matchStudentInRoster(rawName: string, roster: string[]): string | null 
 export function exportDailyLogToMarkdown(params: {
   course: DailyLogCourse;
   activityName: string;
+  activityDescription?: string;
   sentDmy: string;
   gradedDmy: string;
   rows: DailyLogStudentRow[];
 }): string {
-  const { course, activityName, sentDmy, gradedDmy, rows } = params;
+  const { course, activityName, activityDescription, sentDmy, gradedDmy, rows } = params;
+  const descClean = (activityDescription || '').trim();
 
   const absences = rows
     .filter((r) => r.attendance !== 'Presente')
@@ -303,6 +306,7 @@ export function exportDailyLogToMarkdown(params: {
     `**Actividad:** ${activityName || 'Sin actividad'}`,
     `**Fecha de envío:** ${isoToDmy(sentDmy) || getTodayDmy()}`,
     `**Fecha de calificación:** ${isoToDmy(gradedDmy) || getTodayDmy()}`,
+    `**Descripción de la tarea:** ${descClean || 'Sin descripción registrada'}`,
     '',
     '## Faltas',
     absences.length > 0 ? absences.join('\n') : '- Sin novedades',
@@ -318,6 +322,7 @@ export function exportDailyLogToMarkdown(params: {
 export interface ParsedDailyLogResult {
   course: DailyLogCourse;
   activityName: string;
+  activityDescription: string;
   sentDmy: string;
   gradedDmy: string;
   rows: DailyLogStudentRow[];
@@ -363,13 +368,31 @@ export function parseDailyLogMarkdown(
 
   let course: DailyLogCourse = fallbackCourse;
   let activityName = '';
+  let activityDescription = '';
   let sentDmy = '';
   let gradedDmy = '';
+  let readingDescription = false;
 
-  // Pass 1: Extract header metadata
+  // Pass 1: Extract header metadata (including multiline description)
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line || line === '---') continue;
+    if (/^##\s+/i.test(line) || line === '---') {
+      readingDescription = false;
+      continue;
+    }
+
+    if (readingDescription) {
+      if (/^\*\*[^*]+:\*\*/.test(line) || /^#\s+/.test(line)) {
+        readingDescription = false;
+      } else {
+        activityDescription = activityDescription
+          ? `${activityDescription}\n${rawLine.trimEnd()}`
+          : rawLine.trimEnd();
+        continue;
+      }
+    }
+
+    if (!line) continue;
 
     const titleMatch = line.match(/^#\s*Registro\s+Diario\s*[—–-]\s*(.+)$/i);
     if (titleMatch) {
@@ -384,6 +407,14 @@ export function parseDailyLogMarkdown(
       continue;
     }
 
+    const descMatch = line.match(/^\*\*Descripci[oó]n(?:\s+de\s+la\s+tarea|\s+e\s+instrucciones(?:\s+de\s+la\s+tarea)?)?:\*\*\s*(.*)$/i);
+    if (descMatch) {
+      const firstLine = descMatch[1].trim();
+      activityDescription = firstLine;
+      readingDescription = true;
+      continue;
+    }
+
     // Handle combined pipe line: **Fecha de envío:** 22/12/2026 | **Fecha de calificación:** 29/12/2026
     const sentMatch = line.match(/\*\*Fecha de env[ií]o:\*\*\s*([0-9/-]+)/i);
     if (sentMatch) {
@@ -394,6 +425,13 @@ export function parseDailyLogMarkdown(
       gradedDmy = isoToDmy(gradedMatch[1].trim());
     }
   }
+
+  const normalizedDesc = activityDescription.trim();
+  const cleanDescription =
+    normalizeText(normalizedDesc) === 'sin descripcion registrada' ||
+    normalizedDesc === '[Explicación de qué debía hacer y cómo completarlo]'
+      ? ''
+      : normalizedDesc;
 
   const roster = getRoster(course);
   const rows = createEmptyRosterRows(roster);
@@ -480,6 +518,7 @@ export function parseDailyLogMarkdown(
   return {
     course,
     activityName: activityName || 'Actividad importada',
+    activityDescription: cleanDescription,
     sentDmy: sentDmy || getTodayDmy(),
     gradedDmy: gradedDmy || getTodayDmy(),
     rows,

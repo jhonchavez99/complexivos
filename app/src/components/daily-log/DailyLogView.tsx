@@ -77,6 +77,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     loadLocalActivities()
   );
   const [activeActivityId, setActiveActivityId] = useState<string>('');
+  const [renamedFromById, setRenamedFromById] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<DailyLogStudentRow[]>([]);
   const [dirty, setDirty] = useState(false);
 
@@ -196,6 +197,8 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
               id: merged.get(key)?.id || `notion-${course}-${encodeURIComponent(key)}`,
               course,
               name: remoteAct.name,
+              description:
+                remoteAct.descripcionActividad || merged.get(key)?.description || '',
               sentDate: remoteAct.fechaEnvio || getTodayDmy(),
               gradedDate: remoteAct.fechaCalificacion || getTodayDmy(),
               syncedWithNotion: true,
@@ -271,19 +274,34 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     setDirty(true);
   };
 
-  const handleSaveActivityModal = (data: { name: string; sentDmy: string; gradedDmy: string }) => {
+  const handleSaveActivityModal = (data: {
+    name: string;
+    description: string;
+    sentDmy: string;
+    gradedDmy: string;
+  }) => {
     if (activityModalMode === 'edit' && currentActivity) {
       const prevName = currentActivity.name;
       setActivities((prev) => {
         const next = prev.map((a) =>
           a.id === currentActivity.id
-            ? { ...a, name: data.name, sentDate: data.sentDmy, gradedDate: data.gradedDmy }
+            ? {
+                ...a,
+                name: data.name,
+                description: data.description,
+                sentDate: data.sentDmy,
+                gradedDate: data.gradedDmy,
+              }
             : a
         );
         saveLocalActivities(next);
         return next;
       });
       if (prevName !== data.name) {
+        setRenamedFromById((prev) => ({
+          ...prev,
+          [currentActivity.id]: prev[currentActivity.id] || prevName,
+        }));
         saveLocalDailyLogRows(course, data.name, rows);
       }
       setDirty(true);
@@ -293,6 +311,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
         id: `act-${Date.now()}`,
         course,
         name: data.name,
+        description: data.description,
         sentDate: data.sentDmy,
         gradedDate: data.gradedDmy,
         syncedWithNotion: false,
@@ -325,6 +344,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     const targetAct: DailyLogActivityMeta = existingAct
       ? {
           ...existingAct,
+          description: parsed.activityDescription || existingAct.description || '',
           sentDate: parsed.sentDmy,
           gradedDate: parsed.gradedDmy,
         }
@@ -332,6 +352,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
           id: `act-md-${Date.now()}`,
           course: parsed.course,
           name: parsed.activityName,
+          description: parsed.activityDescription,
           sentDate: parsed.sentDmy,
           gradedDate: parsed.gradedDmy,
           syncedWithNotion: false,
@@ -365,6 +386,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     return exportDailyLogToMarkdown({
       course,
       activityName: currentActivity?.name || 'Registro',
+      activityDescription: currentActivity?.description || '',
       sentDmy: currentActivity?.sentDate || getTodayDmy(),
       gradedDmy: currentActivity?.gradedDate || getTodayDmy(),
       rows,
@@ -383,6 +405,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     const csv = exportDailyLogToCsv({
       course,
       activityName: currentActivity?.name || 'Registro',
+      activityDescription: currentActivity?.description || '',
       sentDmy: currentActivity?.sentDate || getTodayDmy(),
       gradedDmy: currentActivity?.gradedDate || getTodayDmy(),
       rows,
@@ -410,6 +433,8 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     const res = await saveNotionDailyLogs(notionBridgeUrl, {
       curso: course,
       actividad: currentActivity.name,
+      previousActividad: renamedFromById[currentActivity.id] || currentActivity.name,
+      descripcionActividad: currentActivity.description || '',
       fechaEnvio: currentActivity.sentDate,
       fechaCalificacion: currentActivity.gradedDate,
       rows,
@@ -417,6 +442,12 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
     setSavingNotion(false);
 
     if (res.ok) {
+      setRenamedFromById((prev) => {
+        if (!prev[currentActivity.id]) return prev;
+        const copy = { ...prev };
+        delete copy[currentActivity.id];
+        return copy;
+      });
       setActivities((prev) => {
         const next = prev.map((a) =>
           a.id === currentActivity.id ? { ...a, syncedWithNotion: true } : a
@@ -612,6 +643,24 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
                 </span>
               )}
             </div>
+
+            {currentActivity?.description?.trim() && (
+              <div className="mt-2 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-2.5 flex items-start justify-between gap-3">
+                <p className="font-body text-xs sm:text-sm text-light-on-surface leading-relaxed whitespace-pre-line">
+                  <strong className="font-label text-light-on-surface-variant">
+                    Descripción de la tarea:
+                  </strong>{' '}
+                  {currentActivity.description.trim()}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActivityModalMode('edit')}
+                  className="text-xs font-label font-bold text-light-secondary hover:underline shrink-0"
+                >
+                  Editar
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -880,6 +929,7 @@ export function DailyLogView({ students, notionBridgeUrl }: DailyLogViewProps) {
         open={activityModalMode !== null}
         mode={activityModalMode || 'create'}
         initialName={currentActivity?.name}
+        initialDescription={currentActivity?.description}
         initialSentDmy={currentActivity?.sentDate}
         initialGradedDmy={currentActivity?.gradedDate}
         onSave={handleSaveActivityModal}
